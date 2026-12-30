@@ -1,4 +1,4 @@
-#include "Graphics.h"
+﻿#include "Graphics.h"
 #include "Image.h"
 #include "Font.h"
 #include "DDImage.h"
@@ -958,19 +958,7 @@ void Graphics::ClipRect(const Rect& theRect)
 {
 	ClipRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
 }
-
-void Graphics::Translate(int theTransX, int theTransY)
-{
-	mTransX += theTransX;
-	mTransY += theTransY;
-}
-
-void Graphics::TranslateF(float theTransX, float theTransY)
-{
-	mTransX += theTransX;
-	mTransY += theTransY;
-}
-
+void Graphics::Translate(int theTransX, int theTransY) { mTransX += theTransX; mTransY += theTransY; }  // 原版有独立函数体 5878B0，四个框架函数调用它；公开的 1.30 也定义在这里
 void Graphics::SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY)
 {
 	mScaleX = theScaleX;
@@ -1177,15 +1165,15 @@ static int WriteWordWrappedHelper(Graphics *g, const SexyString& theString, int 
 	return g->WriteString(theString,theX,theY,theWidth,theJustification,drawString,theOffset,theLength,theOldColor);
 }
 
-int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification, int *theMaxWidth, int theMaxChars, int *theLastWidth)
+int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification, int *theMaxWidth, int theMaxChars, int *theLastWidth, Color* theColor)
 {
 	/*
-	��ʽ���У�ɾȥ�� *theLastWidth��theMaxChars �� *theMaxWidth �������˺�����ʽ���Լ�Ϊ��
-	Graphics::�Զ����е����ֻ���(const Rect& �����������, const SexyString& ��������, int �о� = -1, int ���뷽ʽ = -1)
-	���о� = -1 ʱ��Ĭ��ʹ�� Graphics ������оࣻ���뷽ʽ������� = -1�����ж��� = 0���Ҷ��� = 1��
+1051 的 588310 只剩前四个参数（三个在堆栈，ret 0Ch）：其余的参数每次调用都是默认值，链接时编译把它们去掉了。此函数形式可以看成：
+	Graphics::自动换行的文字绘制(const Rect& 绘制区域矩形, const SexyString& 文字内容, int 行距 = -1, int 对齐方式 = -1)
+	当行距 = -1 时，默认使用 Graphics 字体的行距；对齐方式：左对齐 = -1；居中对齐 = 0；右对齐 = 1。
 	*/
 	Color anOrigColor = GetColor();
-	int anOrigColorInt = anOrigColor.ToInt();  //��ɫ����ת��Ϊ ARGB ��ɫ
+	int anOrigColorInt = anOrigColor.ToInt();  //颜色数组转化为 ARGB 颜色
 	if ((anOrigColorInt&0xFF000000)==0xFF000000)
 		anOrigColorInt &= ~0xFF000000;
 	
@@ -1194,7 +1182,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
 
 	Font* aFont = GetFont();						
 
-	//����ƫ��ֵ = ������Ҫ���ָ߶� - �����ڱ߾�
+	//纵向偏移值 = 字体主要部分高度 - 字体内边距
 	int aYOffset = aFont->GetAscent() - aFont->GetAscentPadding();
 
 	if (theLineSpacing == -1)
@@ -1336,7 +1324,7 @@ int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, i
 	if (theMaxWidth!=NULL)
 		*theMaxWidth = aMaxWidth;
 
-	//����ʱ��aYOffset ����Ϊ (���� + 1) * �оࡣ�� aYOffset ��ȥĩ�ж����һ���о࣬�ټ��������³����ֵĸ߶ȣ��õ��ı��ײ�������ƫ��ֵ�����ı�����߶ȡ�
+	//返回时，aYOffset 增量为 (行数 + 1) * 行距。以 aYOffset 减去末行多算的一次行距，再加上字体下沉部分的高度，得到文本底部的纵向偏移值，即文本区域高度。
 	return aYOffset + aFont->GetDescent() - theLineSpacing;
 }
 
@@ -1347,7 +1335,7 @@ int	Graphics::DrawStringColor(const SexyString& theLine, int theX, int theY, int
 
 int	Graphics::DrawStringWordWrapped(const SexyString& theLine, int theX, int theY, int theWrapWidth, int theLineSpacing, int theJustification, int *theMaxWidth)
 {
-	/*�����������ʽ���б�ɾ��ֻʣǰ���������ˡ���*/
+	/*1051 的 5886B0 只剩前三个参数：其余的参数每次调用都是默认值，链接时编译把它们去掉了*/
 	int aYOffset = mFont->GetAscent() - mFont->GetAscentPadding();
 
 	Rect aRect(theX,theY-aYOffset,theWrapWidth,0);
@@ -1362,3 +1350,30 @@ int	Graphics::GetWordWrappedHeight(int theWidth, const SexyString& theLine, int 
 
 	return aHeight;	
 }
+
+// 上游没有这一段（自编内容）。以下 11 行（UnusedIntMapOwner 与 MakeUnusedIntMapOwner）没有人调用，映像里也没有它们的机器码、
+//        虚函数表或名称；它们只让编译器“看得到有人复制 std::map<std::string, int>”。1051 的这一族 map 函数是这样编出来的：_Insert（4803D0）与
+//        五个参数的 _Buynode（480D10，ret 14h）把节点颜色当参数传，_Min（4811F0）自成一个函数（只有 erase 4809F0 调用）——只有复制整棵树的
+//        _Tree::_Copy 会传不是常数的颜色。由此推测（没有直接的证据）：1051 有一段编译过、但没有连进映像的代码复制了这种 map，很可能在没有公开的
+//        PopAnim.cpp（见 docs/ml5-attempts.zh-CN.md 的“界面控件的更长清单”；映像、测试版 0.9.9.1029 的型别记录与 map 里都没有它的名字）。有这 11 行时，上面四个函数与 1051 逐指令相同。
+//        类型名、成员名、函数名、写法、放在这个档案都是自编的；1051 的机器码只间接支持“编译时看得到这样一段复制”
+class UnusedIntMapOwner
+{
+public:
+	std::map<std::string, int> mMap;
+	virtual ~UnusedIntMapOwner() {}
+	virtual void CopyFrom(const UnusedIntMapOwner& theOther) { mMap = theOther.mMap; }
+};
+void MakeUnusedIntMapOwner()
+{
+	UnusedIntMapOwner anOwner;
+}
+
+// 上游没有这一段（自编内容）。以下 2 行（UnusedImageDrawer 与 MakeUnusedImageDrawer）同样没有人调用、映像里不留任何东西；
+//        它们只让编译器“看得到有一个虚函数调用 DrawImage(Image*, int, int) 而自己不对齐堆栈”。1051 的 DrawImage(Image*, int, int)（587150）
+//        开头是 and esp,-8，DrawImage(Image*, int, int, const Rect&)（587270）开头是 and esp,-40h 并把 floorf 内嵌进来：两个都自己对齐。由此推测（没有直接的证据），
+//        1051 有一个编译过、没有连进映像、自己不对齐的函数调用 587150，很可能是 CursorWidget.cpp 的 CursorWidget::Draw（见 docs/ml5-attempts.zh-CN.md 的“界面控件的更长清单”）。
+//        有这 2 行时，587150 与 587270 和 1051 逐指令相同。
+//        类型名、函数名、写法、放在这个档案都是自编的；1051 的机器码只间接支持“有这样一个调用者”
+struct UnusedImageDrawer { virtual void Draw(Graphics* g, Image* theImage) { g->DrawImage(theImage, 0, 0); } };
+void MakeUnusedImageDrawer() { UnusedImageDrawer aDrawer; }

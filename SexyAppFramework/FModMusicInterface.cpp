@@ -347,10 +347,15 @@ void FModMusicInterface::FadeOut(int theSongId, bool stopSong, double theSpeed)
 	}
 }
 
+// CHANGES BEHAVIOUR: in the upstream the loop below is "if (anItr != mMusicMap.end())", so only the
+//        first song fades.  In 1051 (and in the beta) this function is byte-identical to
+//        BassMusicInterface::FadeOutAll - the linker folded the two into one (5C94A0) - so it is the same
+//        "while" loop over all songs.  Written like this, the linker folds the two functions
+//        here as well.
 void FModMusicInterface::FadeOutAll(bool stopSong, double theSpeed)
 {
 	FModMusicMap::iterator anItr = mMusicMap.begin();
-	if (anItr != mMusicMap.end())
+	while (anItr != mMusicMap.end())
 	{
 		FModMusicInfo* aMusicInfo = &anItr->second;
 				

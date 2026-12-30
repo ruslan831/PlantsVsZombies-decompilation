@@ -1,8 +1,9 @@
-#include "DSoundInstance.h"
+﻿#include "DSoundInstance.h"
 #include "DSoundManager.h"
 
 using namespace Sexy;
 
+//0x5C7B20
 DSoundInstance::DSoundInstance(DSoundManager* theSoundManager, LPDIRECTSOUNDBUFFER theSourceSound)
 {
 	mSoundManagerP = theSoundManager;
@@ -35,7 +36,8 @@ DSoundInstance::DSoundInstance(DSoundManager* theSoundManager, LPDIRECTSOUNDBUFF
 			case DSERR_OUTOFMEMORY: MessageBoxA(0,"DSERR_OUTOFMEMORY","Hey",MB_OK);break;
 			case DSERR_UNINITIALIZED: MessageBoxA(0,"DSERR_UNINITIALIZED","Hey",MB_OK);break;
 			}
-			exit(0);
+			// [1051] 5C7BD6～5C7C34：每个分支之后都跳到 5C7C48 直接返回（不调用 RehupVolume），原版没有 exit(0)
+			return;
 		}
 
 		mSoundBuffer->GetFrequency(&mDefaultFrequency);
@@ -50,10 +52,22 @@ DSoundInstance::~DSoundInstance()
 		mSoundBuffer->Release();
 }
 
+//0x5C7CE0
 void DSoundInstance::RehupVolume()
 {
 	if (mSoundBuffer != NULL)
-		mSoundBuffer->SetVolume(mSoundManagerP->VolumeToDB(mBaseVolume * mVolume * mSoundManagerP->mMasterVolume));
+	{
+		// [1051] 5C7CF3～5C7D4C：主音量不大于 0.015f 时直接静音（-10000）；否则三个音量各自换成分贝再相加
+		// （5C59B0 = VolumeToDB，依次是 mMasterVolume、mVolume、mBaseVolume），不低于 -10000
+		int aVolume = -10000;
+		if (mSoundManagerP->mMasterVolume > 0.015f)
+		{
+			aVolume = mSoundManagerP->VolumeToDB(mSoundManagerP->mMasterVolume) + mSoundManagerP->VolumeToDB(mVolume) + mSoundManagerP->VolumeToDB(mBaseVolume);
+			if (aVolume < -10000)
+				aVolume = -10000;
+		}
+		mSoundBuffer->SetVolume(aVolume);
+	}
 }
 
 void DSoundInstance::RehupPan()

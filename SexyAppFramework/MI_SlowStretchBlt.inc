@@ -257,6 +257,12 @@
 				int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
 
 				//a = 255 * a / (a + aDestAlpha);					
+				// CHANGES BEHAVIOUR (the upstream lacks the line below this comment): 1051 597EA0 rescales the source alpha by
+				//        the new destination alpha before oma (5987F8 imul eax,eax,0FFh / 598806 idiv esi, and again in
+				//        the second copy at 599205 / 599213); the beta 0.9.9.1029 (569BF0) does the same.  1.30 has a
+				//        similar line commented out, with another divisor, just above.  With it
+				//        MemoryImage::SlowStretchBlt is byte-identical to 1051 (full build)
+				a = 255 * a / aNewDestAlpha;
 				int oma = 256 - a;
 				
 				DBG_ASSERTE(aDestPixels < aDestEnd);

@@ -33,6 +33,7 @@ STACKWALKPROC				SEHCatcher::mStackWalk = NULL;
 SYMFUNCTIONTABLEACCESSPROC	SEHCatcher::mSymFunctionTableAccess = NULL;
 SYMGETMODULEBASEPROC		SEHCatcher::mSymGetModuleBase = NULL;
 SYMGETSYMFROMADDRPROC		SEHCatcher::mSymGetSymFromAddr = NULL;
+SYMGETLINEFROMADDRPROC		SEHCatcher::mSymGetLineFromAddr = NULL;  // [1051] 6A9FB8 in the original
 HTTPTransfer				SEHCatcher::mSubmitReportTransfer;
 bool						SEHCatcher::mExiting = false;
 bool						SEHCatcher::mShowUI = true;
@@ -108,9 +109,16 @@ long __stdcall SEHCatcher::UnhandledExceptionFilter(LPEXCEPTION_POINTERS lpExcep
 
 bool SEHCatcher::LoadImageHelp()
 {
-	mImageHelpLib = LoadLibraryA("IMAGEHLP.DLL");
-    if (!mImageHelpLib)
-        return false;
+	// CHANGES BEHAVIOUR:
+	//        the upstream loads only IMAGEHLP.DLL. The original calls LoadLibraryA("DBGHELP.DLL") at 5A38BB (string 672A60)
+	//        and falls back to "IMAGEHLP.DLL" at 5A38CB (672A6C) only when that fails.
+	mImageHelpLib = LoadLibraryA("DBGHELP.DLL");
+	if (!mImageHelpLib)
+	{
+		mImageHelpLib = LoadLibraryA("IMAGEHLP.DLL");
+		if (!mImageHelpLib)
+			return false;
+	}
 
     mSymInitialize = (SYMINITIALIZEPROC) GetProcAddress(mImageHelpLib, "SymInitialize");
     if (!mSymInitialize)
@@ -143,6 +151,10 @@ bool SEHCatcher::LoadImageHelp()
     mSymGetSymFromAddr = (SYMGETSYMFROMADDRPROC) GetProcAddress(mImageHelpLib, "SymGetSymFromAddr" );
     if (!mSymGetSymFromAddr)
         return false;    
+
+	// CHANGES BEHAVIOUR: the original has a ninth GetProcAddress("SymGetLineFromAddr") at 5A39BE-5A39C8
+	//        (string 672B0C), stored at 6A9FB8 and not checked against NULL. The upstream lacks it.
+	mSymGetLineFromAddr = (SYMGETLINEFROMADDRPROC) GetProcAddress(mImageHelpLib, "SymGetLineFromAddr");
 
 	mSymSetOptions(SYMOPT_DEFERRED_LOADS);
 
@@ -529,18 +541,19 @@ std::string SEHCatcher::ImageHelpWalk(PCONTEXT theContext, int theSkipCount)
 	
 	int aLevelCount = 0;
 
-	for (;;)
+	// CHANGES BEHAVIOUR: this loop follows the original at 5A522B-5A5548. In the upstream it is a for (;;) that prints
+	//        "StackWalk failed (error %d)" and leaves when mStackWalk fails, and leaves when AddrFrame.Offset or AddrPC.Offset is 0.
+	//        The original calls mStackWalk once before the loop (5A5240) and once at its end (5A5540) and just leaves when it fails
+	//        (no GetLastError, no such message); at 5A5254 AddrPC.Offset == 0 jumps to the loop end (continue); at 5A525C
+	//        AddrFrame.Offset == 0 leaves; at 5A5276 AddrPC.Offset is reduced by 5 when aLevelCount > 0 (back into the call
+	//        instruction, so that the line number is the line of the call).
+	while (mStackWalk(IMAGE_FILE_MACHINE_I386, GetCurrentProcess(), GetCurrentThread(),
+					&sf, NULL  /*theContext*/, NULL, mSymFunctionTableAccess, mSymGetModuleBase, 0))
 	{
-		if (!mStackWalk(IMAGE_FILE_MACHINE_I386, GetCurrentProcess(), GetCurrentThread(),
-						&sf, NULL  /*theContext*/, NULL, mSymFunctionTableAccess, mSymGetModuleBase, 0))
-		{
-			DWORD lastErr = GetLastError();
-			sprintf(aBuffer, "StackWalk failed (error %d)\r\n", lastErr);
-			aDebugDump += aBuffer;
-			break;
-		}
+		if (sf.AddrPC.Offset == 0)
+			continue;
 
-		if ((sf.AddrFrame.Offset == 0) || (sf.AddrPC.Offset == 0))
+		if (sf.AddrFrame.Offset == 0)
 			break;
 
 		if (theSkipCount > 0)
@@ -548,6 +561,9 @@ std::string SEHCatcher::ImageHelpWalk(PCONTEXT theContext, int theSkipCount)
 			theSkipCount--;
 			continue;
 		}
+
+		if (aLevelCount > 0)
+			sf.AddrPC.Offset -= 5;
 
 		BYTE symbolBuffer[sizeof(IMAGEHLP_SYMBOL) + 512];
 		PIMAGEHLP_SYMBOL pSymbol = (PIMAGEHLP_SYMBOL)symbolBuffer;
@@ -567,8 +583,32 @@ std::string SEHCatcher::ImageHelpWalk(PCONTEXT theContext, int theSkipCount)
 								 UNDNAME_NO_RETURN_UDT_MODEL | UNDNAME_NO_THROW_SIGNATURES |
 								 UNDNAME_NO_SPECIAL_SYMS);
 				
-			sprintf(aBuffer, "%08X %08X %hs+%X\r\n", 
-					sf.AddrFrame.Offset, sf.AddrPC.Offset, aUDName, symDisplacement);
+			// CHANGES BEHAVIOUR: the original at 5A52DA-5A5354 also prints [file(line)+0xdisplacement] when
+			//        SymGetLineFromAddr is available; when the line lookup fails the file name is "(Unknown File Name)" (672CD0) and
+			//        the line number and displacement are 0 (in the order of 5A5306-5A5312). Format string 672CE4.
+			//        The names aLine and aLineDisplacement are guesses.
+			if (mSymGetLineFromAddr != NULL)
+			{
+				IMAGEHLP_LINE aLine;
+				aLine.SizeOfStruct = sizeof(IMAGEHLP_LINE);
+				DWORD aLineDisplacement;
+
+				if (!mSymGetLineFromAddr(GetCurrentProcess(), sf.AddrPC.Offset, &aLineDisplacement, &aLine))
+				{
+					aLine.FileName = "(Unknown File Name)";
+					aLine.LineNumber = 0;
+					aLineDisplacement = 0;
+				}
+
+				sprintf(aBuffer, "%08X %08X %hs+%X [%s(%d)+0x%08X]\r\n",
+						sf.AddrFrame.Offset, sf.AddrPC.Offset, aUDName, symDisplacement,
+						aLine.FileName, aLine.LineNumber, aLineDisplacement);
+			}
+			else
+			{
+				sprintf(aBuffer, "%08X %08X %hs+%X\r\n",
+						sf.AddrFrame.Offset, sf.AddrPC.Offset, aUDName, symDisplacement);
+			}
 		}
 		else // No symbol found.  Print out the logical address instead.
 		{

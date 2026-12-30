@@ -1,4 +1,4 @@
-#include "Common.h"
+﻿#include "Common.h"
 #include "Dialog.h"
 #include "DialogButton.h"
 #include "SexyAppBase.h"
@@ -24,6 +24,7 @@ static int gDialogColors[][3] =
 {80, 80, 80},
 {255, 255, 255}};
 
+//0x53FE40
 Dialog::Dialog(Image* theComponentImage, Image* theButtonComponentImage, int theId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode)	
 {
 	mId = theId;
@@ -47,15 +48,18 @@ Dialog::Dialog(Image* theComponentImage, Image* theButtonComponentImage, int the
 		mYesButton = new DialogButton(theButtonComponentImage, ID_YES, this);
 		mNoButton = new DialogButton(theButtonComponentImage, ID_NO, this);						
 
+		// [1051] 原版 5400AE～5402C5：四个标签都经过 gSexyAppBase->GetString(键, 默认值)（552920），
+		// 键是 "DIALOG_BUTTON_YES"/"NO"/"OK"/"CANCEL"，默认值是上面四个全局字符串（6A51D0、6A51EC、6A5208、6A5224）。
+		// 公开的 1.30 直接赋值全局字符串；原版先查字符串表，没有这个键时才用默认值
 		if (mButtonMode == BUTTONS_YES_NO)
 		{
-			mYesButton->mLabel = DIALOG_YES_STRING;
-			mNoButton->mLabel = DIALOG_NO_STRING;
+			mYesButton->mLabel = gSexyAppBase->GetString("DIALOG_BUTTON_YES", DIALOG_YES_STRING);
+			mNoButton->mLabel = gSexyAppBase->GetString("DIALOG_BUTTON_NO", DIALOG_NO_STRING);
 		}
 		else
 		{
-			mYesButton->mLabel = DIALOG_OK_STRING;
-			mNoButton->mLabel = DIALOG_CANCEL_STRING;
+			mYesButton->mLabel = gSexyAppBase->GetString("DIALOG_BUTTON_OK", DIALOG_OK_STRING);
+			mNoButton->mLabel = gSexyAppBase->GetString("DIALOG_BUTTON_CANCEL", DIALOG_CANCEL_STRING);
 		}
 	}
 	else if (mButtonMode == BUTTONS_FOOTER)

@@ -256,6 +256,7 @@ void Buffer::SeekFront() const
 	mReadBitPos = 0;	
 }
 
+//0x5D61F0
 void Buffer::Clear()
 {
 	mReadBitPos = 0;
@@ -264,6 +265,7 @@ void Buffer::Clear()
 	mData.clear();
 }
 
+//0x5D6240
 void Buffer::WriteByte(uchar theByte)
 {	
 	if (mWriteBitPos % 8 == 0)
@@ -280,6 +282,7 @@ void Buffer::WriteByte(uchar theByte)
 		mDataBitSize = mWriteBitPos;
 }
 
+//0x5D62E0
 void Buffer::WriteNumBits(int theNum, int theBits)
 {
 	for (int aBitNum = 0; aBitNum < theBits; aBitNum++)
@@ -321,6 +324,7 @@ void Buffer::WriteShort(short theShort)
 	WriteByte((uchar)(theShort >> 8));
 }
 
+//0x5D6420
 void Buffer::WriteLong(long theLong)
 {
 	WriteByte((uchar)theLong);
@@ -382,6 +386,7 @@ void Buffer::WriteBuffer(const ByteVector& theBuffer)
 		WriteByte(theBuffer[i]);
 }
 
+//0x5D6530
 void Buffer::WriteBytes(const uchar* theByte, int theCount)
 {
 	for (int i = 0; i < theCount; i++)
@@ -394,6 +399,7 @@ void Buffer::SetData(const ByteVector& theBuffer)
 	mDataBitSize = mData.size() * 8;
 }
 
+//0x5D6560
 void Buffer::SetData(uchar* thePtr, int theCount)
 {
 	mData.clear();
@@ -401,6 +407,7 @@ void Buffer::SetData(uchar* thePtr, int theCount)
 	mDataBitSize = mData.size() * 8;
 }
 
+//0x5D6600
 uchar Buffer::ReadByte() const
 {
 	if ((mReadBitPos + 7)/8 >= (int)mData.size())

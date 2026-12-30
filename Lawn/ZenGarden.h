@@ -1,12 +1,15 @@
-#ifndef __ZENGARDEN_H__
+﻿#ifndef __ZENGARDEN_H__
 #define __ZENGARDEN_H__
 
 #include "../ConstEnums.h"
 
 #define ZEN_MAX_GRIDSIZE_X 8
 #define ZEN_MAX_GRIDSIZE_Y 4
+#define ZEN_GARDEN_FADE_DELAY 3000
+#define STINKY_RENDER_ORDER_OFFSET 30
 
-constexpr const float STINKY_SLEEP_POS_Y = 461.0f;
+// 上游是 constexpr const float，测试版 PDB 没有这个名字。1051 的 461 在一般常数区（679F44 float，AddStinky 51FC80 读；67A0E0 double，StinkyUpdate 52067E 读）；写成 const float 时 AddStinky 改读具名位址（单档编译），所以不是具名常数。是宏还是直接写数字看不出来；名字取自上游
+#define STINKY_SLEEP_POS_Y 461.0f
 
 class LawnApp;
 class Board;
@@ -99,7 +102,7 @@ public:
     void                    WakeStinky();
     bool                    ShouldStinkyBeAwake();
     bool                    IsStinkySleeping();
-    static SeedType         PickRandomSeedType();
+    SeedType                PickRandomSeedType();  // 依 0.9.9.1029 不是 static
     void                    StinkyWakeUp(GridItem* theStinky);
     void                    StinkyStartFallingAsleep(GridItem* theStinky);
     void                    StinkyFinishFallingAsleep(GridItem* theStinky, int theBlendTime);
@@ -118,8 +121,11 @@ public:
     void                    PlantSetLaunchCounter(Plant* thePlant);
     int                     PlantGetMinutesSinceHappy(Plant* thePlant);
     /*inline*/ bool         IsStinkyHighOnChocolate();
-    void                    StinkyAnimRateUpdate(GridItem* theStinky);
+    void                    StinkyAnimRateUpdate(GridItem* theStinky);  // 测试版 PDB 的成员函数，排在 IsStinkyHighOnChocolate 与 PlantCanBeWatered 之间
     /*inline*/ bool         PlantCanBeWatered(Plant* thePlant);
 };
+
+// IsStinkySleeping 定义在 ZenGarden.cpp（测试版 519D10 在 ZenGarden.obj）；1051 里没有独立的函数体，各呼叫处都内联
+#include "GridItem.h"
 
 #endif

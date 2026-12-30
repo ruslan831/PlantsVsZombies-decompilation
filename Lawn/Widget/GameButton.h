@@ -68,27 +68,21 @@ public:
 	GameButton(int theId);
 	~GameButton();
 
-	static /*inline*/ bool	HaveButtonImage(Image* theImage, Rect& theRect);
-	void					DrawButtonImage(Graphics* g, Image* theImage, Rect& theRect, int theX, int theY);
+	/*inline*/ bool			HaveButtonImage(Image* theImage, const Rect& theRect);  // static with Rect& in the upstream; beta 444210 is a non-static member taking const Rect& (see GameButton.cpp)
+	void					DrawButtonImage(Graphics* g, Image* theImage, const Rect& theRect, int x, int y);
 	/*inline*/ void			SetFont(Font* theFont);
 	/*inline*/ bool			IsButtonDown();
 	void					Draw(Graphics* g);
-	/*inline*/ void			SetDisabled(bool theDisabled);
+	/*inline*/ void			SetDisabled(bool isDisabled);
 	/*inline*/ bool			IsMouseOver();
 	void					Update();
 	/*inline*/ void			Resize(int theX, int theY, int theWidth, int theHeight);
 	/*inline*/ void			SetLabel(const SexyString& theLabel);
 };
 
-class LawnStoneButton : public DialogButton
-{
-public:
-	LawnStoneButton(Image* theComponentImage, int theId, ButtonListener* theListener) : DialogButton(theComponentImage, theId, theListener) { }
-
-	virtual void			Draw(Graphics* g);
-	/*inline*/ void			SetLabel(const SexyString& theLabel);
-};
-
+// NewLawnButton is defined before LawnStoneButton (upstream: LawnStoneButton first). Seen with /GL + /LTCG: the
+// vtables of one object are emitted in the order of the class definitions; 1051 has NewLawnButton's vtable
+// (658710) before LawnStoneButton's (658838), the beta too (65B7E8, 65B910).
 class NewLawnButton : public DialogButton
 {
 public:
@@ -102,11 +96,21 @@ public:
 
 public:
     NewLawnButton(Image* theComponentImage, int theId, ButtonListener* theListener);
-	virtual ~NewLawnButton();
-	
+    // no user-declared destructor (upstream: virtual ~NewLawnButton();). Beta PDB: ~NewLawnButton is
+    // "public virtual compiler-generated"; 1051 deleting dtor 448770 has no vtable store (shared with LawnStoneButton).
+
     virtual void			Draw(Graphics* g);
 	virtual bool			IsPointVisible(int x, int y);
     void					SetLabel(const SexyString& theLabel);
+};
+
+class LawnStoneButton : public DialogButton
+{
+public:
+	LawnStoneButton(Image* theComponentImage, int theId, ButtonListener* theListener) : DialogButton(theComponentImage, theId, theListener) { }
+
+	virtual void			Draw(Graphics* g);
+	/*inline*/ void			SetLabel(const SexyString& theLabel);
 };
 
 LawnStoneButton*			MakeButton(int theId, ButtonListener* theListener, const SexyString& theText);

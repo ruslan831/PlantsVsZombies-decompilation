@@ -4,8 +4,9 @@
 #include "GameObject.h"
 #include "../GameConstants.h"
 
-constexpr const int SLOT_MACHINE_TIME = 400;
-constexpr const int CONVEYOR_SPEED = 4;
+// 'const int' as in the beta's PDB, see the note in GameConstants.h
+const int SLOT_MACHINE_TIME = 400;
+const int CONVEYOR_SPEED = 4;
 
 class HitResult;
 class SeedPacket : public GameObject
@@ -39,7 +40,7 @@ public:
     /*inline*/ void     SlotMachineStart();
     void                FlashIfReady();
     bool                CanPickUp();
-    void                SetPacketType(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
+    void                SetPacketType(SeedType theSeedType, SeedType theImitaterType = SEED_NONE);
 };
 
 class SeedBank : public GameObject
@@ -55,12 +56,12 @@ public:
 
     void			    Draw(Graphics* g);
     bool			    MouseHitTest(int x, int y, HitResult* theHitResult);
-    inline void		    Move(int x, int y) { mX = x; mY = y; }
+    void		        Move(int x, int y);  // inline here in the upstream: beta 483850 is an out-of-line SeedBank::Move (seedpacket.cpp:1056) with 4 call sites in CutScene.obj
     bool			    ContainsPoint(int theX, int theY);
     void			    AddSeed(SeedType theSeedType, bool thePlaceOnLeft = false);
     void			    RemoveSeed(int theIndex);
     int				    GetNumSeedsOnConveyorBelt();
-    /*inline*/ int		CountOfTypeOnConveyorBelt(SeedType theSeedType);
+    /*inline*/ int		CountOfTypeOnConveyorBelt(SeedType aSeedType);
     void			    UpdateConveyorBelt();
     void			    UpdateWidth();
     void			    RefreshAllPackets();

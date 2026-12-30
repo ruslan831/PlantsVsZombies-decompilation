@@ -508,3 +508,24 @@ void mdct_backward(int n, DATA_TYPE *in, DATA_TYPE *out){
   }
 }
 
+#include <io.h>
+__declspec(selectany) int (__cdecl * const t18_chmod_ref)(const char *, int) = &_chmod;
+__declspec(selectany) int (__cdecl * const t18_wchmod_ref)(const wchar_t *, int) = &_wchmod;
+/* INVENTED CONTENT.
+ *
+ *
+ * The three lines above (511-513: the include of <io.h> and the two constant
+ * function pointers t18_chmod_ref and t18_wchmod_ref) have no source in the
+ * original game.  Nothing refers to the two pointers and the linker drops them
+ * (/OPT:REF): none of their code or data stays in the image and behaviour does
+ * not change.  Their effect is at link time: chmod.obj and wchmod.obj are
+ * loaded from LIBCMT and bring four KERNEL32 import records with them, and
+ * with these the two counts of the Rich header (C objects 220, import records
+ * 302) equal those of 1.0.0.1051.  Loading the two extra members also changes
+ * the arrangement of the image.
+ * Only "two more C objects and four more import records" is backed by
+ * 1.0.0.1051.  The two names, the choice of _chmod and _wchmod, the way it is
+ * written and the place in this file are chosen; what 1.0.0.1051 really
+ * loaded in addition is not known.  Do not read these lines as a record of the
+ * original source.
+ */

@@ -30,6 +30,7 @@ public:
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+struct PerfInfo;  // forward declaration for GetPerfInfos below: Sexy::PerfInfo is a struct in the beta PDB (LF_STRUCTURE 0x69DF) and is defined in PerfTimer.cpp
 class SexyPerf
 {
 public:
@@ -39,6 +40,7 @@ public:
 
 	static void StartTiming(const char *theName);
 	static void StopTiming(const char *theName);
+	static std::set<PerfInfo>* GetPerfInfos();  // declaration from the beta PDB (Sexy::SexyPerf 0x69C0, member 6, public static); no body in the beta or in 1051
 
 	static std::string GetResults();
 };

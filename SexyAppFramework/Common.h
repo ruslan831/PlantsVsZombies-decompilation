@@ -139,11 +139,13 @@ std::wstring		StringToUpper(const std::wstring& theString);
 std::string			StringToLower(const std::string& theString);
 std::wstring		StringToLower(const std::wstring& theString);
 std::wstring		StringToWString(const std::string &theString);
-std::string			WStringToString(const std::wstring &theString);
+std::string			WStringToString(const std::wstring &theString, bool* theSuccess = NULL);
 SexyString			StringToSexyString(const std::string& theString);
 SexyString			WStringToSexyString(const std::wstring& theString);
 std::string			SexyStringToString(const SexyString& theString);
 std::wstring		SexyStringToWString(const SexyString& theString);
+std::string			ToString(const std::string& theString); // beta symbol; folded with SexyStringToString in the beta (5A31F0)
+SexyString			ToSexyString(const std::string& theString);
 std::string			Upper(const std::string& theData);
 std::wstring		Upper(const std::wstring& theData);
 std::string			Lower(const std::string& theData);
@@ -156,6 +158,7 @@ bool				StringToInt(const std::wstring theString, int* theIntVal);
 bool				StringToDouble(const std::wstring theString, double* theDoubleVal);
 int					StrFindNoCase(const char *theStr, const char *theFind);
 bool				StrPrefixNoCase(const char *theStr, const char *thePrefix, int maxLength = 10000000);
+void				SetNumberLocale(const std::string& theLocaleName); // [1051] 5B01B0 (see Common.cpp)
 SexyString			CommaSeperate(int theValue);
 std::string			Evaluate(const std::string& theString, const DefinesMap& theDefinesMap);
 std::string			XMLDecodeString(const std::string& theString);
@@ -164,7 +167,7 @@ std::wstring		XMLDecodeString(const std::wstring& theString);
 std::wstring		XMLEncodeString(const std::wstring& theString);
 
 bool				Deltree(const std::string& thePath);
-bool				FileExists(const std::string& theFileName);
+bool				FileExists(const std::string& theFileName, bool* isFolder = NULL);
 void				MkDir(const std::string& theDir);
 std::string			GetFileName(const std::string& thePath, bool noExtension = false);
 std::string			GetFileDir(const std::string& thePath, bool withSlash = false);
@@ -178,11 +181,11 @@ bool				AllowAllAccess(const std::string& theFileName);
 std::wstring		UTF8StringToWString(const std::string theString);
 
 // Read memory and then move the pointer
-void				SMemR(void*& _Src, void* _Dst, size_t _Size);
-void				SMemRStr(void*& _Src, std::string& theString);
+void				SMemR(void** _Src, void* _Dst, int _Size);
+void				SMemRStr(void** _Src, std::string* theString);
 // Write memory and then move the pointer
-void				SMemW(void*& _Dst, const void* _Src, size_t _Size);
-void				SMemWStr(void*& _Dst, const std::string& theString);
+void				SMemW(void** _Dst, const void* _Src, int _Size);
+void				SMemWStr(void** _Dst, const std::string& theString);
 
 inline void			inlineUpper(std::string &theData)
 {

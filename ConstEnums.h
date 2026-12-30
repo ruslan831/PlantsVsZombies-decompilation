@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 enum AdviceType
 {
@@ -79,8 +79,8 @@ enum AlmanacPage
 };
 enum AwardType
 {
-    AWARD_FORLEVEL,
-    AWARD_CREDITS_ZOMBIENOTE,
+    AWARD_FOR_LEVEL,
+    AWARD_CREDITS_ZOMBIE_NOTE,
     AWARD_HELP_ZOMBIENOTE,
     AWARD_ACHIEVEMENTONLY,
     AWARD_PRECREDITS_ZOMBIENOTE,
@@ -96,7 +96,7 @@ enum BackgroundType
     BACKGROUND_MUSHROOM_GARDEN,
     BACKGROUND_GREENHOUSE,
     BACKGROUND_ZOMBIQUARIUM,
-    BACKGROUND_TREEOFWISDOM
+    BACKGROUND_TREE_OF_WISDOM
 };
 enum BoardResult
 {
@@ -244,57 +244,57 @@ enum DamageRangeFlags
 };
 enum Dialogs
 {
-    DIALOG_NEW_GAME,                            // 0��
-    DIALOG_OPTIONS,                             // 1��
-    DIALOG_NEWOPTIONS,                          // 2���˵�
-    DIALOG_ALMANAC,                             // 3��ͼ��
-    DIALOG_STORE,                               // 4���̵�
-    DIALOG_PREGAME_NAG,                         // 5��
-    DIALOG_LOAD_GAME,                           // 6��
-    DIALOG_CONFIRM_UPDATE_CHECK,                // 7��
-    DIALOG_CHECKING_UPDATES,                    // 8��
-    DIALOG_REGISTER_ERROR,                      // 9��
-    DIALOG_COLORDEPTH_EXP,                      // 10����֧�ִ���ģʽ
-    DIALOG_OPENURL_WAIT,                        // 11��
-    DIALOG_OPENURL_FAIL,                        // 12��
-    DIALOG_QUIT,                                // 13���˳���Ϸ�����˵�����˳�ʱ��
-    DIALOG_HIGH_SCORES,                         // 14��
-    DIALOG_NAG,                                 // 15��
-    DIALOG_INFO,                                // 16����Ϣ��3D ���ٲ�֧��/���Ƽ���
-    DIALOG_GAME_OVER,                           // 17����Ϸ�������ؿ�ʧ�ܣ�
-    DIALOG_LEVEL_COMPLETE,                      // 18���ؿ����
-    DIALOG_PAUSED,                              // 19����ͣ��Ϸ
-    DIALOG_NO_MORE_MONEY,                       // 20��
-    DIALOG_BONUS,                               // 21��
-    DIALOG_CONFIRM_BACK_TO_MAIN,                // 22���������˵�
-    DIALOG_CONFIRM_RESTART,                     // 23�����¿�ʼ�ؿ�
-    DIALOG_THANKS_FOR_REGISTERING,              // 24��
-    DIALOG_NOT_ENOUGH_MONEY,                    // 25���ʽ��㣨������Ʒ��Ǯ������ʱ������
-    DIALOG_UPGRADED,                            // 26����������
-    DIALOG_NO_UPGRADE,                          // 27��
-    DIALOG_CHOOSER_WARNING,                     // 28��ѡ�����ѣ�δЯ�����������ֲ�δЯ���Ͽ�ԭֲ�������´�����
-    DIALOG_USERDIALOG,                          // 29���û��Ի�
-    DIALOG_CREATEUSER,                          // 30���������û�
-    DIALOG_CONFIRMDELETEUSER,                   // 31��ɾ���û�
-    DIALOG_RENAMEUSER,                          // 32���������û�
-    DIALOG_CREATEUSERERROR,                     // 33�����������֣��������û��Ի��в������û���ʱ������
-    DIALOG_RENAMEUSERERROR,                     // 34�����������֣��������û��Ի��в������û���ʱ������
-    DIALOG_CHEAT,                               // 35�����ضԻ������ڲ��ɴ�����
-    DIALOG_CHEATERROR,                          // 36������ָ����������
-    DIALOG_CONTINUE,                            // 37��������Ϸ����������ؿ�ʱ��
-    DIALOG_GETREADY,                            // 38��
-    DIALOG_RESTARTCONFIRM,                      // 39�����¿�ʼ��Ϸ��������Ϸ�Ի���ѡ��ʼ����Ϸʱ������
-    DIALOG_CONFIRMPURCHASE,                     // 40��
-    DIALOG_CONFIRMSELL,                         // 41��
-    DIALOG_TIMESUP,                             // 42��
-    DIALOG_VIRTUALHELP,                         // 43��
-    DIALOG_JUMPAHEAD,                           // 44��
-    DIALOG_CRAZY_DAVE,                          // 45��
-    DIALOG_STORE_PURCHASE,                      // 46��������Ʒ�������̵꣩
-    DIALOG_ZEN_SELL,                            // 47����������ֲ�������԰��
-    DIALOG_MESSAGE,                             // 48��ͨ����Ϣ�Ի����������ټ����У��л��û�ʱ����������С��Ϸ��ģʽδ����������
-    DIALOG_IMITATER,                            // 49��ģ���߶Ի�
-    DIALOG_PURCHASE_PACKET_SLOT,                // 50���������۵ĸ�������
+    DIALOG_NEW_GAME,                            // 0：
+    DIALOG_OPTIONS,                             // 1：
+    DIALOG_NEWOPTIONS,                          // 2：菜单
+    DIALOG_ALMANAC,                             // 3：图鉴
+    DIALOG_STORE,                               // 4：商店
+    DIALOG_PREGAME_NAG,                         // 5：
+    DIALOG_LOAD_GAME,                           // 6：
+    DIALOG_CONFIRM_UPDATE_CHECK,                // 7：
+    DIALOG_CHECKING_UPDATES,                    // 8：
+    DIALOG_REGISTER_ERROR,                      // 9：
+    DIALOG_COLORDEPTH_EXP,                      // 10：不支持窗口模式
+    DIALOG_OPENURL_WAIT,                        // 11：
+    DIALOG_OPENURL_FAIL,                        // 12：
+    DIALOG_QUIT,                                // 13：退出游戏（主菜单点击退出时）
+    DIALOG_HIGH_SCORES,                         // 14：
+    DIALOG_NAG,                                 // 15：
+    DIALOG_INFO,                                // 16：信息（3D 加速不支持/不推荐）
+    DIALOG_GAME_OVER,                           // 17：游戏结束（关卡失败）
+    DIALOG_LEVEL_COMPLETE,                      // 18：关卡完成
+    DIALOG_PAUSED,                              // 19：暂停游戏
+    DIALOG_NO_MORE_MONEY,                       // 20：
+    DIALOG_BONUS,                               // 21：
+    DIALOG_CONFIRM_BACK_TO_MAIN,                // 22：返回主菜单
+    DIALOG_CONFIRM_RESTART,                     // 23：重新开始关卡
+    DIALOG_THANKS_FOR_REGISTERING,              // 24：
+    DIALOG_NOT_ENOUGH_MONEY,                    // 25：资金不足（购买商品但钱数不够时触发）
+    DIALOG_UPGRADED,                            // 26：卡槽升级
+    DIALOG_NO_UPGRADE,                          // 27：
+    DIALOG_CHOOSER_WARNING,                     // 28：选卡提醒（未携带生产阳光的植物、未携带紫卡原植物等情况下触发）
+    DIALOG_USERDIALOG,                          // 29：用户对话
+    DIALOG_CREATEUSER,                          // 30：创建新用户
+    DIALOG_CONFIRMDELETEUSER,                   // 31：删除用户
+    DIALOG_RENAMEUSER,                          // 32：重命名用户
+    DIALOG_CREATEUSERERROR,                     // 33：请输入名字（创建新用户对话中不输入用户名时触发）
+    DIALOG_RENAMEUSERERROR,                     // 34：请输入名字（重命名用户对话中不输入用户名时触发）
+    DIALOG_CHEAT,                               // 35：跳关对话（仅测试版可触发）
+    DIALOG_CHEATERROR,                          // 36：跳关指令输入有误
+    DIALOG_CONTINUE,                            // 37：继续游戏（读档进入关卡时）
+    DIALOG_GETREADY,                            // 38：
+    DIALOG_RESTARTCONFIRM,                      // 39：重新开始游戏（继续游戏对话中选择开始新游戏时触发）
+    DIALOG_CONFIRMPURCHASE,                     // 40：
+    DIALOG_CONFIRMSELL,                         // 41：
+    DIALOG_TIMESUP,                             // 42：
+    DIALOG_VIRTUALHELP,                         // 43：
+    DIALOG_JUMPAHEAD,                           // 44：
+    DIALOG_CRAZY_DAVE,                          // 45：
+    DIALOG_STORE_PURCHASE,                      // 46：购买商品（戴夫商店）
+    DIALOG_ZEN_SELL,                            // 47：出售盆栽植物（禅境花园）
+    DIALOG_MESSAGE,                             // 48：通用消息对话，包括：①加载中（切换用户时触发）；②小游戏等模式未解锁；……
+    DIALOG_IMITATER,                            // 49：模仿者对话
+    DIALOG_PURCHASE_PACKET_SLOT,                // 50：升级卡槽的格子数量
     NUM_DIALOGS
 };
 enum DebugTextMode
@@ -333,8 +333,9 @@ enum DrawVariation
     VARIATION_ZEN_GARDEN_WATER,
     VARIATION_SPROUT_NO_FLOWER,
     VARIATION_IMITATER_LESS,
-    VARIATION_AQUARIUM
-};
+    VARIATION_AQUARIUM,
+    VARIATION_BIGIDLE  // [1051] 值 18，上游和测试版（只到 17）都没有这一项：盆栽阳光菇画成长大后的样子（anim_bigidle）。名字是选的，原名不详
+    };
 enum EffectType
 {
     EFFECT_PARTICLE = 0,
@@ -350,6 +351,13 @@ enum EmitterType
     EMITTER_BOX_PATH = 2,
     EMITTER_CIRCLE_PATH = 3,
     EMITTER_CIRCLE_EVEN_SPACING = 4
+};
+enum FogLayers  // 上游没有这个列举；照测试版 PDB 写（LF_ENUM 0x6A7F，底层型别 int，值照记录）；用到的地方仍写数字；位置是选的（本档照字母次序）
+{
+    FOG_LAYER_FOG = 0,
+    FOG_LAYER_PLANTERN_SHINE = 1,
+    FOG_LAYER_COIN = 2,
+    FOG_LAYER_RAIN = 3
 };
 enum GameMode
 {
@@ -389,11 +397,11 @@ enum GameMode
     GAMEMODE_CHALLENGE_WALLNUT_BOWLING_2,
     GAMEMODE_CHALLENGE_POGO_PARTY,
     GAMEMODE_CHALLENGE_FINAL_BOSS,
-    GAMEMODE_CHALLENGE_ART_CHALLENGE_WALLNUT,
+    GAMEMODE_CHALLENGE_ART_CHALLENGE_1,
     GAMEMODE_CHALLENGE_SUNNY_DAY,
     GAMEMODE_CHALLENGE_RESODDED,
     GAMEMODE_CHALLENGE_BIG_TIME,
-    GAMEMODE_CHALLENGE_ART_CHALLENGE_SUNFLOWER,
+    GAMEMODE_CHALLENGE_ART_CHALLENGE_2,
     GAMEMODE_CHALLENGE_AIR_RAID,
     GAMEMODE_CHALLENGE_ICE,
     GAMEMODE_CHALLENGE_ZEN_GARDEN,
@@ -471,6 +479,19 @@ enum GardenType
     GARDEN_WHEELBARROW = 2,
     GARDEN_AQUARIUM = 3
 };
+enum GraveStoneLayers  // 上游没有这个列举；照测试版 PDB 写（LF_ENUM 0x1070，底层型别 int，值照记录）；用到的地方仍写数字；位置是选的（本档照字母次序）
+{
+    GRAVESTONE_LAYER_BRAIN = 0,
+    GRAVESTONE_LAYER_SQUIRREL = 1,
+    GRAVESTONE_LAYER_DOOR2 = 2,
+    GRAVESTONE_LAYER_STONES = 3,
+    GRAVESTONE_LAYER_DOOR1 = 4,
+    GRAVESTONE_LAYER_DAISIES = 5,
+    GRAVESTONE_LAYER_BOSS_FIREBALL = 6,
+    GRAVESTONE_LAYER_BUNGEE = 7,
+    GRAVESTONE_LAYER_SQUISHED_PLANT = 8,
+    GRAVESTONE_LAYER_RAKE = 9
+};
 enum GridItemType
 {
     GRIDITEM_NONE = 0,
@@ -541,6 +562,11 @@ enum HelmType
     HELMTYPE_WALLNUT = 8,
     HELMTYPE_TALLNUT = 9
 };
+enum InGameButtons  // 上游没有这个列举；照测试版 PDB 写（LF_ENUM 0x7571，底层型别 int，值照记录）；用到的地方仍写数字；位置是选的（本档照字母次序）
+{
+    GAME_MENU_BUTTON = 0,
+    GAME_STORE_BUTTON = 1
+};
 enum LawnMowerState
 {
     MOWER_ROLLING_IN = 0,
@@ -569,7 +595,7 @@ enum MessageStyle
     MESSAGE_STYLE_HINT_STAY,
     MESSAGE_STYLE_HINT_TALL_FAST,
     MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE,
-    //MESSAGE_STYLE_HINT_TALL_8SECONDS,// ���ڲ��
+    //MESSAGE_STYLE_HINT_TALL_8SECONDS,// 仅测试版
     MESSAGE_STYLE_HINT_TALL_LONG,
     MESSAGE_STYLE_BIG_MIDDLE,
     MESSAGE_STYLE_BIG_MIDDLE_FAST,
@@ -595,6 +621,14 @@ enum NotRecommend
     NOT_RECOMMENDED_ON_ROOF,
     NOT_RECOMMENDED_FOR_CHALLENGE,
     NOT_RECOMMENDED_AT_NIGHT
+};
+enum PacketUpgrade  // 上游没有这个列举；照测试版 PDB 写（LF_ENUM 0x4D89，底层型别 int，值照记录）；位置是选的（本档照字母次序）。测试版第一个用到 7～10_MAX 的是 StoreScreen.obj，第一个用到 6_MAX 的是 CutScene.obj；哪一句用到看不出来，CutScene.cpp 与 StoreScreen.cpp 里的用法是推测的，其余地方仍写数字
+{
+    PACKET_UPGRADE_6_MAX = 0,
+    PACKET_UPGRADE_7_MAX = 1,
+    PACKET_UPGRADE_8_MAX = 2,
+    PACKET_UPGRADE_9_MAX = 3,
+    PACKET_UPGRADE_10_MAX = 4
 };
 enum ParticleEffect
 {
@@ -694,11 +728,11 @@ enum ParticleEffect
     PARTICLE_AWARD_PICKUP_ARROW,
     PARTICLE_ZOMBIE_SEAWEED,
     PARTICLE_ZOMBIE_MUSTACHE,
-    PARTICLE_ZOMBIE_SUNGLASS,
-    PARTICLE_ZOMBIE_PINATA,
+    PARTICLE_ZOMBIE_FUTURE_GLASSES,
+    PARTICLE_PINATA,
     PARTICLE_DUST_SQUASH,
     PARTICLE_DUST_FOOT,
-    PARTICLE_ZOMBIE_DAISIES,
+    PARTICLE_DAISY,
     PARTICLE_CREDIT_STROBE,
     PARTICLE_CREDITS_RAYSWIPE,
     PARTICLE_CREDITS_ZOMBIEHEADWIPE,
@@ -761,33 +795,33 @@ enum PottedPlantNeed
 };
 enum ProjectileMotion
 {
-    MOTION_STRAIGHT = 0,  // ˮƽ����
-    MOTION_LOBBED = 1,  // ������
-    MOTION_THREEPEATER = 2,  // ƫת����
+    MOTION_STRAIGHT = 0,  // 水平向右
+    MOTION_LOBBED = 1,  // 抛物线
+    MOTION_THREEPEATER = 2,  // 偏转向右
     MOTION_BEE = 3,  // 
     MOTION_BEE_BACKWARDS = 4,  // 
-    MOTION_PUFF = 5,  // ˮƽ���ң�һ��ʱ�����ʧ��
-    MOTION_BACKWARDS = 6,  // ˮƽ����
-    MOTION_STAR = 7,  // б���˶�
-    MOTION_FLOAT_OVER = 8,  // ����Ư�����ң�����ײ��
-    MOTION_HOMING = 9   // ׷��
+    MOTION_PUFF = 5,  // 水平向右（一段时间后消失）
+    MOTION_BACKWARDS = 6,  // 水平向左
+    MOTION_STAR = 7,  // 斜向运动
+    MOTION_FLOAT_OVER = 8,  // 缓慢漂浮向右（无碰撞）
+    MOTION_HOMING = 9   // 追踪
 };
 enum ProjectileType
 {
-    PROJECTILE_PEA = 0,   // �㶹
-    PROJECTILE_SNOWPEA = 1,   // ���㶹
-    PROJECTILE_CABBAGE = 2,   // ���Ĳ�
-    PROJECTILE_MELON = 3,   // ����
-    PROJECTILE_PUFF = 4,   // ����
-    PROJECTILE_WINTERMELON = 5,   // ����
-    PROJECTILE_FIREBALL = 6,   // ���㶹
-    PROJECTILE_STAR = 7,   // ����
-    PROJECTILE_SPIKE = 8,   // ���
-    PROJECTILE_BASKETBALL = 9,   // ����
-    PROJECTILE_KERNEL = 10,  // ������
-    PROJECTILE_COBBIG = 11,  // ���׼�ũ��
-    PROJECTILE_BUTTER = 12,  // ����
-    PROJECTILE_ZOMBIE_PEA = 13,  // ��ʬ�㶹
+    PROJECTILE_PEA = 0,   // 豌豆
+    PROJECTILE_SNOWPEA = 1,   // 冰豌豆
+    PROJECTILE_CABBAGE = 2,   // 卷心菜
+    PROJECTILE_MELON = 3,   // 西瓜
+    PROJECTILE_PUFF = 4,   // 孢子
+    PROJECTILE_WINTERMELON = 5,   // 冰瓜
+    PROJECTILE_FIREBALL = 6,   // 火豌豆
+    PROJECTILE_STAR = 7,   // 星星
+    PROJECTILE_SPIKE = 8,   // 尖刺
+    PROJECTILE_BASKETBALL = 9,   // 篮球
+    PROJECTILE_KERNEL = 10,  // 玉米粒
+    PROJECTILE_COBBIG = 11,  // 玉米加农炮
+    PROJECTILE_BUTTER = 12,  // 黄油
+    PROJECTILE_ZOMBIE_PEA = 13,  // 僵尸豌豆
     NUM_PROJECTILES = 14
 };
 enum ReanimationType
@@ -912,9 +946,9 @@ enum ReanimationType
     REANIM_RAIN_SPLASH,
     REANIM_ZOMBIE_SURPRISE,
     REANIM_COIN_GOLD,
-    REANIM_TREEOFWISDOM,
-    REANIM_TREEOFWISDOM_CLOUDS,
-    REANIM_TREEOFWISDOM_TREEFOOD,
+    REANIM_TREE_OF_WISDOM,
+    REANIM_TREE_OF_WISDOM_CLOUDS,
+    REANIM_TREE_FOOD,
     REANIM_CREDITS_MAIN,
     REANIM_CREDITS_MAIN2,
     REANIM_CREDITS_MAIN3,
@@ -1009,29 +1043,29 @@ enum SeedChooserState
 };
 enum SeedType
 {
-    SEED_PEASHOOTER = 0,                    // �㶹����
-    SEED_SUNFLOWER = 1,                     // ���տ�
-    SEED_CHERRYBOMB = 2,                    // ӣ��ը��
-    SEED_WALLNUT = 3,                       // ���
-    SEED_POTATOMINE = 4,                    // ��������
-    SEED_SNOWPEA = 5,                       // ��������
-    SEED_CHOMPER = 6,                       // ���컨
-    SEED_REPEATER = 7,                      // ˫������
-    SEED_PUFFSHROOM = 8,                    // С�繽
-    SEED_SUNSHROOM = 9,                     // ���⹽
-    SEED_FUMESHROOM = 10,                   // ���繽
-    SEED_GRAVEBUSTER = 11,                  // Ĺ��������
-    SEED_HYPNOSHROOM = 12,                  // �Ȼ�
-    SEED_SCAREDYSHROOM = 13,                // ��С��
-    SEED_ICESHROOM = 14,                    // ������
-    SEED_DOOMSHROOM = 15,                   // ����
-    SEED_LILYPAD = 16,                      // ˯��
-    SEED_SQUASH = 17,                       // �ѹ�
-    SEED_THREEPEATER = 18,                  // ��������
-    SEED_TANGLEKELP = 19,                   // ���ƺ���
-    SEED_JALAPENO = 20,                     // ������
-    SEED_SPIKEWEED = 21,                    // �ش�
-    SEED_TORCHWOOD = 22,                    // �����׮
+    SEED_PEASHOOTER = 0,                    // 豌豆射手
+    SEED_SUNFLOWER = 1,                     // 向日葵
+    SEED_CHERRYBOMB = 2,                    // 樱桃炸弹
+    SEED_WALLNUT = 3,                       // 坚果
+    SEED_POTATOMINE = 4,                    // 土豆地雷
+    SEED_SNOWPEA = 5,                       // 寒冰射手
+    SEED_CHOMPER = 6,                       // 大嘴花
+    SEED_REPEATER = 7,                      // 双发射手
+    SEED_PUFFSHROOM = 8,                    // 小喷菇
+    SEED_SUNSHROOM = 9,                     // 阳光菇
+    SEED_FUMESHROOM = 10,                   // 大喷菇
+    SEED_GRAVEBUSTER = 11,                  // 墓碑吞噬者
+    SEED_HYPNOSHROOM = 12,                  // 魅惑菇
+    SEED_SCAREDYSHROOM = 13,                // 胆小菇
+    SEED_ICESHROOM = 14,                    // 寒冰菇
+    SEED_DOOMSHROOM = 15,                   // 毁灭菇
+    SEED_LILYPAD = 16,                      // 睡莲
+    SEED_SQUASH = 17,                       // 窝瓜
+    SEED_THREEPEATER = 18,                  // 三线射手
+    SEED_TANGLEKELP = 19,                   // 缠绕海草
+    SEED_JALAPENO = 20,                     // 火爆辣椒
+    SEED_SPIKEWEED = 21,                    // 地刺
+    SEED_TORCHWOOD = 22,                    // 火炬树桩
     SEED_TALLNUT = 23,
     SEED_SEASHROOM = 24,
     SEED_PLANTERN = 25,
@@ -1129,7 +1163,7 @@ enum StoreItem
     STORE_ITEM_PVZ,
     STORE_ITEM_INVALID = -1
 };
-enum StorePages
+enum StorePage
 {
     STORE_PAGE_SLOT_UPGRADES = 0,
     STORE_PAGE_PLANT_UPGRADES = 1,
@@ -1139,20 +1173,20 @@ enum StorePages
 };
 enum TodCurves
 {
-    CURVE_CONSTANT,             // ����������
-    CURVE_LINEAR,               // ��������
-    CURVE_EASE_IN,              // �������ߣ����룩
-    CURVE_EASE_OUT,             // �������ߣ�������
-    CURVE_EASE_IN_OUT,          // ���뻺������
-    CURVE_EASE_IN_OUT_WEAK,     // ���뻺�����ߣ�Ч��������
-    CURVE_FAST_IN_OUT,          // ����������
-    CURVE_FAST_IN_OUT_WEAK,     // ���������ߣ�Ч��������
-    CURVE_WEAK_FAST_IN_OUT,     // ��������������������
-    CURVE_BOUNCE,               // ����Ч������
-    CURVE_BOUNCE_FAST_MIDDLE,   // ����Ч�����ߣ����Σ�
-    CURVE_BOUNCE_SLOW_MIDDLE,   // ����Ч�����ߣ����Σ�
-    CURVE_SIN_WAVE,             // ��������
-    CURVE_EASE_SIN_WAVE         // ���뻺������������
+    CURVE_CONSTANT,             // 常函数曲线
+    CURVE_LINEAR,               // 线性曲线
+    CURVE_EASE_IN,              // 二次曲线（缓入）
+    CURVE_EASE_OUT,             // 二次曲线（缓出）
+    CURVE_EASE_IN_OUT,          // 缓入缓出曲线
+    CURVE_EASE_IN_OUT_WEAK,     // 缓入缓出曲线（效果减弱）
+    CURVE_FAST_IN_OUT,          // 快入快出曲线
+    CURVE_FAST_IN_OUT_WEAK,     // 快入快出曲线（效果减弱）
+    CURVE_WEAK_FAST_IN_OUT,     // 【废弃】弱快入快出曲线
+    CURVE_BOUNCE,               // 弹跳效果曲线
+    CURVE_BOUNCE_FAST_MIDDLE,   // 弹跳效果曲线（尖形）
+    CURVE_BOUNCE_SLOW_MIDDLE,   // 弹跳效果曲线（罩形）
+    CURVE_SIN_WAVE,             // 正弦曲线
+    CURVE_EASE_SIN_WAVE         // 缓入缓出的正弦曲线
 };
 enum TrialType
 {
@@ -1195,9 +1229,9 @@ enum TutorialState
 };
 enum UnlockingState
 {
-    UNLOCK_OFF,
-    UNLOCK_SHAKING,
-    UNLOCK_FADING
+    UNLOCKING_OFF,
+    UNLOCKING_SHAKING,
+    UNLOCKING_FADING
 };
 enum ZombieHeight
 {
@@ -1311,6 +1345,18 @@ enum ZombiePhase
     PHASE_SQUASH_RISING,
     PHASE_SQUASH_FALLING,
     PHASE_SQUASH_DONE_FALLING
+};
+enum ZombieRenderLayerOffset  // 上游没有这个列举；照测试版 PDB 写（LF_ENUM 0x106E，底层型别 int，值照记录）；用到的地方仍写数字；位置是选的（本档照字母次序）
+{
+    ZOMBIE_LAYER_OFFSET_BOBSLED_4 = 0,
+    ZOMBIE_LAYER_OFFSET_BOBSLED_3 = 1,
+    ZOMBIE_LAYER_OFFSET_BOBSLED_2 = 2,
+    ZOMBIE_LAYER_OFFSET_BOBSLED_1 = 3,
+    ZOMBIE_LAYER_OFFSET_NORMAL = 4,
+    ZOMBIE_LAYER_OFFSET_DOG_WALKER = 5,
+    ZOMBIE_LAYER_OFFSET_DOG = 6,
+    ZOMBIE_LAYER_OFFSET_DIGGER = 7,
+    ZOMBIE_LAYER_OFFSET_ZAMBONI = 8
 };
 enum ZombieType
 {

@@ -53,7 +53,7 @@ public:
     int                     mLastPortalX;           //+0x8C
 
 public:
-    Projectile();
+    // no user-declared constructor (implicit, as in the beta: its map has ??1Projectile but no ??0Projectile; see Projectile.cpp)
     ~Projectile();
 
     void                    ProjectileInitialize(int theX, int theY, int theRenderOrder, int theRow, ProjectileType theProjectileType);
@@ -69,14 +69,14 @@ public:
     void                    CheckForHighGround();
     bool                    CantHitHighGround();
     void                    DoSplashDamage(Zombie* theZombie);
-    ProjectileDefinition&   GetProjectileDef();
-    unsigned int            GetDamageFlags(Zombie* theZombie/* = nullptr*/);
+    const ProjectileDefinition& GetProjectileDef();  // ProjectileDefinition& in the upstream; beta 467A10 returns const& (see Projectile.cpp)
+    unsigned int            GetDamageFlags(Zombie* theZombie/* = NULL*/);
     Rect                    GetProjectileRect();
     void                    UpdateNormalMotion();
     Plant*                  FindCollisionTargetPlant();
-    void                    ConvertToFireball(int theGridX);
-    void                    ConvertToPea(int theGridX);
-    bool                    IsSplashDamage(Zombie* theZombie/* = nullptr*/);
+    void                    ConvertToFireball(int aGridX);
+    void                    ConvertToPea(int aGridX);
+    bool                    IsSplashDamage(Zombie* theZombie/* = NULL*/);
     void                    PlayImpactSound(Zombie* theZombie);
     bool                    IsZombieHitBySplash(Zombie* theZombie);
     bool                    PeaAboutToHitTorchwood();

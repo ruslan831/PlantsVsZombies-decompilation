@@ -29,18 +29,18 @@ protected:
 	/*inline*/ void		DeleteProfile(ProfileMap::iterator theProfile);
 
 public:
-	ProfileMgr() { Clear(); }  //0x46A6E0
-	virtual ~ProfileMgr() { ; }  //0x46A780
+	ProfileMgr();
+	virtual ~ProfileMgr();  // an inline { ; } here in the upstream; defined in ProfileMgr.cpp right after the constructor
 
 	/*inline*/ void		Clear();
 	void				Load();
 	void				Save();
-	inline int			GetNumProfiles() const { return mProfileMap.size(); }
+	inline int			GetNumProfiles() { return mProfileMap.size(); }	// no const, after the beta PDB
 	PlayerInfo*			GetProfile(const SexyString& theName);
 	PlayerInfo*			AddProfile(const SexyString& theName);
 	PlayerInfo*			GetAnyProfile();
 	bool				RenameProfile(const SexyString& theOldName, const SexyString& theNewName);
-	inline ProfileMap&	GetProfileMap() { return mProfileMap; }
+	inline const ProfileMap&	GetProfileMap() { return mProfileMap; }  // returns const: in the beta PDB the method type 303B returns 3018 (a reference to const ProfileMap); the 1051 machine code is the same either way (the only caller is UserDialog::UserDialog 51C760).
 };
 
 #endif

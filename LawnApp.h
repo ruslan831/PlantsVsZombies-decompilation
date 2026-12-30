@@ -1,8 +1,13 @@
-#ifndef __LAWNAPP_H__
+﻿#ifndef __LAWNAPP_H__
 #define __LAWNAPP_H__
 
 #include "ConstEnums.h"
 #include "SexyAppFramework/SexyApp.h"
+
+// 名字依测试版 PDB：37 个模组有它的 S_CONSTANT（Zombie.obj 那一笔在全域符号里），LawnApp.obj（65DDCC）与 NewOptionsDialog.obj（65F304）另有实体（S_LDATA32，值 0.65）。
+//        1051 的 .rdata 里也有两份 0.65 连在一起（665424、665428）。放在本标头档是推测（测试版没有记录它来自哪个档）。
+//        用处：LawnApp.cpp 的 mSfxVolume 初值（上游写 0.5525＝0.85 × 0.65）、NewOptionsDialog.cpp 的两处（上游写 0.65）。
+const float SOUND_EFFECT_VOLUME_FACTOR = 0.65f;
 
 class Board;
 class GameSelector;
@@ -48,8 +53,8 @@ public:
 	int								mUnusedLawnMowers;
 
 public:
-	LevelStats() { Reset(); }
-	inline void						Reset() { mUnusedLawnMowers = 0; }
+	LevelStats();  // 原为 inline：测试版定义在 AwardScreen.cpp 第 492～494 行（4064F0）
+	void							Reset();  // 原为 inline：测试版定义在 AwardScreen.cpp 第 497～499 行（4060F0）
 };
 
 class LawnApp : public SexyApp
@@ -102,7 +107,7 @@ public:
 	int								mPlayTimeActiveSession;							//+0x880
 	int								mPlayTimeInactiveSession;						//+0x884
 	BoardResult						mBoardResult;									//+0x888
-	bool							mSawYeti;										//+0x88C
+	bool							mKilledYetiAndRestarted;										//+0x88C
 	TypingCheck*					mKonamiCheck;									//+0x890
 	TypingCheck*					mMustacheCheck;									//+0x894
 	TypingCheck*					mMoustacheCheck;								//+0x898
@@ -143,8 +148,8 @@ public:
 	virtual bool					DebugKeyDown(int theKey);
 	virtual void					HandleCmdLineParam(const std::string& theParamName, const std::string& theParamValue);
 	void							ConfirmQuit();
-	void							ConfirmCheckForUpdates() { ; }
-	void							CheckForUpdates() { ; }
+	void							ConfirmCheckForUpdates();  // 原为 { ; }（inline）；定义在 LawnApp.cpp，见那里的注解
+	void							CheckForUpdates();  // 原为 { ; }（inline）
 	void							DoUserDialog();
 	void							FinishUserDialog(bool isYes);
 	void							DoCreateUserDialog();
@@ -157,8 +162,7 @@ public:
 	void							FinishRenameUserDialog(bool isYes);
 	void							FinishNameError(int theId);
 	void							FinishRestartConfirmDialog();
-	void							DoConfirmSellDialog(const SexyString& theMessage);
-	void							DoConfirmPurchaseDialog(const SexyString& theMessage);
+	// 测试版 1029、1014 的类别在这里宣告了 DoConfirmSellDialog、DoConfirmPurchaseDialog（void (const SexyString&)），但没有它们的机器码；这里没有写，说明见 LawnApp.cpp 档尾（LawnApp::NewDialog）
 	void							FinishTimesUpDialog();
 	void							KillBoard();
 	void							MakeNewBoard();
@@ -185,7 +189,7 @@ public:
 	void							DoPauseDialog();
 	void							FinishModelessDialogs();
 	virtual Dialog*					DoDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
-	virtual Dialog*					DoDialogDelay(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
+	Dialog*							DoDialogDelay(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);  // [1051] 不是虚函数（虚表里没有）
 	virtual void					Shutdown();
 	virtual void					Init();
 	virtual void					Start();
@@ -195,8 +199,8 @@ public:
 	virtual void					ModalClose();
 	virtual void					PreDisplayHook();
 	virtual bool					ChangeDirHook(const char* theIntendedPath);
-	virtual bool					NeedRegister();
-	virtual void					UpdateRegisterInfo();
+	bool							NeedRegister();          // [1051] 不是虚函数（虚表里没有）
+	void							UpdateRegisterInfo();    // [1051] 不是虚函数（虚表里没有）
 	virtual void					ButtonPress(int theId);
 	virtual void					ButtonDepress(int theId);
 	virtual void					UpdateFrames();
@@ -213,24 +217,24 @@ public:
 	void							PlayFoleyPitch(FoleyType theFoleyType, float thePitch);
 	void							PlaySample(int theSoundNum);
 	void							FastLoad(GameMode theGameMode);
-	static SexyString				GetStageString(int theLevel);
+	SexyString						GetStageString(int theLevel);	// 依 0.9.9.1029 不是 static（下面两个同）
 	/*inline*/ void					KillChallengeScreen();
 	void							ShowChallengeScreen(ChallengePage thePage);
-	ChallengeDefinition&			GetCurrentChallengeDef();
+	const ChallengeDefinition&		GetCurrentChallengeDef();  // 原为 ChallengeDefinition&；测试版 44A8B0 传回 const&
 	void							CheckForGameEnd();
 	virtual void					CloseRequestAsync();
 	/*inline*/ bool					IsChallengeWithoutSeedBank();
-	AlmanacDialog*					DoAlmanacDialog(SeedType theSeedType = SeedType::SEED_NONE, ZombieType theZombieType = ZombieType::ZOMBIE_INVALID);
+	AlmanacDialog*					DoAlmanacDialog(SeedType theSeedType = SEED_NONE, ZombieType theZombieType = ZOMBIE_INVALID);
 	bool							KillAlmanacDialog();
 	int								GetSeedsAvailable();
-	Reanimation*					AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType);
-	TodParticleSystem*				AddTodParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect);
+	Reanimation*					AddReanimation(float theX, float theY, int aRenderOrder, ReanimationType theReanimationType);
+	TodParticleSystem*				AddTodParticle(float theX, float theY, int aRenderOrder, ParticleEffect theEffect);
 	/*inline*/ ParticleSystemID		ParticleGetID(TodParticleSystem* theParticle);
 	/*inline*/ TodParticleSystem*	ParticleGet(ParticleSystemID theParticleID);
 	/*inline*/ TodParticleSystem*	ParticleTryToGet(ParticleSystemID theParticleID);
 	/*inline*/ ReanimationID		ReanimationGetID(Reanimation* theReanimation);
-	/*inline*/ Reanimation*			ReanimationGet(ReanimationID theReanimationID);
-	/*inline*/ Reanimation*			ReanimationTryToGet(ReanimationID theReanimationID);
+	/*inline*/ Reanimation*			ReanimationGet(ReanimationID theReanimID);
+	/*inline*/ Reanimation*			ReanimationTryToGet(ReanimationID theReanimID);
 	void							RemoveReanimation(ReanimationID theReanimationID);
 	void							RemoveParticle(ParticleSystemID theParticleID);
 	StoreScreen*					ShowStoreScreen();
@@ -238,7 +242,7 @@ public:
 	bool							HasSeedType(SeedType theSeedType);
 	/*inline*/ bool					SeedTypeAvailable(SeedType theSeedType);
 	/*inline*/ void					EndLevel();
-	inline bool						IsIceDemo() { return false; }
+	bool							IsIceDemo();
 	/*inline*/ bool					IsShovelLevel();
 	/*inline*/ bool					IsWallnutBowlingLevel();
 	/*inline*/ bool					IsMiniBossLevel();
@@ -247,16 +251,17 @@ public:
 	/*inline*/ bool					IsStormyNightLevel();
 	/*inline*/ bool					IsFinalBossLevel();
 	/*inline*/ bool					IsBungeeBlitzLevel();
-	static /*inline*/ SeedType		GetAwardSeedForLevel(int theLevel);
+	/*inline*/ SeedType				GetAwardSeedForLevel(int theLevel);
 	SexyString						GetCrazyDaveText(int theMessageIndex);
 	/*inline*/ bool					CanShowAlmanac();
 	/*inline*/ bool					IsNight();
 	/*inline*/ bool					CanShowStore();
 	/*inline*/ bool					HasBeatenChallenge(GameMode theGameMode);
 	PottedPlant*					GetPottedPlantByIndex(int thePottedPlantIndex);
-	static /*inline*/ bool			IsSurvivalNormal(GameMode theGameMode);
-	static /*inline*/ bool			IsSurvivalHard(GameMode theGameMode);
-	static /*inline*/ bool			IsSurvivalEndless(GameMode theGameMode);
+	// 以下 3 个与 IsEndlessScaryPotter、IsEndlessIZombie 原为 static。测试版 44AD50～44AD90 是普通的成员函数（?…@LawnApp@@QAE_NW4GameMode@@@Z）
+	/*inline*/ bool					IsSurvivalNormal(GameMode theGameMode);
+	/*inline*/ bool					IsSurvivalHard(GameMode theGameMode);
+	/*inline*/ bool					IsSurvivalEndless(GameMode theGameMode);
 	/*inline*/ bool					HasFinishedAdventure();
 	/*inline*/ bool					IsFirstTimeAdventureMode();
 	/*inline*/ bool					CanSpawnYetis();
@@ -274,18 +279,19 @@ public:
 	virtual void					EnforceCursor();
 	void							ShowCreditScreen();
 	void							KillCreditScreen();
-	static SexyString				Pluralize(int theCount, const SexyChar* theSingular, const SexyChar* thePlural);
+	// [1051] 原为 static。原版 455AA0 结尾 ret 8：非静态成员函数（this 没用到所以不传）
+	SexyString						Pluralize(int theCount, const SexyChar* theSingular, const SexyChar* thePlural);
 	int								GetNumTrophies(ChallengePage thePage);
 	/*inline*/ bool					EarnedGoldTrophy();
-	inline bool						IsRegistered() { return false; }
-	inline bool						IsExpired() { return false; }
-	inline bool						IsDRMConnected() { return false; }
+	bool							IsRegistered();  // 原为 inline { return false; }：定义在 LawnApp.cpp（测试版的类别成员紧接在 EarnedGoldTrophy 之后）
+	bool							IsExpired();  // 原为 inline：与 IsRegistered 一起定义在 LawnApp.cpp（本体不详）
+	bool							IsDRMConnected();  // 原为 inline：与 IsRegistered 一起定义在 LawnApp.cpp（本体不详）
 	/*inline*/ bool					IsScaryPotterLevel();
-	static /*inline*/ bool			IsEndlessScaryPotter(GameMode theGameMode);
+	/*inline*/ bool					IsEndlessScaryPotter(GameMode theGameMode);  // 原为 static（见 IsSurvivalNormal）
 	/*inline*/ bool					IsSquirrelLevel();
 	/*inline*/ bool					IsIZombieLevel();
 	/*inline*/ bool					CanShowZenGarden();
-	static SexyString				GetMoneyString(int theAmount);
+	SexyString						GetMoneyString(int theAmount);
 	bool							AdvanceCrazyDaveText();
 	/*inline*/ bool					IsWhackAZombieLevel();
 	void							BetaSubmit(bool theAskForComments);
@@ -295,23 +301,24 @@ public:
 	bool							CanPauseNow();
 	/*inline*/ bool					IsPuzzleMode();
 	/*inline*/ bool					IsChallengeMode();
-	static /*inline*/ bool			IsEndlessIZombie(GameMode theGameMode);
+	/*inline*/ bool					IsEndlessIZombie(GameMode theGameMode);  // 原为 static（见 IsSurvivalNormal）
 	void							CrazyDaveDoneHanding();
 	inline SexyString				GetCurrentLevelName() { return _S("Unknown"); }
 	/*inline*/ int					TrophiesNeedForGoldSunflower();
 	/*inline*/ int					GetCurrentChallengeIndex();
-	void							LoadGroup(const char* theGroupName, int theGroupAveMsToLoad);
+	void							LoadGroup(const char* theGroupName, const int theGroupAveMsToLoad);	// 第二个参数照测试版 PDB 是 const int
 	void							TraceLoadGroup(const char* theGroupName, int theGroupTime, int theTotalGroupWeigth, int theTaskWeight);
 	void							CrazyDaveStopSound();
 	/*inline*/ bool					IsTrialStageLocked();
-	/*inline*/ void					FinishZenGardenToturial();
+	void							BuyGame();  // 名字是选的（原名不详）
+
 	bool							UpdatePlayerProfileForFinishingLevel();
 	bool							SaveFileExists();
 	/*inline*/ bool					CanDoPinataMode();
 	/*inline*/ bool					CanDoDanceMode();
 	/*inline*/ bool					CanDoDaisyMode();
 	virtual void					SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
-	static /*inline*/ void			CenterDialog(Dialog* theDialog, int theWidth, int theHeight);
+	// 上游的 CenterDialog 是这里的 static 成员函数；测试版的 LawnApp 类别没有这个成员，这里写成 LawnApp.cpp 里 DoNewOptions 之前的档内函式
 };
 
 SexyString							LawnGetCurrentLevelName();
@@ -319,15 +326,13 @@ bool								LawnGetCloseRequest();
 bool								LawnHasUsedCheatKeys();
 void								BetaSubmitFunc();
 
-extern bool (*gAppCloseRequest)();				//[0x69E6A0]
-extern bool (*gAppHasUsedCheatKeys)();			//[0x69E6A4]
-extern SexyString (*gGetCurrentLevelName)();
+// 上游在这里宣告 gAppCloseRequest、gAppHasUsedCheatKeys、gGetCurrentLevelName；这份源码宣告在 Sexy.TodLib\TodCommon.h
 
 extern bool gIsPartnerBuild;
 extern bool gFastMo;  //0x6A9EAB
-extern bool gSlowMo;  //0x6A9EAA
+//extern bool gSlowMo;  //0x6A9EAA  gSlowMo、gSlowMoCounter 写成 LawnApp.cpp 的 static（测试版 6B0A3D、6B0A44 是 LawnApp.obj 的 static 资料）
 extern LawnApp* gLawnApp;  //0x6A9EC0
-extern int gSlowMoCounter;  //0x6A9EC4
+//extern int gSlowMoCounter;  //0x6A9EC4
 
 
 #endif	// __LAWNAPP_H__

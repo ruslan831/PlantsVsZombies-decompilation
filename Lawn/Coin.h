@@ -39,7 +39,7 @@ public:
     int                     mTimesDropped;          //+0xCC
 
 public:
-    Coin();
+    // no user-declared constructor (implicit, as in the beta: its map has ??1Coin but no ??0Coin; see Coin.cpp)
     ~Coin();
 
     void                    CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion);
@@ -51,7 +51,7 @@ public:
     void                    Draw(Graphics* g);
     void                    Collect();
     /*inline*/ int          GetSunValue();
-    static /*inline*/ int   GetCoinValue(CoinType theCoinType);
+    static /*inline*/ int   GetCoinValue(CoinType theType);
     void                    UpdateFade();
     void                    UpdateFall();
     void                    ScoreCoin();

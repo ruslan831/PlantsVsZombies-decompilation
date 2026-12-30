@@ -1,4 +1,4 @@
-#include "ListWidget.h"
+﻿#include "ListWidget.h"
 #include "Font.h"
 #include "WidgetManager.h"
 #include "ScrollbarWidget.h"
@@ -67,8 +67,9 @@ SexyString ListWidget::GetSortKey(int theIdx)
 
 	return _S("");
 }
-	
-void ListWidget::Sort(bool ascending) 
+
+//0x53B0C0
+void ListWidget::Sort(bool ascending)
 {
 	int aCount = mLines.size();
 	int* aMap = new int[aCount];
@@ -80,8 +81,8 @@ void ListWidget::Sort(bool ascending)
 		aMap[i] = i;
 		aKeys[i] = GetSortKey(i);		
 	}
-		
-	for (i = 1; i < aCount; i++) 
+
+	for (i = 1; i < aCount; i++)
 		for (int j = 0; j < aCount - i; j++) 
 		{
 			int aComp = aKeys[j].compare(aKeys[j+1]);
@@ -90,13 +91,13 @@ void ListWidget::Sort(bool ascending)
 				int aSwapInt = aMap[j];
 				aMap[j] = aMap[j+1];
 				aMap[j+1] = aSwapInt;
-						
+
 				SexyString aSwapKey = aKeys[j];
 				aKeys[j] = aKeys[j+1];
 				aKeys[j+1] = aSwapKey;
 			}
 		}
-		
+
 	ListWidget *aListWidget = this;
 	while (aListWidget->mParent != NULL)	
 		aListWidget = aListWidget->mParent;
@@ -105,25 +106,28 @@ void ListWidget::Sort(bool ascending)
 	{
 		SexyStringVector aNewLines;
 		ColorVector aNewLineColors;
-			
+
 		for (int i = 0; i < aCount; i++)
 		{
 			aNewLines.push_back(aListWidget->mLines[aMap[i]]);
 			aNewLineColors.push_back(aListWidget->mLineColors[aMap[i]]);
 		}
-		
+
 		aListWidget->mLines = aNewLines;
 		aListWidget->mLineColors = aNewLineColors;
-		
+
 		aListWidget->MarkDirty();
-						
+
 		aListWidget = aListWidget->mChild;
 	}
 
-	delete aMap;
-	delete aKeys;
+	// [1051] 原版 53B514 call 61C19F（operator delete[]）释放 aMap；53B520～53B539 是 delete[] aKeys 的形状：
+	// [eax-4] 取个数、push 404420（std::string 析构）/ 个数 / 1Ch、call 61E017（eh vector destructor iterator），再 operator delete[]。
+	// 公开的 1.2、1.30 版框架写的是 delete aMap; delete aKeys;（只析构第一个字符串）
+	delete[] aMap;
+	delete[] aKeys;
 }
-	
+
 SexyString ListWidget::GetStringAt(int theIdx) 
 {
 	return

@@ -1,4 +1,4 @@
-#ifndef __POPDRMCOMM_H__
+﻿#ifndef __POPDRMCOMM_H__
 #define __POPDRMCOMM_H__
 
 #include "../../SexyAppFramework/CritSect.h"
@@ -40,9 +40,14 @@ public:
 
 	void					Start();  //0x5D5BC0
 	void					EnableLocking();  //0x5D5C80
-	void					BuyGame();
-	bool					DoIPC();  //0x5D5D60
-	bool					QueryData();  //0x5D5CB0
+	void                    BuyGame(const char* theParam);  //0x5D5CE0  上游没有参数；1051 的 "_ingame"（667AE4）排在 LawnApp.cpp 的字串里，三个呼叫处都传它，被整体最佳化代进来
+	bool                    DoIPC();  //0x5D5D60
+	bool                    QueryData();  //0x5D5CB0
+
+	// [1051] 以下三个函数上游没有（二进制里有），名字是选的，原名不详
+	void                    CreateSharedMemory();  //0x5D5C10
+	static void             EventThreadProc(LPVOID theParam);  //0x5D5DC0  [1051] __cdecl、没有返回值（结尾 ret，不是 ret 4，之前没有设 eax）
+	static LRESULT CALLBACK EventWndProc(HWND theHwnd, UINT theMsg, WPARAM theWParam, LPARAM theLParam);  //0x5D5EC0
 };
 
 #endif

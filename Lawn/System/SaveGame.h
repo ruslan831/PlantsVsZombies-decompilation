@@ -8,6 +8,7 @@
 class Board;
 class Trail;
 enum GameMode;
+enum ParticleEmitterID;
 class Reanimation;
 class TodParticleSystem;
 class TodParticleEmitter;
@@ -45,14 +46,14 @@ public:
     void            SyncImage(Image*& theImage);
 };
 
-void                SyncDataIDList(TodList<unsigned int>* theDataIDList, SaveGameContext& theContext, TodAllocator* theAllocator);
+void                SyncDataIDList(TodList<unsigned int>& theDataIDList, SaveGameContext& theContext, TodAllocator* theAllocator);
 void                SyncParticleEmitter(TodParticleSystem* theParticleSystem, TodParticleEmitter* theParticleEmitter, SaveGameContext& theContext);
 void                SyncParticleSystem(Board* theBoard, TodParticleSystem* theParticleSystem, SaveGameContext& theContext);
 void                SyncReanimation(Board* theBoard, Reanimation* theReanimation, SaveGameContext& theContext);
 void                SyncTrail(Board* theBoard, Trail* theTrail, SaveGameContext& theContext);
-void                SyncBoard(SaveGameContext& theContext, Board* theBoard);
-void				FixBoardAfterLoad(Board* theBoard);
-bool				LawnLoadGame(Board* theBoard, const std::string& theFilePath);
-bool				LawnSaveGame(Board* theBoard, const std::string& theFilePath);
+void                SyncBoard(SaveGameContext& theContext, Board* mBoard);
+void				FixBoardAfterLoad(Board* mBoard);
+bool				LawnLoadGame(Board* mBoard, const std::string& theFilePath);
+bool				LawnSaveGame(Board* mBoard, const std::string& theFilePath);
 
 #endif

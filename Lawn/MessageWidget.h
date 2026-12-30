@@ -4,7 +4,7 @@
 #include "../ConstEnums.h"
 #include "../SexyAppFramework/Common.h"
 
-#define MAX_MESSAGE_LENGTH 128
+const int MAX_MESSAGE_LENGTH = 128;  // a macro in the upstream; 'const int' of the same name and value in the beta's PDB (globals stream)
 #define MAX_REANIM_LINES 5
 
 class LawnApp;
@@ -30,14 +30,14 @@ public:
 
 public:
 	MessageWidget(LawnApp* theApp);
-	~MessageWidget() { ClearReanim(); }
+	~MessageWidget();  // inline here in the upstream; the beta defines it in MessageWidget.cpp lines 38-39 (455C30)
 
 	/*inline*/ void		SetLabel(const SexyString& theNewLabel, MessageStyle theMessageStyle);
 	void				Update();
 	void				Draw(Sexy::Graphics* g);
 	void				ClearReanim();
 	/*inline*/ void		ClearLabel();
-	inline bool			IsBeingDisplayed() { return mDuration != 0; }
+	/*inline*/ bool	IsBeingDisplayed();  // inline here in the upstream ({ return mDuration != 0; }); beta 455C20 is a MessageWidget.obj function (see MessageWidget.cpp)
 	/*inline*/ Font*	GetFont();
 	void				DrawReanimatedText(Sexy::Graphics* g, Sexy::Font* theFont, const Sexy::Color& theColor, float thePosY);
 	void				LayoutReanimText();

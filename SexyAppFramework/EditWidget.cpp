@@ -1,4 +1,4 @@
-#include "EditWidget.h"
+﻿#include "EditWidget.h"
 #include "SysFont.h"
 #include "WidgetManager.h"
 #include "SexyAppBase.h"
@@ -258,12 +258,14 @@ void EditWidget::EnforceMaxPixels()
 	} 
 }
 
+//0x53DA10
 bool EditWidget::IsPartOfWord(SexyChar theChar)
 {
 	return (((theChar >= _S('A')) && (theChar <= _S('Z'))) ||
 			((theChar >= _S('a')) && (theChar <= _S('z'))) ||
 			((theChar >= _S('0')) && (theChar <= _S('9'))) ||
-			(((unsigned int)theChar >= (unsigned int)(L'?')) && ((unsigned int)theChar <= (unsigned int)(L'�'))) ||
+			// [1051] 原版 53DA2C cmp al,0C0h、53DA30 cmp al,0FFh（无符号比较）。上游的下限是乱码的 L'?'（3Fh），公开的 1.30 里是单字节 C0h；两个都写成不靠文件编码的形式
+			(((unsigned int)theChar >= (unsigned int)(L'\xC0')) && ((unsigned int)theChar <= (unsigned int)(L'\xFF'))) ||
 			(theChar == _S('_')));
 }
 

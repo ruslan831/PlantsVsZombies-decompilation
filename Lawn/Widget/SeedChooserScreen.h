@@ -1,4 +1,4 @@
-#ifndef __SEEDCHOOSERSCREEN_H__
+﻿#ifndef __SEEDCHOOSERSCREEN_H__
 #define __SEEDCHOOSERSCREEN_H__
 
 #include "../../ConstEnums.h"
@@ -72,9 +72,12 @@ public:
 
 public:
     SeedChooserScreen();
-    ~SeedChooserScreen();
+    // [1051] 原为 ~SeedChooserScreen();——原版 4844D0 开头是 push -1 / push 642288h / mov eax,fs:[0]，
+    // this 用 ecx 传（4844E5 push ecx / 4844E8 mov edi,ecx / 4844EA mov [esp+8],edi）。声明里写了
+    // virtual 关键字的解构函数 LTCG 才维持 ecx（小型 LTCG 实验），所以推测原版这里写了 virtual。
+    virtual ~SeedChooserScreen();
 
-    static /*inline*/ int   PickFromWeightedArrayUsingSpecialRandSeed(TodWeightedArray* theArray, int theCount, MTRand& theLevelRNG);
+    /*inline*/ int          PickFromWeightedArrayUsingSpecialRandSeed(const TodWeightedArray* theArray, int theCount, MTRand& theLevelRNG);  // 原为 static、不带 const；测试版 47F740 是普通的成员函数、const TodWeightedArray*
     void                    CrazyDavePickSeeds();
     bool                    Has7Rows();
     void                    GetSeedPositionInChooser(int theIndex, int& x, int& y);
@@ -88,11 +91,12 @@ public:
     void                    UpdateCursor();
     virtual void            Update();
     /*inline*/ bool         DisplayRepickWarningDialog(const SexyChar* theMessage);
-    bool                    FlyersAreComming();
+    bool                    FlyersAreComing();
     bool                    FlyProtectionCurrentlyPlanted();
     bool                    CheckSeedUpgrade(SeedType theSeedTypeTo, SeedType theSeedTypeFrom);
     void                    OnStartButton();
     void                    PickRandomSeeds();
+    virtual void            ButtonPress(int theId);  // [1051] 原版虚表在这里有一个空的虚函数（0x42FB50）；名字在测试版 PDB 的类别记录 SeedChooserScreen 里
     virtual void            ButtonDepress(int theId);
     SeedType                SeedHitTest(int x, int y);
     SeedType                FindSeedInBank(int theIndexInBank);

@@ -51,11 +51,9 @@ public:
 	CreditBrainType			mBrainType;					//+0xC
 };
 
-class TodsHackyUnprotectedPerfTimer : public PerfTimer
-{
-public:
-	void					SetStartTime(int theTimeMillisecondsAgo);
-};
+// class TodsHackyUnprotectedPerfTimer is defined in CreditScreen.cpp (in the upstream here), in front of
+// CreditScreen::JumpToFrame, with SetStartTime inside the class (beta PDB: the function is marked inline and
+// its body is recorded at creditscreen.cpp lines 1814-1819).
 
 class GameButton;
 class LawnApp;
@@ -111,7 +109,7 @@ public:
 	Reanimation*			PlayReanim(int aIndex);
 	void					JumpToFrame(CreditsPhase thePhase, float theFrame);
 	void					GetTiming(CreditsTiming** theBeforeTiming, CreditsTiming** theAfterTiming, float* theFraction);
-	static Reanimation*		FindSubReanim(Reanimation* theReanim, ReanimationType theReanimType);
+	Reanimation*			FindSubReanim(Reanimation* theReanim, ReanimationType theReanimType);  // static in the upstream; beta 433CB0 is a non-static member (?FindSubReanim@CreditScreen@@QAE...)
 	void					DrawFogEffect(Graphics* g, float theTime);
 	void					UpdateBlink();
 	void					TurnOffTongues(Reanimation* theReanim, int aParentTrack);
@@ -125,15 +123,7 @@ public:
 void						DrawDisco(Graphics* g, float aCenterX, float aCenterY, float theTime);
 void						DrawReanimToPreload(Graphics* g, ReanimationType theReanimType);
 
-class CreditsOverlay : public Widget
-{
-public:
-	CreditScreen*			mParent;
-
-public:
-	CreditsOverlay(CreditScreen* theCreditScreen);
-
-	void					Draw(Graphics* g);
-};
+// class CreditsOverlay is defined in CreditScreen.cpp (in the upstream here), with its functions inside the class
+// (beta PDB: CreditsOverlay::Draw is marked inline and has a one-line record at creditscreen.cpp line 416).
 
 #endif

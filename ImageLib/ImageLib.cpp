@@ -1,4 +1,4 @@
-#define XMD_H
+﻿#define XMD_H
 
 #include <windows.h>
 #include "ImageLib.h"
@@ -26,7 +26,7 @@ Image::Image()
 
 Image::~Image()
 {
-	delete mBits;
+	delete[] mBits;	// 原为 delete mBits：1051 的 5CC29A 与测试版的 5D2C8A 调用的是 operator delete[]
 }
 
 int	Image::GetWidth()
@@ -179,10 +179,10 @@ Image* GetTGAImage(const std::string& theFileName)
 	WORD aYOrigin;
 	p_fread(&aYOrigin, sizeof(WORD), 1, aTGAFile);
 
-	WORD anImageWidth;
+	WORD anImageWidth = 0;	// 宽与高的初值照 1051／测试版给 0（这里编出来 GetTGAImage 和 5CC4B0 逐字节相同）
 	p_fread(&anImageWidth, sizeof(WORD), 1, aTGAFile);	
 
-	WORD anImageHeight;
+	WORD anImageHeight = 0;
 	p_fread(&anImageHeight, sizeof(WORD), 1, aTGAFile);	
 
 	BYTE aBitCount = 32;
@@ -233,17 +233,17 @@ Image* GetGIFImage(const std::string& theFileName)
 	register unsigned char *p;
 
 	unsigned char
-		background,			// ����ɫ��ȫ����ɫ�б��е�����������ɫ��ͼ����û�б�ָ����ɫ�����ػᱻ����ɫ��䣩
+		background,			// 背景色在全局颜色列表中的索引（背景色：图像中没有被指定颜色的像素会被背景色填充）
 		c,
-		flag,				// ͼ���־��ѹ���ֽ�
-		*global_colormap,	// ȫ����ɫ�б�
+		flag,				// 图像标志的压缩字节
+		*global_colormap,	// 全局颜色列表
 		header[1664],
 		magick[12];
 
 	unsigned int
 		delay,
 		dispose,
-		global_colors,		// ȫ����ɫ�б���С
+		global_colors,		// 全局颜色列表大小
 		image_count,
 		iterations;
 
@@ -258,36 +258,36 @@ Image* GetGIFImage(const std::string& theFileName)
 	/*
 	Determine if this is a GIF file.
 	*/
-	status = p_fread(magick, sizeof(char), 6, fp);  // ��ȡ�ļ�ͷ�������ļ�ǩ����汾�ţ��� 6 �ֽڣ�
+	status = p_fread(magick, sizeof(char), 6, fp);  // 读取文件头（包含文件签名与版本号，共 6 字节）
 
-	// �ļ�ͷ�� ASCII ֵΪ��GIF87a����GIF89a��������ǰ��λΪ GIF ǩ��������λΪ��ͬ��ݵİ汾��
+	// 文件头的 ASCII 值为“GIF87a”或”GIF89a”，其中前三位为 GIF 签名，后三位为不同年份的版本号
 	if (((strncmp((char*)magick, "GIF87", 5) != 0) && (strncmp((char*)magick, "GIF89", 5) != 0)))
 		return NULL;
 
 	global_colors = 0;
 	global_colormap = (unsigned char*)NULL;
 
-	short pw;  // ͼ�����
-	short ph;  // ͼ��߶�
+	short pw;  // 图像宽度
+	short ph;  // 图像高度
 
-	// ��ȡ�߼���Ļ���������� 7 �ֽ�
-	p_fread(&pw, sizeof(short), 1, fp);  // ��ȡͼ����Ⱦ����Ŀ���
-	p_fread(&ph, sizeof(short), 1, fp);  // ��ȡͼ����Ⱦ����ĸ߶�
-	p_fread(&flag, sizeof(char), 1, fp);  // ��ȡͼ���־
-	p_fread(&background, sizeof(char), 1, fp);  // ��ȡ����ɫ��ȫ����ɫ�б��е�����������ȫ����ɫ�б�����ֽ���Ч
-	p_fread(&c, sizeof(char), 1, fp);  // ��ȡ���ؿ��߱�
+	// 读取逻辑屏幕描述符，共 7 字节
+	p_fread(&pw, sizeof(short), 1, fp);  // 读取图像渲染区域的宽度
+	p_fread(&ph, sizeof(short), 1, fp);  // 读取图像渲染区域的高度
+	p_fread(&flag, sizeof(char), 1, fp);  // 读取图像标志
+	p_fread(&background, sizeof(char), 1, fp);  // 读取背景色在全局颜色列表中的索引，若无全局颜色列表则此字节无效
+	p_fread(&c, sizeof(char), 1, fp);  // 读取像素宽高比
 
-	if (BitSet(flag, 0x80))  // �������ȫ����ɫ�б�
+	if (BitSet(flag, 0x80))  // 如果存在全局颜色列表
 	{
 		/*
 		opacity global colormap.
 		*/
-		global_colors = 1 << ((flag & 0x07) + 1);  // ѹ���ֽڵ���� 3 λ��ʾȫ����ɫ�б��Ĵ�С�������������ֵΪ N�����б���С = 2 ^ (N + 1)
-		global_colormap = new unsigned char[3 * global_colors];  // ÿ����ɫռ 3 ���ֽڣ��� RGB ����
+		global_colors = 1 << ((flag & 0x07) + 1);  // 压缩字节的最低 3 位表示全局颜色列表的大小，设其二进制数值为 N，则列表大小 = 2 ^ (N + 1)
+		global_colormap = new unsigned char[3 * global_colors];  // 每个颜色占 3 个字节，按 RGB 排列
 		if (global_colormap == (unsigned char*)NULL)
 			return NULL;
 
-		p_fread(global_colormap, sizeof(char), 3 * global_colors, fp);  // ��ȡȫ����ɫ�б�
+		p_fread(global_colormap, sizeof(char), 3 * global_colors, fp);  // 读取全局颜色列表
 	}
 
 	delay = 0;
@@ -299,16 +299,16 @@ Image* GetGIFImage(const std::string& theFileName)
 	for (; ; )
 	{
 		if (p_fread(&c, sizeof(char), 1, fp) == 0)
-			break;  // �����ȡ������ȡ���ļ�β���˳������ؿ�ָ��
+			break;  // 如果读取错误或读取到文件尾则退出，返回空指针
 
-		if (c == ';')  // ����ȡ�� gif �������Ƿ���End Of File��
+		if (c == ';')  // 当读取到 gif 结束块标记符（End Of File）
 			break;  /* terminator */
-		if (c == '!')  // ����ȡ�� gif ��չ���Ƿ�
+		if (c == '!')  // 当读取到 gif 拓展块标记符
 		{
 			/*
 			GIF Extension block.
 			*/
-			p_fread(&c, sizeof(char), 1, fp);  // ��ȡ��չ��Ĺ��ܱ����
+			p_fread(&c, sizeof(char), 1, fp);  // 读取拓展块的功能编码号
 
 			switch (c)
 			{
@@ -379,7 +379,7 @@ Image* GetGIFImage(const std::string& theFileName)
 			}
 		}
 
-		if (c != ',')  // �����ȡ�Ĳ�Ϊͼ��������
+		if (c != ',')  // 如果读取的不为图像描述符
 			continue;
 
 		if (image_count != 0)
@@ -406,16 +406,16 @@ Image* GetGIFImage(const std::string& theFileName)
 		int colors;
 		bool interlaced;
 
-		p_fread(&pagex, sizeof(short), 1, fp);  // ��ȡ֡�ĺ����꣨Left��
-		p_fread(&pagey, sizeof(short), 1, fp);  // ��ȡ֡�������꣨Top��
-		p_fread(&width, sizeof(short), 1, fp);  // ��ȡ֡�ĺ�����ȣ�Width��
-		p_fread(&height, sizeof(short), 1, fp);  // ȡ��֡������߶ȣ�Height��
-		p_fread(&flag, sizeof(char), 1, fp);  // ��ȡ֡��־��ѹ���ֽ�
+		p_fread(&pagex, sizeof(short), 1, fp);  // 读取帧的横坐标（Left）
+		p_fread(&pagey, sizeof(short), 1, fp);  // 读取帧的纵坐标（Top）
+		p_fread(&width, sizeof(short), 1, fp);  // 读取帧的横向宽度（Width）
+		p_fread(&height, sizeof(short), 1, fp);  // 取得帧的纵向高度（Height）
+		p_fread(&flag, sizeof(char), 1, fp);  // 读取帧标志的压缩字节
 
-		colors = !BitSet(flag, 0x80) ? global_colors : 1 << ((flag & 0x07) + 1);  // �ж�ʹ��ȫ����ɫ�б���ʹ�þֲ���ɫ�б�����ȡ���б���С
-		unsigned long* colortable = new unsigned long[colors];  // ������ɫ�б�
+		colors = !BitSet(flag, 0x80) ? global_colors : 1 << ((flag & 0x07) + 1);  // 判断使用全局颜色列表或使用局部颜色列表，并取得列表大小
+		unsigned long* colortable = new unsigned long[colors];  // 申请颜色列表
 
-		interlaced = BitSet(flag, 0x40);  // ��ǰ֡ͼ�����ݴ洢��ʽ��Ϊ 1 ��ʾ��֯˳��洢��0 ��ʾ˳��洢
+		interlaced = BitSet(flag, 0x40);  // 当前帧图像数据存储方式，为 1 表示交织顺序存储，0 表示顺序存储
 
 		delay = 0;
 		dispose = 0;
@@ -436,7 +436,7 @@ Image* GetGIFImage(const std::string& theFileName)
 		/*if (!AllocateImageColormap(image,image->colors))
 		ThrowReaderException(ResourceLimitWarning,"Memory allocation failed",
 		image);*/
-		if (!BitSet(flag, 0x80))  // ���ʹ��ȫ����ɫ�б�
+		if (!BitSet(flag, 0x80))  // 如果使用全局颜色列表
 		{
 			/*
 			Use global colormap.
@@ -793,8 +793,91 @@ my_error_exit (j_common_ptr cinfo)
 
 }
 
-bool ImageLib::WriteJPEGImage(const std::string& theFileName, Image* theImage)
+// 【新增函数】照 1051 的 5CCEE0（521 字节；与 1051 逐字节相同，只差一个调用的位移栏位，那是排列位置造成的）。名字与签名取自测试版的 map
+//        （?SetJpegTable@@YAXPAUjpeg_compress_struct@@HQAY0EA@$$CBEH@Z，5D2D50）。和 libjpeg 的 jpeg_add_quant_table 类似，但依品质把两张表混合。
+//        1051 里没有 which_tbl 的范围检查，那是 LTCG 自己消掉的（两个调用都传常数），所以照测试版留着
+void SetJpegTable(j_compress_ptr cinfo, int which_tbl, const unsigned char theTables[][64], int theQuality)
 {
+	if (theQuality < 0)
+		theQuality = 0;
+	else if (theQuality > 100)
+		theQuality = 100;
+
+	/* Safety check to ensure start_compress not called yet. */
+	if (cinfo->global_state != 100)
+		ERREXIT1(cinfo, JERR_BAD_STATE, cinfo->global_state);
+
+	if (which_tbl < 0 || which_tbl >= NUM_QUANT_TBLS)
+		ERREXIT1(cinfo, JERR_DQT_INDEX, which_tbl);
+
+	JQUANT_TBL** qtblptr = &cinfo->quant_tbl_ptrs[which_tbl];
+
+	if (*qtblptr == NULL)
+		*qtblptr = jpeg_alloc_quant_table((j_common_ptr) cinfo);
+
+	int aBlend = (theQuality % 10) * 10;
+	int aTableNum;
+	int aNextTableNum;
+	if (theQuality <= 50)
+	{
+		aTableNum = theQuality / 10;
+		aNextTableNum = aTableNum + 1;
+	}
+	else
+	{
+		aTableNum = theQuality / 10 + 1;
+		aNextTableNum = max(aTableNum + 1, 11);
+	}
+
+	for (int i = 0; i < DCTSIZE2; i++)
+	{
+		int aValue = (theTables[aNextTableNum][i] * aBlend + theTables[aTableNum][i] * (100 - aBlend)) / 100;
+		if (aValue <= 0)
+			aValue = 1;
+		if (aValue > 255)
+			aValue = 255;
+		(*qtblptr)->quantval[i] = (UINT16) aValue;
+	}
+
+	(*qtblptr)->sent_table = FALSE;
+}
+
+bool ImageLib::WriteJPEGImage(const std::string& theFileName, Image* theImage, int theQuality)
+{
+	// 【会改变行为】【签名比上游多一个 theQuality】照 1051（5CD0F0，10,547 字节，除位址栏位外与 1051 相同）：两张品质表共 1,536 个字节，
+	//        测试版（5D3E11 起）与 1051（5CD120 起）相同。测试版的修饰名有第三个 int 参数；1051 把调用端传的 80 折进了函数
+	//        （5CD116：mov [ebp-848h], 50h），所以预设值 80 是推测
+	unsigned char aLumTables[12][64] =
+	{
+		{20, 16, 25, 39, 50, 46, 62, 68, 16, 18, 23, 38, 38, 53, 65, 68, 25, 23, 31, 38, 53, 65, 68, 68, 39, 38, 38, 53, 65, 68, 68, 68, 50, 38, 53, 65, 68, 68, 68, 68, 46, 53, 65, 68, 68, 68, 68, 68, 62, 65, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68},
+		{20, 16, 25, 39, 50, 46, 62, 68, 16, 18, 23, 38, 38, 53, 65, 68, 25, 23, 31, 38, 53, 65, 68, 68, 39, 38, 38, 53, 65, 68, 68, 68, 50, 38, 53, 65, 68, 68, 68, 68, 46, 53, 65, 68, 68, 68, 68, 68, 62, 65, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68},
+		{18, 14, 14, 21, 30, 35, 34, 39, 14, 16, 16, 19, 26, 24, 30, 39, 14, 16, 17, 21, 24, 34, 46, 62, 21, 19, 21, 26, 33, 48, 62, 65, 30, 26, 24, 33, 51, 65, 65, 65, 35, 24, 34, 48, 65, 65, 65, 65, 34, 30, 46, 62, 65, 65, 65, 65, 39, 39, 62, 65, 65, 65, 65, 65},
+		{16, 11, 11, 16, 23, 27, 31, 30, 11, 12, 12, 15, 20, 23, 23, 30, 11, 12, 13, 16, 23, 26, 35, 47, 16, 15, 16, 23, 26, 37, 47, 64, 23, 20, 23, 26, 39, 51, 64, 64, 27, 23, 26, 37, 51, 64, 64, 64, 31, 23, 35, 47, 64, 64, 64, 64, 30, 30, 47, 64, 64, 64, 64, 64},
+		{12, 8, 8, 12, 17, 21, 24, 23, 8, 9, 9, 11, 15, 19, 18, 23, 8, 9, 10, 12, 19, 20, 27, 36, 12, 11, 12, 21, 20, 28, 36, 53, 17, 15, 19, 20, 30, 39, 51, 59, 21, 19, 20, 28, 39, 51, 59, 59, 24, 18, 27, 36, 51, 59, 59, 59, 23, 23, 36, 53, 59, 59, 59, 59},
+		{8, 6, 6, 8, 12, 14, 16, 17, 6, 6, 6, 8, 10, 13, 12, 15, 6, 6, 7, 8, 13, 14, 18, 24, 8, 8, 8, 14, 13, 19, 24, 35, 12, 10, 13, 13, 20, 26, 34, 14, 13, 14, 19, 26, 34, 39, 39, 16, 12, 18, 24, 34, 39, 39, 39, 17, 15, 24, 35, 39, 39, 39, 39},
+		{8, 6, 6, 8, 12, 14, 16, 17, 6, 6, 6, 8, 10, 13, 12, 15, 6, 6, 7, 8, 13, 14, 18, 24, 8, 8, 8, 14, 13, 19, 24, 35, 12, 10, 13, 13, 20, 26, 34, 14, 13, 14, 19, 26, 34, 39, 39, 16, 12, 18, 24, 34, 39, 39, 39, 17, 15, 24, 35, 39, 39, 39, 39},
+		{6, 4, 4, 6, 9, 11, 12, 16, 4, 5, 5, 6, 8, 10, 12, 12, 4, 5, 5, 6, 10, 12, 14, 19, 6, 6, 6, 11, 12, 15, 19, 28, 9, 8, 10, 12, 16, 20, 27, 31, 11, 10, 12, 15, 20, 27, 31, 31, 12, 12, 14, 19, 27, 31, 31, 31, 16, 12, 19, 28, 31, 31, 31, 31},
+		{4, 3, 3, 4, 6, 7, 8, 10, 3, 3, 3, 4, 5, 6, 8, 10, 3, 3, 3, 4, 6, 9, 12, 12, 4, 4, 4, 7, 9, 12, 12, 17, 6, 5, 6, 9, 12, 13, 17, 20, 7, 6, 9, 12, 13, 17, 20, 20, 8, 8, 12, 12, 17, 20, 20, 20, 10, 10, 12, 17, 20, 20, 20, 20},
+		{2, 2, 2, 2, 3, 4, 5, 6, 2, 2, 2, 2, 3, 4, 5, 6, 2, 2, 2, 2, 4, 5, 7, 9, 2, 2, 2, 4, 5, 7, 9, 12, 3, 3, 4, 5, 8, 10, 12, 1, 4, 4, 5, 7, 10, 12, 12, 12, 5, 5, 7, 9, 12, 12, 12, 12, 6, 6, 9, 12, 12, 12, 12, 12},
+		{1, 1, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 2, 2, 2, 3, 1, 1, 1, 1, 2, 3, 4, 5, 1, 1, 1, 2, 3, 4, 5, 7, 2, 2, 2, 3, 4, 5, 7, 8, 2, 2, 3, 4, 5, 7, 8, 8, 2, 2, 4, 5, 7, 8, 8, 8, 3, 3, 5, 7, 8, 8, 8, 8},
+		{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 2, 3, 1, 1, 1, 1, 2, 2, 3, 3, 1, 1, 1, 2, 2, 3, 3, 3, 1, 1, 2, 2, 3, 3, 3, 3}
+	};
+	unsigned char aChromTables[12][64] =
+	{
+		{21, 25, 32, 38, 54, 68, 68, 68, 25, 28, 24, 38, 54, 68, 68, 68, 32, 24, 32, 43, 66, 68, 68, 68, 38, 38, 43, 53, 68, 68, 68, 68, 54, 54, 66, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68},
+		{21, 25, 32, 38, 54, 68, 68, 68, 25, 28, 24, 38, 54, 68, 68, 68, 32, 24, 32, 43, 66, 68, 68, 68, 38, 38, 43, 53, 68, 68, 68, 68, 54, 54, 66, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68, 68},
+		{20, 19, 22, 27, 26, 33, 49, 62, 19, 25, 23, 22, 26, 33, 45, 56, 22, 23, 26, 29, 33, 39, 59, 65, 27, 22, 29, 36, 39, 51, 65, 65, 26, 26, 33, 39, 51, 62, 65, 65, 33, 33, 39, 51, 62, 65, 65, 65, 49, 45, 59, 65, 65, 65, 65, 65, 62, 56, 65, 65, 65, 65, 65, 65},
+		{17, 15, 17, 21, 20, 26, 38, 48, 15, 19, 18, 17, 20, 26, 35, 43, 17, 18, 20, 22, 26, 30, 46, 53, 21, 17, 22, 28, 30, 39, 53, 64, 20, 20, 26, 30, 39, 48, 64, 64, 26, 26, 30, 39, 48, 63, 64, 64, 38, 35, 46, 53, 64, 64, 64, 64, 48, 43, 53, 64, 64, 64, 64, 64},
+		{13, 11, 13, 16, 20, 20, 29, 37, 11, 14, 14, 14, 16, 20, 26, 32, 13, 14, 15, 17, 20, 23, 35, 40, 16, 14, 17, 21, 23, 30, 40, 50, 20, 16, 20, 23, 30, 37, 50, 59, 20, 20, 23, 30, 37, 48, 59, 59, 29, 26, 35, 40, 50, 59, 59, 59, 37, 32, 40, 50, 59, 59, 59, 59},
+		{9, 8, 9, 11, 14, 17, 19, 24, 8, 10, 9, 11, 14, 13, 17, 22, 9, 9, 13, 14, 13, 15, 23, 26, 11, 11, 14, 14, 15, 20, 26, 33, 14, 14, 13, 15, 20, 24, 33, 39, 17, 13, 15, 20, 24, 32, 39, 39, 19, 17, 23, 26, 33, 39, 39, 39, 24, 22, 26, 33, 39, 39, 39, 39},
+		{8, 9, 16, 29, 32, 38, 38, 38, 9, 14, 20, 26, 38, 38, 38, 38, 16, 20, 21, 38, 38, 38, 38, 38, 29, 26, 38, 38, 38, 38, 38, 38, 32, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38},
+		{7, 7, 13, 24, 26, 31, 31, 31, 7, 12, 16, 21, 31, 31, 31, 31, 13, 16, 17, 31, 31, 31, 31, 31, 24, 21, 31, 31, 31, 31, 31, 31, 26, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31},
+		{4, 5, 8, 15, 20, 20, 20, 20, 5, 7, 10, 14, 20, 20, 20, 20, 8, 10, 14, 20, 20, 20, 20, 20, 15, 14, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20},
+		{3, 3, 5, 9, 13, 15, 15, 15, 3, 4, 6, 11, 14, 12, 12, 12, 5, 6, 9, 14, 12, 12, 12, 12, 9, 11, 14, 12, 12, 12, 12, 12, 13, 14, 12, 12, 12, 12, 12, 12, 15, 12, 12, 12, 12, 12, 12, 12, 15, 12, 12, 12, 12, 12, 12, 12, 15, 12, 12, 12, 12, 12, 12, 12},
+		{1, 1, 2, 5, 7, 8, 8, 8, 1, 2, 3, 5, 8, 8, 8, 8, 2, 3, 4, 8, 8, 8, 8, 8, 5, 5, 8, 8, 8, 8, 8, 8, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8},
+		{1, 1, 1, 2, 2, 3, 3, 3, 1, 1, 1, 2, 3, 3, 3, 3, 1, 1, 1, 3, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3}
+	};
+
 	FILE *fp;
 
 	if ((fp = fopen(theFileName.c_str(), "wb")) == NULL)
@@ -822,9 +905,20 @@ bool ImageLib::WriteJPEGImage(const std::string& theFileName, Image* theImage)
 	cinfo.image_height = theImage->mHeight;
 	cinfo.input_components = 3;
     cinfo.in_color_space = JCS_RGB;
-    cinfo.optimize_coding = 1;
     jpeg_set_defaults(&cinfo);
-    jpeg_set_quality(&cinfo, 80, TRUE);
+    // 这两句的先后和上游相反：jpeg_set_defaults 会把 optimize_coding 设回 FALSE（jcparam.c），
+    //        所以这一句要在它之后才生效——之后写出的 JPEG 用最佳化的霍夫曼表（1051 的行为，WriteJPEGImage 与 1051 逐字节相同）；
+    //        照上游的先后（先设 optimize_coding 再 jpeg_set_defaults）时这一句没有作用
+    cinfo.optimize_coding = 1;
+    jpeg_set_colorspace(&cinfo, JCS_YCbCr);
+
+    SetJpegTable(&cinfo, 0, aLumTables, theQuality);
+    SetJpegTable(&cinfo, 1, aChromTables, theQuality);
+    if (theQuality > 50)
+    {
+        cinfo.comp_info[0].h_samp_factor = 1;
+        cinfo.comp_info[0].v_samp_factor = 1;
+    }
 
 	jpeg_stdio_dest(&cinfo, fp);
 
@@ -862,7 +956,7 @@ bool ImageLib::WriteJPEGImage(const std::string& theFileName, Image* theImage)
 	return true;
 }
 
-bool ImageLib::WritePNGImage(const std::string& theFileName, Image* theImage)
+bool ImageLib::WritePNGImage(const std::string& theFileName, Image* theImage, int theDPI)
 {
 	png_structp png_ptr;
 	png_infop info_ptr;
@@ -916,6 +1010,15 @@ bool ImageLib::WritePNGImage(const std::string& theFileName, Image* theImage)
 
 	png_set_IHDR(png_ptr, info_ptr, theImage->mWidth, theImage->mHeight, 8, PNG_COLOR_TYPE_RGB_ALPHA,
        PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
+
+	if (theDPI != 0)
+	{
+		// 【会改变行为】【签名比上游多一个 theDPI】照 1051（5CFA30，433 字节，除位址栏位外与 1051 相同）：theDPI 不是 0 时写 pHYs；
+		//        39.3700787 是每米的英寸数（测试版 670500、1051 6796A8 存的是它转成的 double）。1051 把调用端传的 0 折进了函数
+		//        （5CFA40：mov [ebp-14h], 0），所以预设值 0 是推测
+		float aPixelsPerMeter = theDPI * 39.3700787f;
+		png_set_pHYs(png_ptr, info_ptr, aPixelsPerMeter, aPixelsPerMeter, PNG_RESOLUTION_METER);
+	}
 
 	// Add filler (or alpha) byte (before/after each RGB triplet)
 	//png_set_expand(png_ptr);
@@ -1388,10 +1491,23 @@ Image* GetJPEG2000Image(const std::string& theFileName)
 
 HMODULE gJ2KCodec = NULL;
 std::string gJ2KCodecKey = "Your registration here";
+static bool loadFuncs = true;	// 【会改变行为】上游是 GetJPEG2000Image 里的 static；1051 的 CloseJPEG2000 也写它，所以在档案作用域（1051 69C3AE、测试版 6AC480；名字照上游，原名不知道）
 
 void ImageLib::InitJPEG2000()
 {
-	gJ2KCodec = ::LoadLibrary(_T("j2k-codec.dll"));
+	if (gJ2KCodec != NULL)
+		return;
+
+	// 【会改变行为】照 1051（5CFFB0，195 字节，除位址栏位外与 1051 相同）：已经载入就直接返回；取当前目录（宽字符）接上 j2k-codec.dll，
+	//        用 LoadLibraryW 载入。上游是 ::LoadLibrary(_T("j2k-codec.dll"))
+	wchar_t aPath[MAX_PATH + 1] = {0};
+	::GetCurrentDirectoryW(MAX_PATH, aPath);
+	int aLen = wcslen(aPath);
+	if (aPath[aLen - 1] != L'\\')
+		wcscpy(aPath + aLen, L"\\j2k-codec.dll");
+	else
+		wcscpy(aPath + aLen, L"j2k-codec.dll");
+	gJ2KCodec = ::LoadLibraryW(aPath);
 }
 
 void ImageLib::CloseJPEG2000()
@@ -1400,6 +1516,7 @@ void ImageLib::CloseJPEG2000()
 	{
 		::FreeLibrary(gJ2KCodec);
 		gJ2KCodec = NULL;
+		loadFuncs = true;	// 【会改变行为】照 1051（5D009A：mov byte ptr [69C3AE], 1）
 	}
 }
 
@@ -1440,7 +1557,6 @@ Image* GetJPEG2000Image(const std::string& theFileName)
 		static int (__stdcall *fJ2K_Decode)(void*, unsigned char**, int*, char*, int*) = NULL;
 		static int (__stdcall *fJ2K_getLastError)() = NULL;
 		static const char* (__stdcall *fJ2K_getErrorStr)(int) = NULL;
-		static bool loadFuncs = true;
 
 		if (loadFuncs)
 		{
@@ -1551,6 +1667,8 @@ Image* GetJPEG2000Image(const std::string& theFileName)
 int ImageLib::gAlphaComposeColor = 0xFFFFFF;
 bool ImageLib::gAutoLoadAlpha = true;
 bool ImageLib::gIgnoreJPEG2000Alpha = true;
+std::string ImageLib::gColorFileName;	// 【新增全局变量】1051 6A5390；名字取自测试版的 map（6AC4A4）
+std::string ImageLib::gAlphaFileName;	// 【新增全局变量】1051 6A53AC；名字取自测试版的 map（6AC4C0）
 
 Image* ImageLib::GetImage(const std::string& theFilename, bool lookForAlphaImage)
 {
@@ -1572,29 +1690,54 @@ Image* ImageLib::GetImage(const std::string& theFilename, bool lookForAlphaImage
 		aFilename = theFilename;
 
 	Image* anImage = NULL;
+	gColorFileName = "";
 
+	// 【会改变行为】照 1051（5D0656～5D09C9；测试版 5D7227 起；GetImage 5D04D0，除位址栏位外与 1051 相同）：正在试的档名记在 gColorFileName；
+	//        次序是 tga、jpg、gif、jp2、j2k、png（上游是 tga、jpg、png、gif、j2k、jp2）
 	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".tga") == 0) || (anExt.length() == 0)))
-		 anImage = GetTGAImage(aFilename + ".tga");
+	{
+		gColorFileName = aFilename + ".tga";
+		anImage = GetTGAImage(gColorFileName);
+	}
 
 	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".jpg") == 0) || (anExt.length() == 0)))
-		 anImage = GetJPEGImage(aFilename + ".jpg");
-
-	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".png") == 0) || (anExt.length() == 0)))
-		 anImage = GetPNGImage(aFilename + ".png");
+	{
+		gColorFileName = aFilename + ".jpg";
+		anImage = GetJPEGImage(gColorFileName);
+	}
 
 	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".gif") == 0) || (anExt.length() == 0)))
-		 anImage = GetGIFImage(aFilename + ".gif");
+	{
+		gColorFileName = aFilename + ".gif";
+		anImage = GetGIFImage(gColorFileName);
+	}
 
-	if (anImage == NULL && (stricmp(anExt.c_str(), ".j2k") == 0 || anExt.length() == 0))
-		anImage = GetJPEG2000Image(aFilename + ".j2k");
-	if (anImage == NULL && (stricmp(anExt.c_str(), ".jp2") == 0 || anExt.length() == 0))
-		anImage = GetJPEG2000Image(aFilename + ".jp2");
+	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".jp2") == 0) || (anExt.length() == 0)))
+	{
+		gColorFileName = aFilename + ".jp2";
+		anImage = GetJPEG2000Image(gColorFileName);
+	}
+
+	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".j2k") == 0) || (anExt.length() == 0)))
+	{
+		gColorFileName = aFilename + ".j2k";
+		anImage = GetJPEG2000Image(gColorFileName);
+	}
+
+	if ((anImage == NULL) && ((stricmp(anExt.c_str(), ".png") == 0) || (anExt.length() == 0)))
+	{
+		gColorFileName = aFilename + ".png";
+		anImage = GetPNGImage(gColorFileName);
+	}
 
 
 	// Check for alpha images
 	Image* anAlphaImage = NULL;
 	if(lookForAlphaImage)
 	{
+		// 【会改变行为】照 1051（5D09D7、5D0BA6～5D0BC8）：找 alpha 图时最后试的档名记进 gAlphaFileName，再把 gColorFileName 还原
+		std::string aColorFileName = gColorFileName;
+
 		// Check _ImageName
 		anAlphaImage = GetImage(theFilename.substr(0, aLastSlashPos+1) + "_" +
 			theFilename.substr(aLastSlashPos+1, theFilename.length() - aLastSlashPos - 1), false);
@@ -1602,6 +1745,9 @@ Image* ImageLib::GetImage(const std::string& theFilename, bool lookForAlphaImage
 		// Check ImageName_
 		if(anAlphaImage==NULL)
 			anAlphaImage = GetImage(theFilename + "_", false);
+
+		gAlphaFileName = gColorFileName;
+		gColorFileName = aColorFileName;
 	}
 
 

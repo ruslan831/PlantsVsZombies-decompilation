@@ -11,14 +11,14 @@ protected:
 	std::string		mRecentTyping;
 
 public:
-	TypingCheck() : mPhrase() { }
+	TypingCheck();  // inline here in the upstream; the beta defines it in TypingCheck.cpp lines 10-11 (518280), before the other constructor
 	TypingCheck(const std::string& thePhrase);
 
 	void			SetPhrase(const std::string& thePhrase);
-	/*inline*/ void	AddKeyCode(Sexy::KeyCode theKeyCode);
+	/*inline*/ void	AddKeyCode(Sexy::KeyCode theCode);
 	void			AddChar(char theChar);
 	/*inline*/ bool	Check();
-	bool			Check(Sexy::KeyCode theKeyCode);
+	bool			Check(Sexy::KeyCode theCode);
 };
 
 #endif

@@ -119,13 +119,19 @@ $LawnAppSource = Get-Content -LiteralPath (Join-Path $RepoRoot "LawnApp.cpp") -R
 $AwardSource = Get-Content -LiteralPath (Join-Path $RepoRoot "Lawn\Widget\AwardScreen.cpp") -Raw -Encoding Default
 $ConstEnums = Get-Content -LiteralPath (Join-Path $RepoRoot "ConstEnums.h") -Raw -Encoding Default
 
+# The comments of the source quote earlier wordings, so only the code itself is compared.
+foreach ($name in "PlantSource", "BoardSource", "ChallengeSource", "ChallengeHeader", "ZombieSource", "CoinSource", "CutSceneSource",
+    "ZenGardenSource", "SeedChooserSource", "StoreScreenSource", "GameSelectorSource", "LawnAppSource", "AwardSource") {
+    Set-Variable -Name $name -Value ([regex]::Replace((Get-Variable -Name $name -ValueOnly), "//[^\r\n]*", ""))
+}
+
 $pickSpeed = Get-Snippet $ZombieSource "void Zombie::PickRandomSpeed()" 1000
 Assert-Contains $pickSpeed "if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL)" `
     "PickRandomSpeed must use the snorkel walking phase for the 0.3f branch"
 Assert-True (-not $pickSpeed.Contains("PHASE_DOLPHIN_WALKING_IN_POOL")) `
     "PickRandomSpeed must not use the dolphin walking phase for the 0.3f branch"
 
-$poolTypes = Get-Snippet $ZombieSource "bool Zombie::ZombieTypeCanGoInPool" 1100
+$poolTypes = Get-Snippet $ZombieSource "bool ZombieTypeCanGoInPool" 1100
 Assert-Contains $poolTypes "theZombieType == ZombieType::ZOMBIE_BALLOON" `
     "ZombieTypeCanGoInPool must allow balloon zombies"
 
@@ -138,12 +144,10 @@ Assert-Contains $squash "mY = TodAnimateCurve(10, 0, mStateCountdown, aDestY - 1
     "UpdateSquash falling must use the linear curve"
 
 $blow = Get-Snippet $PlantSource "void Plant::BlowAwayFliers" 1700
-Assert-Matches $blow "if\s*\(\s*aZombie->mZombiePhase\s*==\s*ZombiePhase::PHASE_BALLOON_FLYING\s*\)\s*\{" `
-    "BlowAwayFliers must accept only the balloon flying phase"
-Assert-True (-not $blow.Contains("aZombie->IsFlying()")) `
-    "BlowAwayFliers must not include the balloon popping phase through IsFlying"
-Assert-True (-not $blow.Contains("PHASE_BALLOON_POPPING")) `
-    "BlowAwayFliers must not include the balloon popping phase directly"
+Assert-Matches $blow "if\s*\(\s*aZombie->IsFlying\(\)\s*&&\s*aZombie->mZombiePhase\s*!=\s*ZombiePhase::PHASE_BALLOON_POPPING\s*\)\s*\{\s*aZombie->mBlowingAway = true;\s*\}" `
+    "BlowAwayFliers must accept only the balloon flying phase: flying, but not popping"
+Assert-True (([regex]::Matches($blow, "mBlowingAway\s*=")).Count -eq 1) `
+    "BlowAwayFliers must set mBlowingAway in this one place only"
 
 $isFlying = Get-Snippet $ZombieSource "bool Zombie::IsFlying()" 500
 Assert-Matches $isFlying "mZombiePhase\s*==\s*ZombiePhase::PHASE_BALLOON_FLYING\s*\|\|\s*mZombiePhase\s*==\s*ZombiePhase::PHASE_BALLOON_POPPING" `
@@ -163,9 +167,9 @@ Assert-True (-not $iZombie.Contains("aZombie->SetRow(theGridX);")) `
     "IZombie bungee placement must not use the requested column as its row"
 
 $yuckyFace = Get-Snippet $ZombieSource "void Zombie::UpdateYuckyFace()" 6500
-Assert-Matches $yuckyFace "if\s*\(aCanGoDown && !aCanGoUp\).*?SetRow\(mRow \+ 1\);" `
+Assert-Matches $yuckyFace "else if\s*\(aCanGoDown && !aCanGoUp\)\s*\{\s*SetRow\(mRow \+ 1\);" `
     "UpdateYuckyFace must move down to row + 1"
-Assert-Matches $yuckyFace "else if\s*\(!aCanGoDown && aCanGoUp\).*?SetRow\(mRow - 1\);" `
+Assert-Matches $yuckyFace "if\s*\(aCanGoUp && !aCanGoDown\)\s*\{\s*SetRow\(mRow - 1\);\s*\}\s*else if" `
     "UpdateYuckyFace must move up to row - 1"
 
 Assert-Contains $ChallengeSource "bool Challenge::UpdateZombieSpawning()" `
@@ -182,7 +186,7 @@ Assert-Contains $slotMachine "for (int i = 0; i < 3; i++)" `
     "Slot machine plant triples must award three seed packets"
 
 $pickerForWave = Get-Snippet $BoardSource "void ZombiePickerInitForWave" 450
-Assert-Contains $pickerForWave "memset(theZombiePicker->mZombieTypeCount, 0, sizeof(theZombiePicker->mZombieTypeCount));" `
+Assert-Matches $pickerForWave "for \(int i = 0; i < \(int\)ZombieType::NUM_ZOMBIE_TYPES; i\+\+\)\s*theZombiePicker->mZombieTypeCount\[i\] = 0;" `
     "Per-wave zombie picker initialization must preserve all-wave counts"
 Assert-True (-not $pickerForWave.Contains("sizeof(ZombiePicker)")) `
     "Per-wave zombie picker initialization must not clear the whole picker"
@@ -192,25 +196,26 @@ Assert-Contains $scaryPotter "GAMEMODE_SCARY_POTTER_ENDLESS" `
     "Scary Potter detection must include endless mode"
 
 $shovelWallnuts = Get-Snippet $ChallengeSource "void Challenge::ShovelAddWallnuts()" 500
-Assert-Contains $shovelWallnuts "aRow < MAX_GRID_SIZE_Y - 1" `
+Assert-Contains $shovelWallnuts "aRow < MAX_GRIDSIZEY - 1" `
     "Shovel challenge must plant wall-nuts in five rows"
 
 $nextWave = Get-Snippet $BoardSource "void Board::NextWaveComing()" 1500
-Assert-Contains $nextWave "mApp->IsWhackAZombieLevel() ? (mCurrentWave == mNumWaves - 1) : IsFlagWave(mCurrentWave)" `
+Assert-Matches $nextWave "else if \(mApp->IsWhackAZombieLevel\(\)\)\s*\{\s*if \(mCurrentWave == mNumWaves - 1\).*?else if \(IsFlagWave\(mCurrentWave\)\)" `
     "Whack-a-zombie siren logic must be exclusive from ordinary flag-wave logic"
 
 $openGardenSpot = Get-Snippet $ZenGardenSource "void ZenGarden::FindOpenZenGardenSpot" 1800
-Assert-Contains $openGardenSpot "goto nextSpot;" `
+Assert-Matches $openGardenSpot "aOccupied = true;\s*break;.*?if \(!aOccupied\)\s*\{\s*aPicks\[aPickCount\]\.mX = x;" `
     "Occupied Zen Garden cells must be skipped as whole candidates"
 
 $jalapenoHead = Get-Snippet $ZombieSource "void Zombie::UpdateZombieJalapenoHead()" 2600
 Assert-Matches $jalapenoHead "#endif\s*DieNoLoot\(\);" `
     "Jalapeno-head zombies must die after exploding"
 
-$potterPopulate = Get-Snippet $ChallengeSource "void Challenge::ScaryPotterPopulate()" 11000
-Assert-Contains $potterPopulate "ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_FOOTBALL, SEED_NONE, 2" `
+$potterPopulate = Get-Snippet $ChallengeSource "mApp->mGameMode == GAMEMODE_SCARY_POTTER_6)" 3000
+$potterPopulate = $potterPopulate.Substring(0, $potterPopulate.IndexOf("GAMEMODE_SCARY_POTTER_7"))
+Assert-Contains $potterPopulate "ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_FOOTBALL, SEED_NONE, 2," `
     "Scary Potter level 6 must contain two football zombies"
-Assert-Contains $potterPopulate "ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1" `
+Assert-Contains $potterPopulate "ScaryPotterPlacePot(SCARYPOT_ZOMBIE, ZOMBIE_JACK_IN_THE_BOX, SEED_NONE, 1," `
     "Scary Potter level 6 must contain one jack-in-the-box zombie"
 
 $feedingTool = Get-Snippet $ZenGardenSource "void ZenGarden::MouseDownWithFeedingTool" 7500
@@ -226,11 +231,11 @@ Assert-Contains $puzzleComplete "COIN_AWARD_CHOCOLATE : COIN_AWARD_MONEY_BAG" `
     "Puzzle phase rewards must use award chocolate"
 
 $spawning = Get-Snippet $BoardSource "void Board::UpdateZombieSpawning()" 6500
-Assert-Contains $spawning "IsFlagWave(mCurrentWave) && !(mApp->IsWallnutBowlingLevel()" `
+Assert-Matches $spawning "aIsBowlingOrLastStand = mApp->IsWallnutBowlingLevel\(\) \|\| mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND;.*?IsFlagWave\(mCurrentWave\) && !aIsBowlingOrLastStand" `
     "Flag-wave delay must exclude Wall-nut Bowling and Last Stand"
 
 $davePicks = Get-Snippet $SeedChooserSource "void SeedChooserScreen::CrazyDavePickSeeds()" 4300
-Assert-Contains $davePicks "if (aRecFlags ||" `
+Assert-Contains $davePicks "if (!mApp->SeedTypeAvailable(aSeedType) || aRecFlags ||" `
     "Crazy Dave seed selection must reject not-recommended seeds"
 
 $plantFire = Get-Snippet $PlantSource "void Plant::Fire(" 6000
@@ -241,8 +246,8 @@ $initLevel = Get-Snippet $BoardSource "void Board::InitLevel()" 10000
 Assert-Matches $initLevel "GAMEMODE_CHALLENGE_ZOMBIQUARIUM.*?SEED_ZOMBIQUARIUM_SNORKLE.*?SEED_ZOMBIQUARIUM_TROPHY" `
     "Zombiquarium must initialize snorkel and trophy packets"
 
-$twistMatch = Get-Snippet $ChallengeSource "int Challenge::BeghouledTwistMoveCausesMatch" 1900
-Assert-Matches $twistMatch "\[theGridX \+ 1\]\[theGridY\] = aSeed1;.*?\[theGridX \+ 1\]\[theGridY \+ 1\] = aSeed2;.*?\[theGridX\]\[theGridY \+ 1\] = aSeed4;.*?\[theGridX\]\[theGridY\] = aSeed3;" `
+$twistMatch = Get-Snippet $ChallengeSource "bool Challenge::BeghouledTwistMoveCausesMatch" 1900
+Assert-Matches $twistMatch "\[theGridX\]\[theGridY\] = aSeed3;.*?\[theGridX \+ 1\]\[theGridY\] = aSeed1;.*?\[theGridX\]\[theGridY \+ 1\] = aSeed4;.*?\[theGridX \+ 1\]\[theGridY \+ 1\] = aSeed2;" `
     "Beghouled Twist match prediction must rotate the four cells clockwise"
 
 $dragUpdate = Get-Snippet $ChallengeSource "void Challenge::BeghouledDragUpdate" 1900
@@ -250,11 +255,11 @@ Assert-Contains $dragUpdate "if (abs(aDeltaX) > abs(aDeltaY))" `
     "Beghouled drag direction must compare absolute axis distances"
 
 $zombieAtePlant = Get-Snippet $ChallengeSource "void Challenge::ZombieAtePlant" 900
-Assert-Matches $zombieAtePlant "mNumPackets = 5;.*?SEED_BEGHOULED_BUTTON_CRATER" `
+Assert-Matches $zombieAtePlant "SetPacketType\(SEED_BEGHOULED_BUTTON_CRATER\);\s*mBoard->mSeedBank->mNumPackets = 5;" `
     "Beghouled crater packet unlock must expose the fifth packet"
 
 $canPlantAt = Get-Snippet $ChallengeSource "PlantingReason Challenge::CanPlantAt" 6000
-Assert-Contains $canPlantAt "if (theSeedType == SEED_ZOMBIE_BUNGEE)" `
+Assert-Contains $canPlantAt "if (theType == SEED_ZOMBIE_BUNGEE)" `
     "I, Zombie bungee placement must compare the seed enum"
 
 $zombiquarium = Get-Snippet $ChallengeSource "void Challenge::ZombiquariumUpdate()" 4200
@@ -262,7 +267,7 @@ Assert-Matches $zombiquarium "TUTORIAL_ZOMBIQUARIUM_CLICK_TROPHY.*?mTutorialStat
     "Unaffordable Zombiquarium trophy clicks must return to the bought-snorkel tutorial state"
 
 $upgradePackets = Get-Snippet $ChallengeSource "void Challenge::BeghouledPacketClicked" 6200
-Assert-True (([regex]::Matches($upgradePackets, "theSeedPacket->SetActivate\(false\);")).Count -ge 3) `
+Assert-True (([regex]::Matches($upgradePackets, "theSeedPacket->Deactivate\(\);")).Count -ge 3) `
     "Each Beghouled plant upgrade must deactivate its packet"
 
 $squirrelStart = Get-Snippet $ChallengeSource "void Challenge::SquirrelStart()" 1500
@@ -271,22 +276,25 @@ Assert-Contains $squirrelStart "RandRangeInt(100, 500)" `
 $squirrelChew = Get-Snippet $ChallengeSource "void Challenge::SquirrelChew" 700
 Assert-Contains $squirrelChew "RandRangeInt(100, 500)" `
     "Squirrel chewing waits must range from 100 through 500"
+$squirrelUpdate = Get-Snippet $ChallengeSource "void Challenge::SquirrelUpdateOne" 2600
+Assert-Contains $squirrelUpdate "RandRangeInt(100, 500)" `
+    "Squirrel waits after a move must range from 100 through 500"
 $squirrelFound = Get-Snippet $ChallengeSource "void Challenge::SquirrelFound" 3600
-Assert-Matches $squirrelFound "aGrid->mX != theSquirrel->mGridX.*?RUNNING_LEFT.*?RUNNING_RIGHT.*?RUNNING_UP.*?RUNNING_DOWN.*?mGridItemCounter = 50;" `
+Assert-Matches $squirrelFound "aGrid->mX < theSquirrel->mGridX\).*?RUNNING_LEFT;.*?aGrid->mX > theSquirrel->mGridX\).*?RUNNING_RIGHT;.*?aGrid->mY < theSquirrel->mGridY \?\s*GRIDITEM_STATE_SQUIRREL_RUNNING_UP : GRIDITEM_STATE_SQUIRREL_RUNNING_DOWN;.*?mGridItemCounter = 50;" `
     "Squirrel movement must select all four directions and run for 50 centiseconds"
 
-$tallnutHead = Get-Snippet $ZombieSource "case ZombieType::ZOMBIE_TALLNUT_HEAD" 1300
+$tallnutHead = Get-Snippet $ZombieSource "else if (theType == ZombieType::ZOMBIE_TALLNUT_HEAD)" 1300
 Assert-Contains $tallnutHead "mHelmType = HelmType::HELMTYPE_TALLNUT;" `
     "Tall-nut-head zombies must use tall-nut damage art"
 
 $advanceDave = Get-Snippet $CutSceneSource "void CutScene::AdvanceCrazyDaveDialog" 9000
 Assert-Contains $advanceDave "mPurchases[(int)StoreItem::STORE_ITEM_TREE_FOOD] = PURCHASE_COUNT_OFFSET + 5;" `
     "Tree of Wisdom introduction must grant tree food in the correct store slot"
-Assert-Contains $advanceDave "aNumPackets + 7" `
+Assert-Matches $advanceDave "STORE_ITEM_PACKET_UPGRADE\] \+ 6;.*?aNumPackets \+ 1\);" `
     "Packet-upgrade dialog must display the total slot count"
 Assert-Contains $advanceDave "GetMoneyString(aCost)" `
     "Packet-upgrade dialog must display the upgrade price"
-Assert-Matches $advanceDave "else if \(aMessageIndex == 1553\).*?CrazyDaveTalkIndex\(1560\);" `
+Assert-Matches $advanceDave "else if \(mApp->mCrazyDaveMessageIndex == 1553\)\s*\{\s*mApp->CrazyDaveTalkIndex\(1560\);" `
     "The second packet-upgrade purchase must continue from message 1553"
 
 $soldOut = Get-Snippet $StoreScreenSource "bool StoreScreen::IsItemSoldOut" 1500
@@ -298,14 +306,14 @@ Assert-Contains $selectorUpdate "mLevel == 1 && !mApp->SaveFileExists()" `
     "Only a new level-one profile without a save must enter the intro"
 
 $seedAvailable = Get-Snippet $LawnAppSource "bool LawnApp::SeedTypeAvailable" 500
-Assert-Matches $seedAvailable "SEED_GATLINGPEA \?.*?STORE_ITEM_PLANT_GATLINGPEA\] > 0 : HasSeedType\(theSeedType\)" `
+Assert-Matches $seedAvailable "SEED_GATLINGPEA\)\s*return mPlayerInfo->mPurchases\[StoreItem::STORE_ITEM_PLANT_GATLINGPEA\] > 0;\s*return HasSeedType\(theSeedType\);" `
     "Gatling pea availability must depend only on its purchase record"
 
 $showShovel = Get-Snippet $CutSceneSource "void CutScene::ShowShovel()" 1200
 Assert-Contains $showShovel "GAMEMODE_TREE_OF_WISDOM" `
     "Tree of Wisdom must suppress the shovel"
 
-$boardButtons = Get-Snippet $BoardSource "bool Board::CanInteractWithBoardButtons()" 1000
+$boardButtons = Get-Snippet $BoardSource "bool Board::CanInteractWithBoardButtons()" 2600
 Assert-Contains $boardButtons "if (mBoardFadeOutCounter >= 0)" `
     "Board buttons must be disabled during fade-out"
 

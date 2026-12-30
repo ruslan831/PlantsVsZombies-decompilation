@@ -23,10 +23,10 @@ public:
     Image*                          mOriginalImage;
 
 public:
-    ReanimAtlasImage() : mX(0), mY(0), mWidth(0), mHeight(0), mOriginalImage(nullptr){ }
+    ReanimAtlasImage() : mX(0), mY(0), mWidth(0), mHeight(0), mOriginalImage(NULL){ }
 };
 
-bool                                sSortByNonIncreasingHeight(const ReanimAtlasImage& image1, const ReanimAtlasImage& image2);
+//bool                                sSortByNonIncreasingHeight(const ReanimAtlasImage& image1, const ReanimAtlasImage& image2);  // here static in ReanimAtlas.cpp (beta 46A810)
 
 class ReanimAtlas
 {

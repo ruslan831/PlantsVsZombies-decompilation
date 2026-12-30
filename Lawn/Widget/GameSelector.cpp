@@ -1,4 +1,6 @@
+﻿#include "Precompile.h"  //  这个档没有排到测试版 0.9.9.1029 的行号上（代码相同的函数差 68～102 行，断言的行号也不同）；增删行数不影响 1051。
 #include "../Board.h"
+#include "../Zombie.h"  // 见 Board.h：测试版 GameSelector.obj 有 Zombie.h 的记录
 #include "GameButton.h"
 #include "StoreScreen.h"
 #include "../ZenGarden.h"
@@ -21,25 +23,44 @@
 #include "../../SexyAppFramework/Dialog.h"
 #include "../../SexyAppFramework/WidgetManager.h"
 
-static float gFlowerCenter[3][2] = { { 765.0f, 483.0f }, { 663.0f, 455.0f }, { 701.0f, 439.0f } };  //0x665430
-
-//0x448C80
-void GameSelectorOverlay::Draw(Graphics* g)
-{ 
-	mParent->DrawOverlay(g);
-}
-
-GameSelectorOverlay::GameSelectorOverlay(GameSelector* theGameSelector)
+// gFlowerCenter 上游定义在这里；本档写在 MouseDown（唯一用到它的函数）的正上方，理由见该处。
+// GameSelectorOverlay 上游定义在 GameSelector.h；这里两个函数写在类里面。证据：测试版 PDB 把 GameSelectorOverlay::Draw 标成 inline（S_FRAMEPROC 的 marked inline＝写在类里面或宣告成 inline），它的行号记录只有一行，在 gameselector.cpp 第 41 行（这里也排在第 41 行）。建构函数在测试版与 1051 都内联掉了，写在类里面是照 StoreScreenOverlay 推测的。
+// 没有自己宣告解构函数。测试版 PDB：~GameSelectorOverlay 是 public virtual compiler-generated；1051 的 deleting dtor 448C90 里没有写 vtable，Credits、GameSelector、StoreScreen 三个 Overlay 类的虚表（6582A0、665678、66DC40）第 0 格都是它。
+class GameSelectorOverlay : public Widget
 {
-	mParent = theGameSelector;
-	mMouseVisible = false;
-	mHasAlpha = true;
-}
+public:
+	GameSelector*               mParent;                    //+0x88
+
+public:
+	GameSelectorOverlay(GameSelector* theGameSelector)
+	{
+		mParent = theGameSelector;
+		mMouseVisible = false;
+		mHasAlpha = true;
+	}
+	virtual void Draw(Graphics* g) { mParent->DrawOverlay(g); }  //0x448C80
+};
+
+#define CLOUD_MOVE_TIME 6000
+#define CLOUD_WAIT_TIME 2000
+#define LEAF_WAIT_TIME 200
+#define RENDER_GROUP_SELECTOR_SKY 1
+
+
+
+
+
+
+
+
+
+
+
 
 //0x448CB0
 GameSelector::GameSelector(LawnApp* theApp)
 {
-	TodHesitationTrace("pregameselector");
+	//TodHesitationTrace("pregameselector");  // [1051] 原版没有这个调用（字串不在 exe 里）
 
 	mApp = theApp;
 	mLevel = 1;
@@ -51,7 +72,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Adventure, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_BUTTON, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_HIGHLIGHT, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_HIGHLIGHT
@@ -70,7 +91,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Minigame, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT
@@ -89,7 +110,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Puzzle, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_BUTTON, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT
@@ -108,7 +129,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Survival, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT, 
 		Sexy::IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT
@@ -127,7 +148,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_ZenGarden, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_ZENGARDEN, 
 		Sexy::IMAGE_SELECTORSCREEN_ZENGARDENHIGHLIGHT, 
 		Sexy::IMAGE_SELECTORSCREEN_ZENGARDENHIGHLIGHT
@@ -140,7 +161,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Options, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_OPTIONS1, 
 		Sexy::IMAGE_SELECTORSCREEN_OPTIONS2, 
 		Sexy::IMAGE_SELECTORSCREEN_OPTIONS2
@@ -154,7 +175,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Help, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_HELP1, 
 		Sexy::IMAGE_SELECTORSCREEN_HELP2, 
 		Sexy::IMAGE_SELECTORSCREEN_HELP2
@@ -168,7 +189,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Quit, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_QUIT1, 
 		Sexy::IMAGE_SELECTORSCREEN_QUIT2, 
 		Sexy::IMAGE_SELECTORSCREEN_QUIT2
@@ -183,7 +204,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_ChangeUser, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_BLANK, 
 		Sexy::IMAGE_BLANK, 
 		Sexy::IMAGE_BLANK
@@ -199,7 +220,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Store, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_STORE, 
 		Sexy::IMAGE_SELECTORSCREEN_STOREHIGHLIGHT, 
 		Sexy::IMAGE_SELECTORSCREEN_STOREHIGHLIGHT
@@ -211,7 +232,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 		GameSelector::GameSelector_Almanac, 
 		this, 
 		"", 
-		nullptr, 
+		NULL, 
 		Sexy::IMAGE_SELECTORSCREEN_ALMANAC, 
 		Sexy::IMAGE_SELECTORSCREEN_ALMANACHIGHLIGHT, 
 		Sexy::IMAGE_SELECTORSCREEN_ALMANACHIGHLIGHT
@@ -234,17 +255,23 @@ GameSelector::GameSelector(LawnApp* theApp)
 	aSelectorReanim->PlayReanim("anim_open", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
 	aSelectorReanim->AssignRenderGroupToPrefix("flower", RENDER_GROUP_HIDDEN);
 	aSelectorReanim->AssignRenderGroupToPrefix("leaf", RENDER_GROUP_HIDDEN);
-	aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_BG", 1);
+	aSelectorReanim->AssignRenderGroupToTrack("SelectorScreen_BG", RENDER_GROUP_SELECTOR_SKY);
 	mSelectorReanimID = mApp->ReanimationGetID(aSelectorReanim);
 	mSelectorState = SelectorAnimState::SELECTOR_OPEN;
 	int aFrameStart, aFrameCount;
 	aSelectorReanim->GetFramesForLayer("anim_sign", aFrameStart, aFrameCount);
 	aSelectorReanim->mFrameBasePose = aFrameStart + aFrameCount - 1;
 
-	for (int i = 0; i < 6; i++)
+	for (int i = 0; i < NUM_CLOUDS; i++)
 	{
 		Reanimation* aCloudReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
-		std::string aAnimName = Sexy::StrFormat("anim_cloud%d", (i > 1 ? i + 2 : i + 1));
+		// [1051] 原为 std::string aAnimName = Sexy::StrFormat("anim_cloud%d", (i > 1 ? i + 2 : i + 1));。原版 449939 先默认构造空字符串
+		//        （_Myres=15、_Mysize=0、_Buf[0]=0），449953 cmp eax,1 / 44995A jg：两支各自 StrFormat 再赋值（44997B、4499AD 各一次 assign）
+		std::string aAnimName;
+		if (i <= 1)
+			aAnimName = Sexy::StrFormat("anim_cloud%d", i + 1);
+		else
+			aAnimName = Sexy::StrFormat("anim_cloud%d", i + 2);
 		aCloudReanim->PlayReanim(aAnimName.c_str(), ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 0.0f);
 		mCloudReanimID[i] = mApp->ReanimationGetID(aCloudReanim);
 		mCloudCounter[i] = RandRangeInt(-6000, 2000);
@@ -258,7 +285,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 			aCloudReanim->mAnimRate = 0.0f;
 	}
 
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < NUM_FLOWERS; i++)
 	{
 		Reanimation* aFlowerReanim = mApp->AddReanimation(0.5f, 0.5f, 0, ReanimationType::REANIM_SELECTOR_SCREEN);
 		std::string aAnimName = Sexy::StrFormat("anim_flower%d", i + 1);
@@ -277,46 +304,32 @@ GameSelector::GameSelector(LawnApp* theApp)
 
 	SyncProfile(false);
 	mApp->PlaySample(Sexy::SOUND_ROLL_IN);
-	TodHesitationTrace("gameselectorinit");
+	//TodHesitationTrace("gameselectorinit");  // [1051] 原版没有这个调用（字串不在 exe 里）
 }
-
-//0x449D00��0x449D20
-GameSelector::~GameSelector()
+GameSelector::~GameSelector()  //0x449D00、0x449D20
 {
-	if (mAdventureButton)
-		delete mAdventureButton;
-	if (mMinigameButton)
-		delete mMinigameButton;
-	if (mPuzzleButton)
-		delete mPuzzleButton;
-	if (mOptionsButton)
-		delete mOptionsButton;
-	if (mQuitButton)
-		delete mQuitButton;
-	if (mHelpButton)
-		delete mHelpButton;
-	if (mOverlayWidget)
-		delete mOverlayWidget;
-	if (mStoreButton)
-		delete mStoreButton;
-	if (mAlmanacButton)
-		delete mAlmanacButton;
-	if (mZenGardenButton)
-		delete mZenGardenButton;
-	if (mSurvivalButton)
-		delete mSurvivalButton;
-	if (mChangeUserButton)
-		delete mChangeUserButton;
-
+	if (mAdventureButton) delete mAdventureButton;
+	if (mMinigameButton) delete mMinigameButton;
+	if (mPuzzleButton) delete mPuzzleButton;
+	if (mOptionsButton) delete mOptionsButton;
+	if (mQuitButton) delete mQuitButton;
+	if (mHelpButton) delete mHelpButton;
+	if (mOverlayWidget) delete mOverlayWidget;
+	if (mStoreButton) delete mStoreButton;
+	if (mAlmanacButton) delete mAlmanacButton;
+	if (mZenGardenButton) delete mZenGardenButton;
+	if (mSurvivalButton) delete mSurvivalButton;
+	if (mChangeUserButton) delete mChangeUserButton;
 	delete mToolTip;
+
+
 }
 
-//0x449E60
-void GameSelector::SyncButtons()
+void GameSelector::SyncButtons()  //0x449E60  // 名字照测试版 PDB：aZenGardenOpen→aZenGarndenOpen
 {
 	bool aAlmanacAvailable = mApp->CanShowAlmanac() || mUnlockSelectorCheat;
 	bool aStoreOpen = mApp->CanShowStore() || mUnlockSelectorCheat;
-	bool aZenGardenOpen = mApp->CanShowZenGarden() || mUnlockSelectorCheat;
+	bool aZenGarndenOpen = mApp->CanShowZenGarden() || mUnlockSelectorCheat;
 
 	mAlmanacButton->mDisabled = !aAlmanacAvailable;
 	mAlmanacButton->mVisible = aAlmanacAvailable;
@@ -328,7 +341,7 @@ void GameSelector::SyncButtons()
 	{
 		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_NORMAL);
 		if (aStoreOpen)
-			aSelectorReanim->SetImageOverride("almanac_key_shadow", nullptr);
+			aSelectorReanim->SetImageOverride("almanac_key_shadow", NULL);
 		else
 			aSelectorReanim->SetImageOverride("almanac_key_shadow", Sexy::IMAGE_REANIM_SELECTORSCREEN_ALMANAC_SHADOW);
 	}
@@ -340,8 +353,8 @@ void GameSelector::SyncButtons()
 	else
 		aSelectorReanim->AssignRenderGroupToPrefix("almanac_key_shadow", RENDER_GROUP_HIDDEN);
 
-	mZenGardenButton->mDisabled = !aZenGardenOpen;
-	mZenGardenButton->mVisible = aZenGardenOpen;
+	mZenGardenButton->mDisabled = !aZenGarndenOpen;
+	mZenGardenButton->mVisible = aZenGarndenOpen;
 
 	if (mMinigamesLocked)
 	{
@@ -411,8 +424,7 @@ void GameSelector::AddTrophySparkle()
 	mTrophyParticleID = mApp->ParticleGetID(aTrophyParticle);
 }
 
-//0x44A320
-void GameSelector::SyncProfile(bool theShowLoading)
+void GameSelector::SyncProfile(bool theShowLoading)  //0x44A320
 {
 	if (theShowLoading)
 	{
@@ -453,11 +465,12 @@ void GameSelector::SyncProfile(bool theShowLoading)
 			mShowStartButton = false;
 		}
 
-		if (mApp->mPlayerInfo->mHasUnlockedMinigames)
+		// [1051] 这三个原为 if (旗标)。原版是有号的“大于 0”（44A53A、44A54E、44A562 都是 jle）
+		if (mApp->mPlayerInfo->mHasUnlockedMinigames > 0)
 			mMinigamesLocked = false;
-		if (mApp->mPlayerInfo->mHasUnlockedPuzzleMode)
+		if (mApp->mPlayerInfo->mHasUnlockedPuzzleMode > 0)
 			mPuzzleLocked = false;
-		if (mApp->mPlayerInfo->mHasUnlockedSurvivalMode)
+		if (mApp->mPlayerInfo->mHasUnlockedSurvivalMode > 0)
 			mSurvivalLocked = false;
 
 		if (mApp->IsTrialStageLocked())
@@ -487,8 +500,8 @@ void GameSelector::Draw(Graphics* g)
 
 	g->SetLinearBlend(true);
 	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-	aSelectorReanim->DrawRenderGroup(g, 1);  // "SelectorScreen_BG"
-	for (int i = 0; i < 6; i++)
+	aSelectorReanim->DrawRenderGroup(g, RENDER_GROUP_SELECTOR_SKY);  // "SelectorScreen_BG"
+	for (int i = 0; i < NUM_CLOUDS; i++)
 		mApp->ReanimationGet(mCloudReanimID[i])->Draw(g);
 	aSelectorReanim->DrawRenderGroup(g, RENDER_GROUP_NORMAL);
 
@@ -499,27 +512,30 @@ void GameSelector::Draw(Graphics* g)
 		aSelectorReanim->GetCurrentTransform(aBGIdx, &aTransform);
 		float aFractionalOffsetX = fmod(aTransform.mTransX, 1.0f);
 		float aFractionalOffsetY = fmod(aTransform.mTransY, 1.0f);
+		// [1051] 原为 mX + mButtonOffsetX + aFractionalOffsetX（整数先相加）。原版 44A7DF fild [按钮+148h] / 44A7EB fiadd [按钮+34h] / fadd：
+		//        mButtonOffsetY 先转成 float，再加 mY、再加小数部分（X 同样是 fild [+144h] / fiadd [+30h]）
 		g->DrawImageF(
 			mOptionsButton->mButtonImage,
-			mOptionsButton->mX + mOptionsButton->mButtonOffsetX + aFractionalOffsetX,
-			mOptionsButton->mY + mOptionsButton->mButtonOffsetY + aFractionalOffsetY
+			(float)mOptionsButton->mButtonOffsetX + mOptionsButton->mX + aFractionalOffsetX,
+			(float)mOptionsButton->mButtonOffsetY + mOptionsButton->mY + aFractionalOffsetY
 		);
 		g->DrawImageF(
 			mQuitButton->mButtonImage,
-			mQuitButton->mX + mQuitButton->mButtonOffsetX + aFractionalOffsetX,
-			mQuitButton->mY + mQuitButton->mButtonOffsetY + aFractionalOffsetY
+			(float)mQuitButton->mButtonOffsetX + mQuitButton->mX + aFractionalOffsetX,
+			(float)mQuitButton->mButtonOffsetY + mQuitButton->mY + aFractionalOffsetY
 		);
 		g->DrawImageF(
-			mHelpButton->mButtonImage, 
-			mHelpButton->mX + mHelpButton->mButtonOffsetX + aFractionalOffsetX, 
-			mHelpButton->mY + mHelpButton->mButtonOffsetY + aFractionalOffsetY
+			mHelpButton->mButtonImage,
+			(float)mHelpButton->mButtonOffsetX + mHelpButton->mX + aFractionalOffsetX,
+			(float)mHelpButton->mButtonOffsetY + mHelpButton->mY + aFractionalOffsetY
 		);
 	}
 
-	if (mApp->mPlayerInfo && mApp->mPlayerInfo->mName.size() &&
+	// [1051] 原为 mName.size()；原版 44A8AB mov eax,[esi+8Ch] / 44A8B1 mov ecx,[eax+82Ch]（mApp 在 eax）：写成 !empty() 时编出来相同，写成 size() 时两个寄存器对调
+	if (mApp->mPlayerInfo && !mApp->mPlayerInfo->mName.empty() &&
 		mSelectorState != SelectorAnimState::SELECTOR_OPEN && mSelectorState != SelectorAnimState::SELECTOR_NEW_USER)
 	{
-		SexyString aWelcomeStr = mApp->mPlayerInfo->mName + _S('!');
+		SexyString aWelcomeStr = mApp->mPlayerInfo->mName + _S("!");  // [1051] 原为字元 '!'；原版是字串 "!"
 
 		int aSignIdx = aSelectorReanim->FindTrackIndex("woodsign1");
 		SexyTransform2D aOverlayMatrix;
@@ -551,7 +567,7 @@ void GameSelector::Draw(Graphics* g)
 void GameSelector::DrawOverlay(Graphics* g)
 {
 	g->SetLinearBlend(true);
-	if (mApp->mPlayerInfo == nullptr)
+	if (mApp->mPlayerInfo == NULL)
 		return;
 
 	if (!mApp->IsIceDemo() && !mShowStartButton)
@@ -577,8 +593,8 @@ void GameSelector::DrawOverlay(Graphics* g)
 		float aTransSubX = aTransAreaX;
 		float aTransSubY = aTransAreaY;
 
-		int aStage = ClampInt((mLevel - 1) / 10 + 1, 1, 6);  // ���
-		int aSub = mLevel - (aStage - 1) * 10;  // С��
+		int aStage = ClampInt((mLevel - 1) / 10 + 1, 1, 6);  // 大关
+		int aSub = mLevel - (aStage - 1) * 10;  // 小关
 		if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()))
 		{
 			aStage = 3;
@@ -602,7 +618,7 @@ void GameSelector::DrawOverlay(Graphics* g)
 
 		g->SetColorizeImages(true);
 		g->SetColor(mAdventureButton->mColors[ButtonWidget::COLOR_BKG]);
-		TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.0f, aTransAreaY + 125.0f, aStage, 0);  // ���ƴ����
+		TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransAreaX + 486.0f, aTransAreaY + 125.0f, aStage, 0);  // 绘制大关数
 		if (aSub < 10)
 		{
 			TodDrawImageCelF(g, Sexy::IMAGE_SELECTORSCREEN_LEVELNUMBERS, aTransSubX + 504.0f, aTransSubY + 128.0f, aSub, 0);
@@ -617,8 +633,13 @@ void GameSelector::DrawOverlay(Graphics* g)
 
 	if (mZenGardenButton->mVisible && mApp->mZenGarden->PlantsNeedWater())
 	{
-		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, mZenGardenButton->mX + 106, mZenGardenButton->mY + 36);
-		g->DrawImage(Sexy::IMAGE_WATERDROP, mZenGardenButton->mX + 123, mZenGardenButton->mY + 45);
+		// [1051] 原为两次都直接写 mZenGardenButton->mX + 106 / + 123、mY + 36 / + 45。原版把气泡的位置存进局部变量，水滴再加 17、9：
+		//        44AE8A mov eax,[ecx+30h] / mov ecx,[ecx+34h] / add ecx,24h / add eax,6Ah / 44AE9D mov [esp+20h],eax / 44AEA4 mov [esp+28h],ecx；
+		//        44AEAD mov ecx,[esp+20h] / mov edx,[esp+1Ch] / add ecx,9 / add edx,11h。结果相同（按钮的位置在两次之间不会变）。
+		int aBubbleX = mZenGardenButton->mX + 106;
+		int aBubbleY = mZenGardenButton->mY + 36;
+		g->DrawImage(Sexy::IMAGE_PLANTSPEECHBUBBLE, aBubbleX, aBubbleY);
+		g->DrawImage(Sexy::IMAGE_WATERDROP, aBubbleX + 17, aBubbleY + 9);
 	}
 
 	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
@@ -629,7 +650,7 @@ void GameSelector::DrawOverlay(Graphics* g)
 		g->ClearClipRect();
 	}
 	mApp->ReanimationGet(mLeafReanimID)->Draw(g);
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < NUM_FLOWERS; i++)
 		mApp->ReanimationGet(mFlowerReanimID[i])->Draw(g);
 
 	if (mApp->mBetaValidate)
@@ -654,24 +675,29 @@ void GameSelector::UpdateTooltip()
 
 	if (mHasTrophy)
 	{
-		int aMouseX = mApp->mWidgetManager->mLastMouseX;
-		int aMouseY = mApp->mWidgetManager->mLastMouseY;
-		if (aMouseX >= 50 && aMouseX < 135 && aMouseY >= 325 && aMouseY <= 550)
+		// [1051] 原为 aMouseY <= 550
+		// [1051] 原为 int aMouseX = …mLastMouseX; int aMouseY = …mLastMouseY; if (aMouseX >= 50 && aMouseX < 135 && aMouseY >= 325 && aMouseY <= 550)
+		//        （编出来合并成两个无符号范围比较）。原版 44B13F 先读 mLastMouseY 再读 mLastMouseX（引数由右到左），
+		//        44B14B～44B171 四个比较逐个 cmp / jl / jge，次序同 Rect::Contains（x >= X、x < X + W、y >= Y、y < Y + H）
+		if (Rect(50, 325, 85, 225).Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY))
 		{
 			if (mApp->EarnedGoldTrophy())
 			{
-				mToolTip->SetLabel(LawnApp::Pluralize(mApp->mPlayerInfo->mFinishedAdventure, _S("[GOLD_SUNFLOWER_TOOLTIP]"), _S("[GOLD_SUNFLOWER_TOOLTIP_PLURAL]")));
+				// [1051] 原为 SetLabel(mApp->Pluralize(…)) 直接传暂时物件。原版 44B1B8 lea edx,[esp+0Ch]（具名区域变数），解构 44B1DF 在 mX／mY 之后
+				// [1051] 原为次数直接写在引数里；原版 44B192 mov eax,[edx+2Ch] / push eax / 44B196 lea eax,[esp+10h]：次数先存成局部变量时编出来相同
+				int aFinishedAdventure = mApp->mPlayerInfo->mFinishedAdventure;
+				SexyString aLabel = mApp->Pluralize(aFinishedAdventure, _S("[GOLD_SUNFLOWER_TOOLTIP]"), _S("[GOLD_SUNFLOWER_TOOLTIP_PLURAL]"));
+				mToolTip->SetLabel(aLabel);
 				mToolTip->mX = 32;
 				mToolTip->mY = 510;
-				mToolTip->mVisible = true;
 			}
 			else
 			{
 				mToolTip->SetLabel(_S("[SILVER_SUNFLOWER_TOOLTIP]"));
 				mToolTip->mX = 20;
 				mToolTip->mY = 495;
-				mToolTip->mVisible = true;
 			}
+			mToolTip->mVisible = true;
 
 			return;
 		}
@@ -680,9 +706,7 @@ void GameSelector::UpdateTooltip()
 	mToolTip->mVisible = false;
 	mToolTip->Update();
 }
-
-//0x44B2A0
-void GameSelector::Update()
+void GameSelector::Update()  //0x44B2A0
 {
 	Widget::Update();
 	MarkDirty();
@@ -728,15 +752,19 @@ void GameSelector::Update()
 			return;
 		}
 
-		mAdventureButton->SetColor(ButtonWidget::COLOR_BKG, mStartingGameCounter % 20 < 10 ? Color(80, 80, 80) : Color::White);
+		// [1051] 原为 Color(80, 80, 80)。[1051] 原为一句 ?:。原版 44B41E～44B45D 两支各自取按钮与虚函数、在 push 5 处汇合
+		if (mStartingGameCounter % 20 < 10)
+			mAdventureButton->SetColor(ButtonWidget::COLOR_BKG, Color(128, 128, 128));
+		else
+			mAdventureButton->SetColor(ButtonWidget::COLOR_BKG, Color::White);
 		if (mStartingGameCounter == 125)
 			mApp->PlaySample(Sexy::SOUND_EVILLAUGH);
 	}
 
 	Reanimation* aSelectorReanim = mApp->ReanimationGet(mSelectorReanimID);
-	switch (mSelectorState)
+	// [1051] 原版照源码顺序逐个比较：44B4A8 test eax,eax / jne 44B68E（OPEN 的内容紧接在后）；44B68E cmp eax,1 / jne 44B6C5（NEW_USER）；44B6C5 cmp eax,2 / jne 44B6DA（SHOW_SIGN）。写成 switch 时编成 sub eax,0 / je / sub eax,1 / je / sub eax,1 / jne，三段内容的次序也倒过来
+	if (mSelectorState == SelectorAnimState::SELECTOR_OPEN)
 	{
-	case SelectorAnimState::SELECTOR_OPEN:
 		if (mWidgetManager)
 			mWidgetManager->RehupMouse();
 		if (aSelectorReanim->mLoopCount > 0)
@@ -765,53 +793,50 @@ void GameSelector::Update()
 			mStoreButton->mMouseVisible = true;
 			mAlmanacButton->mMouseVisible = true;
 			mChangeUserButton->mMouseVisible = true;
-			
-			if (mApp->mPlayerInfo == nullptr)
+			if (mApp->mPlayerInfo == NULL)
 			{
 				mApp->DoCreateUserDialog();
 				if (gIsPartnerBuild)
 					AddPreviewProfiles();
-
 				mSelectorState = SelectorAnimState::SELECTOR_NEW_USER;
 			}
 			else
 			{
 				aSelectorReanim->PlayReanim("anim_sign", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
-				mSelectorState = SelectorAnimState::SELECTOR_IDLE;
+				mSelectorState = SelectorAnimState::SELECTOR_SHOW_SIGN;  // [1051] 原为 SELECTOR_IDLE
 			}
-
 			if (mHasTrophy)
 				AddTrophySparkle();
-
 			if (mApp->mPlayerInfo && mApp->mPlayerInfo->mNeedsMessageOnGameSelector)
 			{
 				mApp->mPlayerInfo->mNeedsMessageOnGameSelector = 0;
 				mApp->WriteCurrentUserConfig();
 				mApp->LawnMessageBox(
-					Dialogs::DIALOG_MESSAGE, 
-					_S("[ADVENTURE_COMPLETE_HEADER]"), 
-					_S("[ADVENTURE_COMPLETE_BODY]"), 
-					_S("[DIALOG_BUTTON_OK]"), 
-					_S(""), 
+					Dialogs::DIALOG_MESSAGE,
+					_S("[ADVENTURE_COMPLETE_HEADER]"),
+					_S("[ADVENTURE_COMPLETE_BODY]"),
+					_S("[DIALOG_BUTTON_OK]"),
+					_S(""),
 					Dialog::BUTTONS_FOOTER
 				);
 			}
 		}
-		break;
-	case SelectorAnimState::SELECTOR_NEW_USER:
-		if (mApp->GetDialog(Dialogs::DIALOG_CREATEUSER) == nullptr)
+	}
+	else if (mSelectorState == SelectorAnimState::SELECTOR_NEW_USER)
+	{
+		if (mApp->GetDialog(Dialogs::DIALOG_CREATEUSER) == NULL)
 		{
 			aSelectorReanim->PlayReanim("anim_sign", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
 			mSelectorState = SelectorAnimState::SELECTOR_SHOW_SIGN;
 		}
-		break;
-	case SelectorAnimState::SELECTOR_SHOW_SIGN:
+	}
+	else if (mSelectorState == SelectorAnimState::SELECTOR_SHOW_SIGN)
+	{
 		if (aSelectorReanim->mLoopCount > 0)
 			mSelectorState = SelectorAnimState::SELECTOR_IDLE;
-		break;
 	}
 
-	for (int i = 0; i < 6; i++)
+	for (int i = 0; i < NUM_CLOUDS; i++)
 	{
 		Reanimation* aCloudReanim = mApp->ReanimationGet(mCloudReanimID[i]);
 		if (mCloudCounter[i] > 0)
@@ -841,13 +866,17 @@ void GameSelector::Update()
 		mLeafCounter = RandRangeInt(200, 400);
 	}
 
-	for (int i = 0; i < 6; i++)
+	for (int i = 0; i < NUM_CLOUDS; i++)
 		mApp->ReanimationGet(mCloudReanimID[i])->Update();
 	Reanimation* aHandReanim = mApp->ReanimationTryToGet(mHandReanimID);
 	if (aHandReanim)
 		aHandReanim->Update();
 
-	TrackButton(mAdventureButton, mShowStartButton ? "SelectorScreen_StartAdventure_button" : "SelectorScreen_Adventure_button", 0.0f, 0.0f);
+	// [1051] 原为一句 TrackButton(…, ?:, …)。原版 44B902～44B91C 两支各 push 一个字符串、共用后面的 call
+	if (mShowStartButton)
+		TrackButton(mAdventureButton, "SelectorScreen_StartAdventure_button", 0.0f, 0.0f);
+	else
+		TrackButton(mAdventureButton, "SelectorScreen_Adventure_button", 0.0f, 0.0f);
 	TrackButton(mMinigameButton, "SelectorScreen_Survival_button", 0.0f, 0.0f);
 	TrackButton(mPuzzleButton, "SelectorScreen_Challenges_button", 0.0f, 0.0f);
 	TrackButton(mSurvivalButton, "SelectorScreen_ZenGarden_button", 0.0f, 0.0f);
@@ -858,7 +887,16 @@ void GameSelector::Update()
 	TrackButton(mAlmanacButton, "SelectorScreen_BG_Right", 256.0f, 387.0f);
 	TrackButton(mStoreButton, "SelectorScreen_BG_Right", 334.0f, 441.0f);
 	TrackButton(mChangeUserButton, "woodsign2", 24.0f, 10.0f);
-	aSelectorReanim->SetImageOverride("woodsign2", (mChangeUserButton->mIsOver || mChangeUserButton->mIsDown) ? Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN2_PRESS : nullptr);
+	// [1051] 原为一句 SetImageOverride("woodsign2", (…) ? PRESS : NULL)。原版两支各有一份：都不成立的那一支 44BAAC call FindTrackIndex
+	//        之后写 0，成立的那一支 44BACA 起是内联的 FindTrackIndex（_stricmp 回圈），写 [6A7758]
+	if (mChangeUserButton->mIsOver || mChangeUserButton->mIsDown)
+	{
+		aSelectorReanim->SetImageOverride("woodsign2", Sexy::IMAGE_REANIM_SELECTORSCREEN_WOODSIGN2_PRESS);
+	}
+	else
+	{
+		aSelectorReanim->SetImageOverride("woodsign2", NULL);
+	}
 }
 
 //0x44BB20
@@ -892,8 +930,7 @@ void GameSelector::AddedToManager(WidgetManager* theWidgetManager)
 	theWidgetManager->AddWidget(mOverlayWidget);
 }
 
-//0x44BCA0
-void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)
+void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)  //0x44BCA0
 {
 	Widget::RemovedFromManager(theWidgetManager);
 
@@ -911,8 +948,7 @@ void GameSelector::RemovedFromManager(WidgetManager* theWidgetManager)
 	theWidgetManager->RemoveWidget(mOverlayWidget);
 }
 
-//0x44BD80
-void GameSelector::OrderInManagerChanged()
+void GameSelector::OrderInManagerChanged()  //0x44BD80
 {
 	mWidgetManager->PutInfront(mOverlayWidget, this);
 	mWidgetManager->PutInfront(mAlmanacButton, this);
@@ -928,8 +964,7 @@ void GameSelector::OrderInManagerChanged()
 	mWidgetManager->PutInfront(mChangeUserButton, this);
 }
 
-//0x44BE60
-void GameSelector::KeyDown(KeyCode theKey)
+void GameSelector::KeyDown(KeyCode theKey)  //0x44BE60
 {
 	if (mApp->mKonamiCheck->Check(theKey))
 	{
@@ -1003,33 +1038,46 @@ void GameSelector::KeyDown(KeyCode theKey)
 		return;
 	}
 }
-
-//0x44C200
-void GameSelector::KeyChar(char theChar)
+void GameSelector::KeyChar(char theChar)  //0x44C200
 {
 	if (mStartingGame)
 		return;
 
-	if ((gIsPartnerBuild || mApp->mDebugKeysEnabled) && theChar == 'u' && mApp->mPlayerInfo)
+#if defined(_DEBUG) || defined(BETA_BUILD)  // 测试版 4474E0 第 946 行的条件还有除错键
+	if (gIsPartnerBuild || mApp->mDebugKeysEnabled)
+#else
+	if (gIsPartnerBuild)  // [1051] 原为一句 if ((gIsPartnerBuild || mApp->mDebugKeysEnabled) && theChar == 'u' && mApp->mPlayerInfo)；原版 44C213 只比对 gIsPartnerBuild（6A9EA9），测试版第 946、948 行是两个判断
+#endif
 	{
-		TodTraceAndLog(_S("Selector cheat key '%c'"), theChar);
+		if (theChar == 'u' && mApp->mPlayerInfo)
+		{
+			TodTraceAndLog(_S("Selector cheat key '%c'"), theChar);
 
-		mApp->mPlayerInfo->mFinishedAdventure = 2;
-		mApp->mPlayerInfo->AddCoins(50000);
-		mApp->mPlayerInfo->mHasUsedCheatKeys = true;
-		mApp->mPlayerInfo->mHasUnlockedMinigames = true;
-		mApp->mPlayerInfo->mHasUnlockedPuzzleMode = true;
-		mApp->mPlayerInfo->mHasUnlockedSurvivalMode = true;
+			mApp->mPlayerInfo->mFinishedAdventure = 2;
+			mApp->mPlayerInfo->AddCoins(50000);
+			mApp->mPlayerInfo->mHasUsedCheatKeys = true;
+			mApp->mPlayerInfo->mHasUnlockedMinigames = true;
+			mApp->mPlayerInfo->mHasUnlockedPuzzleMode = true;
+#if !defined(_DEBUG) && !defined(BETA_BUILD)  // 测试版 4474E0 没有这一句（测试版的 PlayerInfo 没有这个成员）
+			mApp->mPlayerInfo->mHasUnlockedSurvivalMode = true;
+#endif
 
-		for (int i = 1; i < 100; i++)
-			if (i != (int)GameMode::GAMEMODE_TREE_OF_WISDOM && i != (int)GameMode::GAMEMODE_SCARY_POTTER_ENDLESS &&
-				i != (int)GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS && i != (int)GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)
-				mApp->mPlayerInfo->mChallengeRecords[i - 1] = 20;
-		SyncProfile(true);
-
-		mApp->EraseFile(GetSavedGameName(GameMode::GAMEMODE_ADVENTURE, mApp->mPlayerInfo->mId));
+			// [1051] 原为 for (int i = 1; i < 100; i++)，比较 i、下标 [i - 1]：只跑 99 次。原版跑 100 次：44C2D3 另有一个倒数的计数器（lea edx,[edi+63h]，44C302 sub edx,edi / jne），
+			//        比较的值由 1 起（44C2CE mov eax,edi）：下标由 0 起、比较 i + 1
+			for (int i = 0; i < 100; i++)   
+				if (i + 1 != (int)GameMode::GAMEMODE_TREE_OF_WISDOM && i + 1 != (int)GameMode::GAMEMODE_SCARY_POTTER_ENDLESS &&
+					i + 1 != (int)GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS && i + 1 != (int)GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)
+					mApp->mPlayerInfo->mChallengeRecords[i] = 20;
+			SyncProfile(true);
+#if !defined(_DEBUG) && !defined(BETA_BUILD)  // 测试版 4474E0 没有删冒险存档
+			// [1051] 原为 EraseFile(GetSavedGameName(...))。原版 44C200：44C332 lea eax,[esp+0Ch] 重新取字串位址（具名的区域变数）
+			std::string aSaveName = GetSavedGameName(GameMode::GAMEMODE_ADVENTURE, mApp->mPlayerInfo->mId);
+			mApp->EraseFile(aSaveName);
+#endif
+		}
 	}
-	
+
+#if defined(_DEBUG) || defined(BETA_BUILD)  // [1051] 原版 44C200 没有这一段（'c'／'C' 解锁三个模式）；测试版 4474E0 第 973～985 行有，所以只在除错与测试版模式保留
 	if (mApp->mDebugKeysEnabled)
 	{
 		TodTraceAndLog(_S("Selector cheat key '%c'"), theChar);
@@ -1041,7 +1089,13 @@ void GameSelector::KeyChar(char theChar)
 			SyncButtons();
 		}
 	}
+#endif  // [1051]
 }
+
+// 本档的字串在 658BF8 "woodsign2"（Update）之后中断，到 665448 "[DIALOG_BUTTON_NO]"（ClickedAdventure）才接下去；
+//        这张表（665430～665447）紧接在后一个字串之前，所以它定义在 Update 之后、ClickedAdventure 之前。
+//        测试版的行号表：KeyChar 结束于第 997 行、MouseDown 从第 1013 行开始，中间有 15 行没有程式码，放得下这张表。
+static const float gFlowerCenter[NUM_FLOWERS][2] = { { 765.0f, 483.0f }, { 663.0f, 455.0f }, { 701.0f, 439.0f } };  //0x665430  [1051] 上游没有 const；原版这张表在 .rdata（665430，紧接着字串），是常量
 
 //0x44C360
 void GameSelector::MouseDown(int x, int y, int theClickCount)
@@ -1049,7 +1103,10 @@ void GameSelector::MouseDown(int x, int y, int theClickCount)
 	for (int i = 0; i < 3; i++)
 	{
 		Reanimation* aFlowerReanim = mApp->ReanimationGet(mFlowerReanimID[i]);
-		if (aFlowerReanim->mAnimRate <= 0.0f && Distance2D(x, y, gFlowerCenter[i][0], gFlowerCenter[i][1]) < 20.0f)
+		// [1051] 原为 mAnimRate <= 0.0f && Distance2D(x, y, gFlowerCenter[i][0], gFlowerCenter[i][1])。原版 44C3A5 test ah,5 / jnp
+		// （“大于 0 就不做”，NaN 照做：!(… > 0.0f)）；Distance2D 前两个参数的位置（[esp+14h]／[esp+1Ch]）放的是花的中心（44C3AE fld [ecx-4] /
+		// fstp [esp+14h]），x、y 在后（44C3BB fild [ebp+8] / fstp [esp+10h]）
+		if (!(aFlowerReanim->mAnimRate > 0.0f) && Distance2D(gFlowerCenter[i][0], gFlowerCenter[i][1], x, y) < 20.0f)
 		{
 			aFlowerReanim->mAnimRate = 24.0f;
 			mApp->PlayFoley(FoleyType::FOLEY_LIMBS_POP);
@@ -1063,10 +1120,31 @@ void GameSelector::MouseDown(int x, int y, int theClickCount)
 //0x44C4C0
 void GameSelector::ButtonMouseEnter(int theId)
 {
-	if ((theId == GameSelector::GameSelector_Minigame && mMinigamesLocked) ||
-		(theId == GameSelector::GameSelector_Puzzle && mPuzzleLocked) ||
-		(theId == GameSelector::GameSelector_Survival && mSurvivalLocked))
-		return;
+	// [1051] 原为每一组先比 theId 再看旗标。原版先看旗标：44C4C0 cmp byte [ecx+40h],0 / je / 44C4CA cmp eax,65h / je 返回，
+	// 另两组（44C4CF [ecx+41h]、44C4DA [ecx+42h]）相同
+	if (mMinigamesLocked)
+	{
+		if (theId == GameSelector::GameSelector_Minigame)
+		{
+			return;
+		}
+	}
+
+	if (mPuzzleLocked)
+	{
+		if (theId == GameSelector::GameSelector_Puzzle)
+		{
+			return;
+		}
+	}
+
+	if (mSurvivalLocked)
+	{
+		if (theId == GameSelector::GameSelector_Survival)
+		{
+			return;
+		}
+	}
 
 	mApp->PlayFoley(FoleyType::FOLEY_BLEEP);
 }
@@ -1076,13 +1154,16 @@ void GameSelector::ButtonPress(int theId, int theClickCount)
 {
 	if (theId == GameSelector::GameSelector_Adventure || theId == GameSelector::GameSelector_Minigame ||
 		theId == GameSelector::GameSelector_Puzzle || theId == GameSelector::GameSelector_Survival)
+
 		mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
 	else
+
+
 		mApp->PlaySample(Sexy::SOUND_TAP);
+
 }
 
-//0x44C590
-void GameSelector::ClickedAdventure()
+void GameSelector::ClickedAdventure()  //0x44C590
 {
 	if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure()))
 	{
@@ -1097,7 +1178,10 @@ void GameSelector::ClickedAdventure()
 
 		mApp->mPlayerInfo->mLevel = 24;
 		mApp->mPlayerInfo->mFinishedAdventure = 0;
-		mApp->EraseFile(GetSavedGameName(GameMode::GAMEMODE_ADVENTURE, mApp->mPlayerInfo->mId));
+		// [1051] 原为 EraseFile(GetSavedGameName(...))。原版 44C590：44C667 lea eax,[esp+14h] 重新取字串位址
+		// 交给 EraseFile（具名的区域变数；暂存物件会直接沿用回传的 eax，和 Board::StartLevel 40BE73 相同）
+		std::string aSaveName = GetSavedGameName(GameMode::GAMEMODE_ADVENTURE, mApp->mPlayerInfo->mId);
+		mApp->EraseFile(aSaveName);
 	}
 
 	mApp->mMusic->StopAllMusic();
@@ -1120,18 +1204,22 @@ void GameSelector::ClickedAdventure()
 	mHandReanimID = mApp->ReanimationGetID(aHandReanim);
 	mApp->PlayFoley(FoleyType::FOLEY_DIRT_RISE);
 	for (int i = 0; i < aHandReanim->mDefinition->mTrackCount; i++)
-		if (!strnicmp(aHandReanim->mDefinition->mTracks[i].mName, "rock", 4))
-			aHandReanim->mTrackInstances[i].mIgnoreClipRect = true;
+	{
+		// [1051] 原为在 if 里面直接写 mTracks[i] / mTrackInstances[i]。原版 44C840～44C855：呼叫 strnicmp 之前
+		// 就算好 &mTracks[i]（44C84B add eax,edi）与 &mTrackInstances[i]（44C848 mov esi,[ebp+58h] / add esi,ebx）
+		ReanimatorTrack* aTrack = &aHandReanim->mDefinition->mTracks[i];
+		ReanimatorTrackInstance* aTrackInstance = &aHandReanim->mTrackInstances[i];
+		if (!strnicmp(aTrack->mName, "rock", 4))
+			aTrackInstance->mIgnoreClipRect = true;
+	}
 }
-
-//0x44C890
-bool GameSelector::ShouldDoZenTuturialBeforeAdventure()
+bool GameSelector::ShouldDoZenTuturialBeforeAdventure()  //0x44C890
 {
-	return !mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() == 45 && mApp->mPlayerInfo->mNumPottedPlants == 0;
+	if (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() == 45 && mApp->mPlayerInfo->mNumPottedPlants == 0)
+		return true;
+	return false;
 }
-
-//0x44C8C0
-void GameSelector::ButtonDepress(int theId)
+void GameSelector::ButtonDepress(int theId)  //0x44C8C0
 {
 	if (theId == GameSelector::GameSelector_Minigame && mMinigamesLocked)
 	{
@@ -1300,10 +1388,14 @@ void GameSelector::AddPreviewProfiles()
 		aProfile->mPurchases[StoreItem::STORE_ITEM_TREE_OF_WISDOM] = 1;
 
 		aProfile->mChallengeRecords[(int)GameMode::GAMEMODE_TREE_OF_WISDOM - 1] = 1;
-		for (int i = 1; i < 100; i++)
-			if (i != (int)GameMode::GAMEMODE_TREE_OF_WISDOM && i != (int)GameMode::GAMEMODE_SCARY_POTTER_ENDLESS &&
-				i != (int)GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS && i != (int)GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)
-				mApp->mPlayerInfo->mChallengeRecords[i - 1] = 20;
+		// [1051] 原为 for (int i = 1; i < 100; i++) … mApp->mPlayerInfo->mChallengeRecords[i - 1] = 20;：只跑 99 次，而且写进当前玩家。
+		// 原版写进 aProfile，跑 100 次：循环变量是另外一个由 100 倒数的计数器，i 只用来比较与当下标
+		//        （44CF52 mov eax,ebp / lea ecx,[esi+30h] / 44CF57 mov edx,64h；44CF60 cmp eax,32h … 44CF74 mov dword ptr [ecx],14h / add ecx,4 / add eax,ebp / 44CF7F sub edx,ebp / jne 44CF60）。
+		//        写成 for (i = 1; i <= 100; i++) 时编出来是 cmp eax,64h / jle。跑的次数与写的位置相同。
+		for (int i = 0; i < 100; i++)
+			if (i + 1 != (int)GameMode::GAMEMODE_TREE_OF_WISDOM && i + 1 != (int)GameMode::GAMEMODE_SCARY_POTTER_ENDLESS &&
+				i + 1 != (int)GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS && i + 1 != (int)GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)
+				aProfile->mChallengeRecords[i] = 20;
 
 		aProfile->SaveDetails();
 	}

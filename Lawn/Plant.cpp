@@ -1,3 +1,4 @@
+﻿#include "Precompile.h"   
 #include "Coin.h"
 #include "Plant.h"
 #include "Board.h"
@@ -20,67 +21,147 @@
 #include "../Sexy.TodLib/TodParticle.h"
 #include "../Sexy.TodLib/EffectSystem.h"
 #include "../Sexy.TodLib/TodStringFile.h"
+#include "../SexyAppFramework/memmgr.h"  // 测试版这个单元的来源档清单有 memmgr.h；位置是推测的（放在引入区最后）
 
 PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {  //0x69F2B0
-    { SeedType::SEED_PEASHOOTER,        nullptr, ReanimationType::REANIM_PEASHOOTER,    0,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PEASHOOTER") },
-    { SeedType::SEED_SUNFLOWER,         nullptr, ReanimationType::REANIM_SUNFLOWER,     1,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("SUNFLOWER") },
-    { SeedType::SEED_CHERRYBOMB,        nullptr, ReanimationType::REANIM_CHERRYBOMB,    3,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHERRY_BOMB") },
-    { SeedType::SEED_WALLNUT,           nullptr, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("WALL_NUT") },
-    { SeedType::SEED_POTATOMINE,        nullptr, ReanimationType::REANIM_POTATOMINE,    37, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("POTATO_MINE") },
-    { SeedType::SEED_SNOWPEA,           nullptr, ReanimationType::REANIM_SNOWPEA,       4,  175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
-    { SeedType::SEED_CHOMPER,           nullptr, ReanimationType::REANIM_CHOMPER,       31, 150,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHOMPER") },
-    { SeedType::SEED_REPEATER,          nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
-    { SeedType::SEED_PUFFSHROOM,        nullptr, ReanimationType::REANIM_PUFFSHROOM,    6,  0,      750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PUFF_SHROOM") },
-    { SeedType::SEED_SUNSHROOM,         nullptr, ReanimationType::REANIM_SUNSHROOM,     7,  25,     750,    PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("SUN_SHROOM") },
-    { SeedType::SEED_FUMESHROOM,        nullptr, ReanimationType::REANIM_FUMESHROOM,    9,  75,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FUME_SHROOM") },
-    { SeedType::SEED_GRAVEBUSTER,       nullptr, ReanimationType::REANIM_GRAVE_BUSTER,  40, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GRAVE_BUSTER") },
-    { SeedType::SEED_HYPNOSHROOM,       nullptr, ReanimationType::REANIM_HYPNOSHROOM,   10, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("HYPNO_SHROOM") },
-    { SeedType::SEED_SCAREDYSHROOM,     nullptr, ReanimationType::REANIM_SCRAREYSHROOM, 33, 25,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SCAREDY_SHROOM") },
-    { SeedType::SEED_ICESHROOM,         nullptr, ReanimationType::REANIM_ICESHROOM,     36, 75,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_SHROOM") },
-    { SeedType::SEED_DOOMSHROOM,        nullptr, ReanimationType::REANIM_DOOMSHROOM,    20, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("DOOM_SHROOM") },
-    { SeedType::SEED_LILYPAD,           nullptr, ReanimationType::REANIM_LILYPAD,       19, 25,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LILY_PAD") },
-    { SeedType::SEED_SQUASH,            nullptr, ReanimationType::REANIM_SQUASH,        21, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SQUASH") },
-    { SeedType::SEED_THREEPEATER,       nullptr, ReanimationType::REANIM_THREEPEATER,   12, 325,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("THREEPEATER") },
-    { SeedType::SEED_TANGLEKELP,        nullptr, ReanimationType::REANIM_TANGLEKELP,    17, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TANGLE_KELP") },
-    { SeedType::SEED_JALAPENO,          nullptr, ReanimationType::REANIM_JALAPENO,      11, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("JALAPENO") },
-    { SeedType::SEED_SPIKEWEED,         nullptr, ReanimationType::REANIM_SPIKEWEED,     22, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPIKEWEED") },
-    { SeedType::SEED_TORCHWOOD,         nullptr, ReanimationType::REANIM_TORCHWOOD,     29, 175,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TORCHWOOD") },
-    { SeedType::SEED_TALLNUT,           nullptr, ReanimationType::REANIM_TALLNUT,       28, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TALL_NUT") },
-    { SeedType::SEED_SEASHROOM,         nullptr, ReanimationType::REANIM_SEASHROOM,     39, 0,      3000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SEA_SHROOM") },
-    { SeedType::SEED_PLANTERN,          nullptr, ReanimationType::REANIM_PLANTERN,      38, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("PLANTERN") },
-    { SeedType::SEED_CACTUS,            nullptr, ReanimationType::REANIM_CACTUS,        15, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("CACTUS") },
-    { SeedType::SEED_BLOVER,            nullptr, ReanimationType::REANIM_BLOVER,        18, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BLOVER") },
-    { SeedType::SEED_SPLITPEA,          nullptr, ReanimationType::REANIM_SPLITPEA,      32, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SPLIT_PEA") },
-    { SeedType::SEED_STARFRUIT,         nullptr, ReanimationType::REANIM_STARFRUIT,     30, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("STARFRUIT") },
-    { SeedType::SEED_PUMPKINSHELL,      nullptr, ReanimationType::REANIM_PUMPKIN,       25, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PUMPKIN") },
-    { SeedType::SEED_MAGNETSHROOM,      nullptr, ReanimationType::REANIM_MAGNETSHROOM,  35, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("MAGNET_SHROOM") },
-    { SeedType::SEED_CABBAGEPULT,       nullptr, ReanimationType::REANIM_CABBAGEPULT,   13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("CABBAGE_PULT") },
-    { SeedType::SEED_FLOWERPOT,         nullptr, ReanimationType::REANIM_FLOWER_POT,    33, 25,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("FLOWER_POT") },
-    { SeedType::SEED_KERNELPULT,        nullptr, ReanimationType::REANIM_KERNELPULT,    13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("KERNEL_PULT") },
-    { SeedType::SEED_INSTANT_COFFEE,    nullptr, ReanimationType::REANIM_COFFEEBEAN,    33, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COFFEE_BEAN") },
-    { SeedType::SEED_GARLIC,            nullptr, ReanimationType::REANIM_GARLIC,        8,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GARLIC") },
-    { SeedType::SEED_UMBRELLA,          nullptr, ReanimationType::REANIM_UMBRELLALEAF,  23, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("UMBRELLA_LEAF") },
-    { SeedType::SEED_MARIGOLD,          nullptr, ReanimationType::REANIM_MARIGOLD,      24, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("MARIGOLD") },
-    { SeedType::SEED_MELONPULT,         nullptr, ReanimationType::REANIM_MELONPULT,     14, 300,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("MELON_PULT") },
-    { SeedType::SEED_GATLINGPEA,        nullptr, ReanimationType::REANIM_GATLINGPEA,    5,  250,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("GATLING_PEA") },
-    { SeedType::SEED_TWINSUNFLOWER,     nullptr, ReanimationType::REANIM_TWIN_SUNFLOWER,1,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("TWIN_SUNFLOWER") },
-    { SeedType::SEED_GLOOMSHROOM,       nullptr, ReanimationType::REANIM_GLOOMSHROOM,   27, 150,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    200,    _S("GLOOM_SHROOM") },
-    { SeedType::SEED_CATTAIL,           nullptr, ReanimationType::REANIM_CATTAIL,       27, 225,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("CATTAIL") },
-    { SeedType::SEED_WINTERMELON,       nullptr, ReanimationType::REANIM_WINTER_MELON,  27, 200,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("WINTER_MELON") },
-    { SeedType::SEED_GOLD_MAGNET,       nullptr, ReanimationType::REANIM_GOLD_MAGNET,   27, 50,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GOLD_MAGNET") },
-    { SeedType::SEED_SPIKEROCK,         nullptr, ReanimationType::REANIM_SPIKEROCK,     27, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPIKEROCK") },
-    { SeedType::SEED_COBCANNON,         nullptr, ReanimationType::REANIM_COBCANNON,     16, 500,    5000,   PlantSubClass::SUBCLASS_NORMAL,     600,    _S("COB_CANNON") },
-    { SeedType::SEED_IMITATER,          nullptr, ReanimationType::REANIM_IMITATER,      33, 0,      750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("IMITATER") },
-    { SeedType::SEED_EXPLODE_O_NUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
-    { SeedType::SEED_GIANT_WALLNUT,     nullptr, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
-    { SeedType::SEED_SPROUT,            nullptr, ReanimationType::REANIM_ZENGARDEN_SPROUT,          33, 0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
-    { SeedType::SEED_LEFTPEATER,        nullptr, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") }
+    { SeedType::SEED_PEASHOOTER,        NULL, ReanimationType::REANIM_PEASHOOTER,    0,  100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PEASHOOTER") },
+    { SeedType::SEED_SUNFLOWER,         NULL, ReanimationType::REANIM_SUNFLOWER,     1,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("SUNFLOWER") },
+    { SeedType::SEED_CHERRYBOMB,        NULL, ReanimationType::REANIM_CHERRYBOMB,    3,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHERRY_BOMB") },
+    { SeedType::SEED_WALLNUT,           NULL, ReanimationType::REANIM_WALLNUT,       2,  50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("WALL_NUT") },
+    { SeedType::SEED_POTATOMINE,        NULL, ReanimationType::REANIM_POTATOMINE,    37, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("POTATO_MINE") },
+    { SeedType::SEED_SNOWPEA,           NULL, ReanimationType::REANIM_SNOWPEA,       4,  175,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SNOW_PEA") },
+    { SeedType::SEED_CHOMPER,           NULL, ReanimationType::REANIM_CHOMPER,       31, 150,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("CHOMPER") },
+    { SeedType::SEED_REPEATER,          NULL, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") },
+    { SeedType::SEED_PUFFSHROOM,        NULL, ReanimationType::REANIM_PUFFSHROOM,    6,  0,      750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("PUFF_SHROOM") },
+    { SeedType::SEED_SUNSHROOM,         NULL, ReanimationType::REANIM_SUNSHROOM,     7,  25,     750,    PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("SUN_SHROOM") },
+    { SeedType::SEED_FUMESHROOM,        NULL, ReanimationType::REANIM_FUMESHROOM,    9,  75,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("FUME_SHROOM") },
+    { SeedType::SEED_GRAVEBUSTER,       NULL, ReanimationType::REANIM_GRAVE_BUSTER,  40, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GRAVE_BUSTER") },
+    { SeedType::SEED_HYPNOSHROOM,       NULL, ReanimationType::REANIM_HYPNOSHROOM,   10, 75,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("HYPNO_SHROOM") },
+    { SeedType::SEED_SCAREDYSHROOM,     NULL, ReanimationType::REANIM_SCRAREYSHROOM, 33, 25,     750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SCAREDY_SHROOM") },
+    { SeedType::SEED_ICESHROOM,         NULL, ReanimationType::REANIM_ICESHROOM,     36, 75,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("ICE_SHROOM") },
+    { SeedType::SEED_DOOMSHROOM,        NULL, ReanimationType::REANIM_DOOMSHROOM,    20, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("DOOM_SHROOM") },
+    { SeedType::SEED_LILYPAD,           NULL, ReanimationType::REANIM_LILYPAD,       19, 25,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("LILY_PAD") },
+    { SeedType::SEED_SQUASH,            NULL, ReanimationType::REANIM_SQUASH,        21, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SQUASH") },
+    { SeedType::SEED_THREEPEATER,       NULL, ReanimationType::REANIM_THREEPEATER,   12, 325,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("THREEPEATER") },
+    { SeedType::SEED_TANGLEKELP,        NULL, ReanimationType::REANIM_TANGLEKELP,    17, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TANGLE_KELP") },
+    { SeedType::SEED_JALAPENO,          NULL, ReanimationType::REANIM_JALAPENO,      11, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("JALAPENO") },
+    { SeedType::SEED_SPIKEWEED,         NULL, ReanimationType::REANIM_SPIKEWEED,     22, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPIKEWEED") },
+    { SeedType::SEED_TORCHWOOD,         NULL, ReanimationType::REANIM_TORCHWOOD,     29, 175,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TORCHWOOD") },
+    { SeedType::SEED_TALLNUT,           NULL, ReanimationType::REANIM_TALLNUT,       28, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("TALL_NUT") },
+    { SeedType::SEED_SEASHROOM,         NULL, ReanimationType::REANIM_SEASHROOM,     39, 0,      3000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SEA_SHROOM") },
+    { SeedType::SEED_PLANTERN,          NULL, ReanimationType::REANIM_PLANTERN,      38, 25,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("PLANTERN") },
+    { SeedType::SEED_CACTUS,            NULL, ReanimationType::REANIM_CACTUS,        15, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("CACTUS") },
+    { SeedType::SEED_BLOVER,            NULL, ReanimationType::REANIM_BLOVER,        18, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("BLOVER") },
+    { SeedType::SEED_SPLITPEA,          NULL, ReanimationType::REANIM_SPLITPEA,      32, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("SPLIT_PEA") },
+    { SeedType::SEED_STARFRUIT,         NULL, ReanimationType::REANIM_STARFRUIT,     30, 125,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("STARFRUIT") },
+    { SeedType::SEED_PUMPKINSHELL,      NULL, ReanimationType::REANIM_PUMPKIN,       25, 125,    3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("PUMPKIN") },
+    { SeedType::SEED_MAGNETSHROOM,      NULL, ReanimationType::REANIM_MAGNETSHROOM,  35, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("MAGNET_SHROOM") },
+    { SeedType::SEED_CABBAGEPULT,       NULL, ReanimationType::REANIM_CABBAGEPULT,   13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("CABBAGE_PULT") },
+    { SeedType::SEED_FLOWERPOT,         NULL, ReanimationType::REANIM_FLOWER_POT,    33, 25,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("FLOWER_POT") },
+    { SeedType::SEED_KERNELPULT,        NULL, ReanimationType::REANIM_KERNELPULT,    13, 100,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("KERNEL_PULT") },
+    { SeedType::SEED_INSTANT_COFFEE,    NULL, ReanimationType::REANIM_COFFEEBEAN,    33, 75,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("COFFEE_BEAN") },
+    { SeedType::SEED_GARLIC,            NULL, ReanimationType::REANIM_GARLIC,        8,  50,     750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GARLIC") },
+    { SeedType::SEED_UMBRELLA,          NULL, ReanimationType::REANIM_UMBRELLALEAF,  23, 100,    750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("UMBRELLA_LEAF") },
+    { SeedType::SEED_MARIGOLD,          NULL, ReanimationType::REANIM_MARIGOLD,      24, 50,     3000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("MARIGOLD") },
+    { SeedType::SEED_MELONPULT,         NULL, ReanimationType::REANIM_MELONPULT,     14, 300,    750,    PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("MELON_PULT") },
+    { SeedType::SEED_GATLINGPEA,        NULL, ReanimationType::REANIM_GATLINGPEA,    5,  250,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("GATLING_PEA") },
+    { SeedType::SEED_TWINSUNFLOWER,     NULL, ReanimationType::REANIM_TWIN_SUNFLOWER,1,  150,    5000,   PlantSubClass::SUBCLASS_NORMAL,     2500,   _S("TWIN_SUNFLOWER") },
+    { SeedType::SEED_GLOOMSHROOM,       NULL, ReanimationType::REANIM_GLOOMSHROOM,   27, 150,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    200,    _S("GLOOM_SHROOM") },
+    { SeedType::SEED_CATTAIL,           NULL, ReanimationType::REANIM_CATTAIL,       27, 225,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("CATTAIL") },
+    { SeedType::SEED_WINTERMELON,       NULL, ReanimationType::REANIM_WINTER_MELON,  27, 200,    5000,   PlantSubClass::SUBCLASS_SHOOTER,    300,    _S("WINTER_MELON") },
+    { SeedType::SEED_GOLD_MAGNET,       NULL, ReanimationType::REANIM_GOLD_MAGNET,   27, 50,     5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GOLD_MAGNET") },
+    { SeedType::SEED_SPIKEROCK,         NULL, ReanimationType::REANIM_SPIKEROCK,     27, 125,    5000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPIKEROCK") },
+    { SeedType::SEED_COBCANNON,         NULL, ReanimationType::REANIM_COBCANNON,     16, 500,    5000,   PlantSubClass::SUBCLASS_NORMAL,     600,    _S("COB_CANNON") },
+    { SeedType::SEED_IMITATER,          NULL, ReanimationType::REANIM_IMITATER,      33, 0,      750,    PlantSubClass::SUBCLASS_NORMAL,     0,      _S("IMITATER") },
+    { SeedType::SEED_EXPLODE_O_NUT,     NULL, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("EXPLODE_O_NUT") },
+    { SeedType::SEED_GIANT_WALLNUT,     NULL, ReanimationType::REANIM_WALLNUT,       2,  0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("GIANT_WALLNUT") },
+    { SeedType::SEED_SPROUT,            NULL, ReanimationType::REANIM_ZENGARDEN_SPROUT,          33, 0,      3000,   PlantSubClass::SUBCLASS_NORMAL,     0,      _S("SPROUT") },
+    { SeedType::SEED_LEFTPEATER,        NULL, ReanimationType::REANIM_REPEATER,      5,  200,    750,    PlantSubClass::SUBCLASS_SHOOTER,    150,    _S("REPEATER") }
 };
 
-//0x401B20
-Plant::Plant()
+// 空行和行尾的说明是为了让语句落在测试版行号表的行上（没有对上的：PlantInitialize 的两个断言，测试版第 377、388 行，这里是第 379、390 行；StarFruitFire、DistanceToClosestZombie 的个别句子；机器码不同的函数的一部分句子）；断言把 __LINE__ 推进 TodAssertFailed 的参数，所以行号也是测试版机器码的一部分。增删行数不影响 1051。
+
+const int RENDER_GROUP_PUMPKIN_BACK = 1;  // 测试版的 PDB 记录了这个常量（const int，1），所以写成 const 而不是 #define
+const int WAKE_UP_TIME = 100;  // 测试版的 PDB 记录了这个常量（const int，100），所以写成 const 而不是 #define
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// 原为传回 PlantDefinition&。测试版 45A690 的修饰名是 ?GetPlantDefinition@@YAABVPlantDefinition@@W4SeedType@@@Z（const&）
+const PlantDefinition& GetPlantDefinition(SeedType theSeedtype)  // 参数名照测试版的 PDB 与断言原文（原为 theSeedType）
 {
+    // 上游两句断言的次序相反。测试版 45A690：先检查范围（行号 132，cmp ecx,34h / ja），再检查 mSeedType（133）；1051 没有断言的码
+    TOD_ASSERT(theSeedtype >= 0 && theSeedtype < NUM_SEED_TYPES);  // 断言原文照测试版 45A690
+    TOD_ASSERT(gPlantDefs[theSeedtype].mSeedType == theSeedtype);  // 断言原文照测试版 45A690
+    return gPlantDefs[theSeedtype];
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x45DB60
 void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType)
@@ -96,12 +177,10 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mAnimPing = true;
     mFrame = 0;
     mShootingCounter = 0;
+    mFrameLength = RandRangeInt(12, 18);
+    // [1051] 上游这两句写在 mFrameLength 之前；原版在 call Rand 之后才写（45DBF5、45DBFE）
     mShakeOffsetX = 0.0f;
     mShakeOffsetY = 0.0f;
-    mFrameLength = RandRangeInt(12, 18);
-    mTargetX = -1;
-    mTargetY = -1;
-    mStartRow = mRow;
     mNumFrames = 5;
     mState = PlantState::STATE_NOTREADY;
     mDead = false;
@@ -111,7 +190,13 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mPlantHealth = 300;
     mDoSpecialCountdown = 0;
     mDisappearCountdown = 200;
+    // 上游 mTargetX、mTargetY、mStartRow 三句写在 mFrameLength 之后；这里照测试版 45F140 的存入次序（45F1E1 mDisappearCountdown、45F1E8 mTargetX、
+    //        45F1EE mTargetY、45F1F4 mStateCountdown、45F1F7 mStartRow）。原版 45DBF2 mov edx,[ebp+10h]（theImitaterType）先读、45DC19 mov eax,[ebx+1Ch]（mRow）
+    //        后读：这里编出来，mStartRow 写在 mImitaterType 之后才这样排
+    mTargetX = -1;
+    mTargetY = -1;
     mStateCountdown = 0;
+    mStartRow = mRow;
     mParticleID = ParticleSystemID::PARTICLESYSTEMID_NULL;
     mBodyReanimID = ReanimationID::REANIMATIONID_NULL;
     mHeadReanimID = ReanimationID::REANIMATIONID_NULL;
@@ -127,16 +212,17 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     mWidth = 80;
     mHeight = 80;
     memset(mMagnetItems, 0, sizeof(mMagnetItems));
-    const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
     mIsAsleep = false;
     mWakeUpCounter = 0;
     mOnBungeeState = PlantOnBungeeState::NOT_ON_BUNGEE;
     mPottedPlantIndex = -1;
+    // 上游这一句写在 memset 之后。测试版 45F251 起的四个存入排在 45F269 call GetPlantDefinition 之前；1051 两种写法的机器码相同
+    const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
     mLaunchRate = aPlantDef.mLaunchRate;
     mSubclass = aPlantDef.mSubClass;
     mRenderOrder = CalcRenderOrder();
 
-    Reanimation* aBodyReanim = nullptr;
+    Reanimation* aBodyReanim = NULL;
     if (aPlantDef.mReanimationType != ReanimationType::REANIM_NONE)
     {
         float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
@@ -174,31 +260,24 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     else
         mLaunchCounter = 0;
 
-    switch (theSeedType)
-    {
-    case SeedType::SEED_BLOVER:
+    // [1051] 原为 switch；原版的 Plant::PlantInitialize（45DB60）里没有跳转表，是照源码顺序逐个比较的 if 链
+    if (theSeedType == SeedType::SEED_BLOVER)
     {
         mDoSpecialCountdown = 50;
-
         if (IsInPlay())
         {
-            aBodyReanim->SetFramesForLayer("anim_blow");
-            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
-            aBodyReanim->mAnimRate = 20.0f;
+        aBodyReanim->SetFramesForLayer("anim_blow");
+        aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+        aBodyReanim->mAnimRate = 20.0f;
         }
         else
         {
-            aBodyReanim->SetFramesForLayer("anim_idle");
-            aBodyReanim->mAnimRate = 10.0f;
+        aBodyReanim->SetFramesForLayer("anim_idle");
+        aBodyReanim->mAnimRate = 10.0f;
         }
-
-        break;
     }
-    case SeedType::SEED_PEASHOOTER:
-    case SeedType::SEED_SNOWPEA:
-    case SeedType::SEED_REPEATER:
-    case SeedType::SEED_LEFTPEATER:
-    case SeedType::SEED_GATLINGPEA:
+    else if (theSeedType == SeedType::SEED_PEASHOOTER || theSeedType == SeedType::SEED_SNOWPEA || theSeedType == SeedType::SEED_REPEATER || theSeedType == SeedType::SEED_LEFTPEATER || theSeedType == SeedType::SEED_GATLINGPEA)
+    {
         if (aBodyReanim)
         {
             aBodyReanim->mAnimRate = RandRangeFloat(15.0f, 20.0f);
@@ -207,17 +286,15 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
             aHeadReanim->mAnimRate = aBodyReanim->mAnimRate;
             aHeadReanim->SetFramesForLayer("anim_head_idle");
             mHeadReanimID = mApp->ReanimationGetID(aHeadReanim);
-
             if (aBodyReanim->TrackExists("anim_stem"))
                 aHeadReanim->AttachToAnotherReanimation(aBodyReanim, "anim_stem");
             else if (aBodyReanim->TrackExists("anim_idle"))
                 aHeadReanim->AttachToAnotherReanimation(aBodyReanim, "anim_idle");
         }
-        break;
-    case SeedType::SEED_SPLITPEA:
+    }
+    else if (theSeedType == SeedType::SEED_SPLITPEA)
     {
         TOD_ASSERT(aBodyReanim);
-
         aBodyReanim->mAnimRate = RandRangeFloat(15.0f, 20.0f);
         Reanimation* aHeadReanim1 = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, aPlantDef.mReanimationType);
         aHeadReanim1->mLoopType = ReanimLoopType::REANIM_LOOP;
@@ -225,20 +302,19 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         aHeadReanim1->SetFramesForLayer("anim_head_idle");
         aHeadReanim1->AttachToAnotherReanimation(aBodyReanim, "anim_idle");
         mHeadReanimID = mApp->ReanimationGetID(aHeadReanim1);
-
         Reanimation* aHeadReanim2 = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, aPlantDef.mReanimationType);
         aHeadReanim2->mLoopType = ReanimLoopType::REANIM_LOOP;
         aHeadReanim2->mAnimRate = aBodyReanim->mAnimRate;
         aHeadReanim2->SetFramesForLayer("anim_splitpea_idle");
         aHeadReanim2->AttachToAnotherReanimation(aBodyReanim, "anim_idle");
         mHeadReanimID2 = mApp->ReanimationGetID(aHeadReanim2);
-
-        break;
     }
-    case SeedType::SEED_THREEPEATER:
+    else if (theSeedType == SeedType::SEED_THREEPEATER)
     {
-        TOD_ASSERT(aBodyReanim);
 
+
+
+        TOD_ASSERT(aBodyReanim);
         aBodyReanim->mAnimRate = RandRangeFloat(15.0f, 20.0f);
         Reanimation* aHeadReanim1 = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, aPlantDef.mReanimationType);
         aHeadReanim1->mLoopType = ReanimLoopType::REANIM_LOOP;
@@ -246,222 +322,286 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
         aHeadReanim1->SetFramesForLayer("anim_head_idle1");
         aHeadReanim1->AttachToAnotherReanimation(aBodyReanim, "anim_head1");
         mHeadReanimID = mApp->ReanimationGetID(aHeadReanim1);
-
         Reanimation* aHeadReanim2 = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, aPlantDef.mReanimationType);
         aHeadReanim2->mLoopType = ReanimLoopType::REANIM_LOOP;
         aHeadReanim2->mAnimRate = aBodyReanim->mAnimRate;
         aHeadReanim2->SetFramesForLayer("anim_head_idle2");
         aHeadReanim2->AttachToAnotherReanimation(aBodyReanim, "anim_head2");
         mHeadReanimID2 = mApp->ReanimationGetID(aHeadReanim2);
-
         Reanimation* aHeadReanim3 = mApp->AddReanimation(0.0f, 0.0f, mRenderOrder + 2, aPlantDef.mReanimationType);
         aHeadReanim3->mLoopType = ReanimLoopType::REANIM_LOOP;
         aHeadReanim3->mAnimRate = aBodyReanim->mAnimRate;
         aHeadReanim3->SetFramesForLayer("anim_head_idle3");
         aHeadReanim3->AttachToAnotherReanimation(aBodyReanim, "anim_head3");
         mHeadReanimID3 = mApp->ReanimationGetID(aHeadReanim3);
-
-        break;
     }
-    case SeedType::SEED_WALLNUT:
+    else if (theSeedType == SeedType::SEED_WALLNUT)
+    {
         mPlantHealth = 4000;
-        mBlinkCountdown = 1000 + Sexy::Rand(1000);
-        break;
-    case SeedType::SEED_EXPLODE_O_NUT:
+        mBlinkCountdown = BLINK_RATE_WALLNUT + Sexy::Rand(BLINK_RATE_WALLNUT);
+    }
+    else if (theSeedType == SeedType::SEED_EXPLODE_O_NUT)
+    {
         mPlantHealth = 4000;
-        mBlinkCountdown = 1000 + Sexy::Rand(1000);
+        mBlinkCountdown = BLINK_RATE_WALLNUT + Sexy::Rand(BLINK_RATE_WALLNUT);
         aBodyReanim->mColorOverride = Color(255, 64, 64);
-        break;
-    case SeedType::SEED_GIANT_WALLNUT:
+    }
+    else if (theSeedType == SeedType::SEED_GIANT_WALLNUT)
+    {
         mPlantHealth = 4000;
-        mBlinkCountdown = 1000 + Sexy::Rand(1000);
-        break;
-    case SeedType::SEED_TALLNUT:
+        mBlinkCountdown = BLINK_RATE_WALLNUT + Sexy::Rand(BLINK_RATE_WALLNUT);
+    }
+    else if (theSeedType == SeedType::SEED_TALLNUT)
+    {
         mPlantHealth = 8000;
         mHeight = 80;
-        mBlinkCountdown = 1000 + Sexy::Rand(1000);
-        break;
-    case SeedType::SEED_GARLIC:
+        mBlinkCountdown = BLINK_RATE_WALLNUT + Sexy::Rand(BLINK_RATE_WALLNUT);
+    }
+    else if (theSeedType == SeedType::SEED_GARLIC)
+    {
+
+
+
+
         TOD_ASSERT(aBodyReanim);
         mPlantHealth = 400;
         aBodyReanim->SetTruncateDisappearingFrames();
-        break;
-    case SeedType::SEED_GOLD_MAGNET:
+    }
+    else if (theSeedType == SeedType::SEED_GOLD_MAGNET)
+    {
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->SetTruncateDisappearingFrames();
-        break;
-    case SeedType::SEED_IMITATER:
+    }
+    // [1051] 原为 IMITATER 一支在前、接着 CHERRYBOMB || JALAPENO 一支。原版 45E2AB cmp eax,2 / je 45E2E7（樱桃先比、跳进火爆辣椒那一支）、
+    // 45E2B0 cmp eax,30h（模仿者）、45E2E2 cmp eax,14h（火爆辣椒）：樱桃与火爆辣椒是两支内容相同的 else if、夹着模仿者，相同的尾巴被合并
+    else if (theSeedType == SeedType::SEED_CHERRYBOMB)
+    {
+        TOD_ASSERT(aBodyReanim);
+        if (IsInPlay())
+        {
+        mDoSpecialCountdown = 100;
+        aBodyReanim->SetFramesForLayer("anim_explode");
+        aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+        mApp->PlayFoley(FoleyType::FOLEY_REVERSE_EXPLOSION);
+        }
+    }
+    else if (theSeedType == SeedType::SEED_IMITATER)
+    {
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->mAnimRate = RandRangeFloat(25.0f, 30.0f);
         mStateCountdown = 200;
-        break;
-    case SeedType::SEED_CHERRYBOMB:
-    case SeedType::SEED_JALAPENO:
-    {
-        TOD_ASSERT(aBodyReanim);
-
-        if (IsInPlay())
-        {
-            mDoSpecialCountdown = 100;
-
-            aBodyReanim->SetFramesForLayer("anim_explode");
-            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
-
-            mApp->PlayFoley(FoleyType::FOLEY_REVERSE_EXPLOSION);
-        }
-
-        break;
     }
-    case SeedType::SEED_POTATOMINE:
+    else if (theSeedType == SeedType::SEED_JALAPENO)
     {
+
+
+
+
+
         TOD_ASSERT(aBodyReanim);
-
-        aBodyReanim->mAnimRate = 12.0f;
-
         if (IsInPlay())
         {
-            aBodyReanim->AssignRenderGroupToTrack("anim_glow", RENDER_GROUP_HIDDEN);
-            mStateCountdown = 1500;
+        mDoSpecialCountdown = 100;
+        aBodyReanim->SetFramesForLayer("anim_explode");
+        aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+        mApp->PlayFoley(FoleyType::FOLEY_REVERSE_EXPLOSION);
+        }
+    }
+    else if (theSeedType == SeedType::SEED_POTATOMINE)
+    {
+        TOD_ASSERT(aBodyReanim);
+        aBodyReanim->mAnimRate = 12.0f;
+        if (IsInPlay())
+        {
+        aBodyReanim->AssignRenderGroupToTrack("anim_glow", RENDER_GROUP_HIDDEN);
+        mStateCountdown = 1500;
         }
         else
         {
-            aBodyReanim->SetFramesForLayer("anim_armed");
-            mState = PlantState::STATE_POTATO_ARMED;
+        aBodyReanim->SetFramesForLayer("anim_armed");
+        mState = PlantState::STATE_POTATO_ARMED;
         }
-
-        break;
     }
-    case SeedType::SEED_GRAVEBUSTER:
+    else if (theSeedType == SeedType::SEED_GRAVEBUSTER)
     {
-        TOD_ASSERT(aBodyReanim);
 
+        TOD_ASSERT(aBodyReanim);
         if (IsInPlay())
         {
-            aBodyReanim->SetFramesForLayer("anim_land");
-            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
-
-            mState = PlantState::STATE_GRAVEBUSTER_LANDING;
-            mApp->PlayFoley(FoleyType::FOLEY_GRAVEBUSTERCHOMP);
+        aBodyReanim->SetFramesForLayer("anim_land");
+        aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+        mState = PlantState::STATE_GRAVEBUSTER_LANDING;
+        mApp->PlayFoley(FoleyType::FOLEY_GRAVEBUSTERCHOMP);
         }
-
-        break;
     }
-    case SeedType::SEED_SUNSHROOM:
+    else if (theSeedType == SeedType::SEED_SUNSHROOM)
     {
-        TOD_ASSERT(aBodyReanim);
 
+
+        TOD_ASSERT(aBodyReanim);
         aBodyReanim->mFrameBasePose = 6;
-
         if (IsInPlay())
         {
-            mX += Sexy::Rand(10) - 5;
-            mY += Sexy::Rand(10) - 5;
+        mX += Sexy::Rand(10) - 5;
+        mY += Sexy::Rand(10) - 5;
         }
         else if (mIsAsleep)
-            aBodyReanim->SetFramesForLayer("anim_bigsleep");
+        aBodyReanim->SetFramesForLayer("anim_bigsleep");
         else
-            aBodyReanim->SetFramesForLayer("anim_bigidle");
-
+        aBodyReanim->SetFramesForLayer("anim_bigidle");
         mState = PlantState::STATE_SUNSHROOM_SMALL;
         mStateCountdown = 12000;
-
-        break;
     }
-    case SeedType::SEED_PUFFSHROOM:
-    case SeedType::SEED_SEASHROOM:
+    else if (theSeedType == SeedType::SEED_PUFFSHROOM || theSeedType == SeedType::SEED_SEASHROOM)
+    {
         if (IsInPlay())
         {
             mX += Sexy::Rand(10) - 5;
             mY += Sexy::Rand(6) - 3;
         }
-        break;
-    case SeedType::SEED_PUMPKINSHELL:
+    }
+    else if (theSeedType == SeedType::SEED_PUMPKINSHELL)
     {
         mPlantHealth = 4000;
         mWidth = 120;
 
+
+
+
+
+
+
+
+
+
+
+
+
         TOD_ASSERT(aBodyReanim);
-        aBodyReanim->AssignRenderGroupToTrack("Pumpkin_back", 1);
-        break;
+        aBodyReanim->AssignRenderGroupToTrack("Pumpkin_back", RENDER_GROUP_PUMPKIN_BACK);
     }
-    case SeedType::SEED_CHOMPER:
+    else if (theSeedType == SeedType::SEED_CHOMPER)
+    {
         mState = PlantState::STATE_READY;
-        break;
-    case SeedType::SEED_PLANTERN:
+    }
+    else if (theSeedType == SeedType::SEED_PLANTERN)
     {
         mStateCountdown = 50;
-
         if (!IsOnBoard() || mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
         {
-            AddAttachedParticle(mX + 40, mY + 40, (int)RenderLayer::RENDER_LAYER_FOG + 1, ParticleEffect::PARTICLE_LANTERN_SHINE);
+        AddAttachedParticle(mX + 40, mY + 40, (int)RenderLayer::RENDER_LAYER_FOG + 1, ParticleEffect::PARTICLE_LANTERN_SHINE);
         }
         if (IsInPlay())
         {
-            mApp->PlaySample(Sexy::SOUND_PLANTERN);
+        mApp->PlaySample(Sexy::SOUND_PLANTERN);
         }
-        
-        break;
     }
-    case SeedType::SEED_TORCHWOOD:
-        break;
-    case SeedType::SEED_MARIGOLD:
+    else if (theSeedType == SeedType::SEED_TORCHWOOD)
+    {
+    }
+    else if (theSeedType == SeedType::SEED_MARIGOLD)
+    {
+
+
+
+
+
+
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->mAnimRate = RandRangeFloat(15.0f, 20.0f);
-        break;
-    case SeedType::SEED_CACTUS:
+    }
+    else if (theSeedType == SeedType::SEED_CACTUS)
+    {
         mState = PlantState::STATE_CACTUS_LOW;
-        break;
-    case SeedType::SEED_INSTANT_COFFEE:
+    }
+    else if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
+    {
         mDoSpecialCountdown = 100;
-        break;
-    case SeedType::SEED_SCAREDYSHROOM:
+    }
+    else if (theSeedType == SeedType::SEED_SCAREDYSHROOM)
+    {
         mState = PlantState::STATE_READY;
-        break;
-    case SeedType::SEED_COBCANNON:
+    }
+    else if (theSeedType == SeedType::SEED_COBCANNON)
+    {
         if (IsInPlay())
         {
             mState = PlantState::STATE_COBCANNON_ARMING;
             mStateCountdown = 500;
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             TOD_ASSERT(aBodyReanim);
             aBodyReanim->SetFramesForLayer("anim_unarmed_idle");
         }
-        break;
-    case SeedType::SEED_KERNELPULT:
+    }
+    else if (theSeedType == SeedType::SEED_KERNELPULT)
+    {
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->AssignRenderGroupToPrefix("Cornpult_butter", RENDER_GROUP_HIDDEN);
-        break;
-    case SeedType::SEED_MAGNETSHROOM:
+    }
+    else if (theSeedType == SeedType::SEED_MAGNETSHROOM)
+    {
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->SetTruncateDisappearingFrames();
-        break;
-    case SeedType::SEED_SPIKEROCK:
+    }
+    else if (theSeedType == SeedType::SEED_SPIKEROCK)
+    {
         mPlantHealth = 450;
         TOD_ASSERT(aBodyReanim);
-        break;
-    case SeedType::SEED_SPROUT:
-        break;
-    case SeedType::SEED_FLOWERPOT:
+    }
+    else if (theSeedType == SeedType::SEED_SPROUT)
+    {
+    }
+    else if (theSeedType == SeedType::SEED_FLOWERPOT)
+    {
         if (IsInPlay())
         {
             mState = PlantState::STATE_FLOWERPOT_INVULNERABLE;
             mStateCountdown = 100;
         }
-        break;
-    case SeedType::SEED_LILYPAD:
+    }
+    else if (theSeedType == SeedType::SEED_LILYPAD)
+    {
         if (IsInPlay())
         {
             mState = PlantState::STATE_LILYPAD_INVULNERABLE;
             mStateCountdown = 100;
         }
-        break;
-    case SeedType::SEED_TANGLEKELP:
+    }
+    else if (theSeedType == SeedType::SEED_TANGLEKELP)
+    {
         TOD_ASSERT(aBodyReanim);
         aBodyReanim->SetTruncateDisappearingFrames();
     }
-    
+
+    // [1051] 原为比较参数 theSeedType。原版 45E741 mov eax,[ebx+24h]（mSeedType，函数开头 45DC49 写入的同一个成员）
     if ((mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME) &&
-        (theSeedType == SeedType::SEED_WALLNUT || theSeedType == SeedType::SEED_SUNFLOWER || theSeedType == SeedType::SEED_MARIGOLD))
+        (mSeedType == SeedType::SEED_WALLNUT || mSeedType == SeedType::SEED_SUNFLOWER || mSeedType == SeedType::SEED_MARIGOLD))
     {
         mPlantHealth *= 2;
     }
@@ -476,20 +616,33 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
     }
 }
 
+
+
+
+
+
+
 //0x45E7C0
 int Plant::CalcRenderOrder()
 {
     PLANT_ORDER anOrder = PLANT_ORDER::PLANT_ORDER_NORMAL;
     RenderLayer aLayer = RenderLayer::RENDER_LAYER_PLANT;
 
-    SeedType aSeedType = mSeedType;
-    if (mSeedType == SeedType::SEED_IMITATER && mImitaterType != SeedType::SEED_NONE)
+    SeedType aSeedType = mSeedType;  // 说明见档尾（Plant::CalcRenderOrder）
+
+    if (aSeedType == SeedType::SEED_IMITATER && mImitaterType != SeedType::SEED_NONE)
+
         aSeedType = mImitaterType;
+
 
     if (mApp->IsWallnutBowlingLevel())
     {
         aLayer = RenderLayer::RENDER_LAYER_PROJECTILE;
     }
+
+
+
+
     else if (aSeedType == SeedType::SEED_PUMPKINSHELL)
     {
         anOrder = PLANT_ORDER::PLANT_ORDER_PUMPKIN;
@@ -498,16 +651,29 @@ int Plant::CalcRenderOrder()
     {
         anOrder = PLANT_ORDER::PLANT_ORDER_FLYER;
     }
-    else if (aSeedType == SeedType::SEED_FLOWERPOT || (aSeedType == SeedType::SEED_LILYPAD && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN))
+    else if (aSeedType == SeedType::SEED_FLOWERPOT)
+    {
+        anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
+    }
+    else if (aSeedType == SeedType::SEED_LILYPAD && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
     {
         anOrder = PLANT_ORDER::PLANT_ORDER_LILYPAD;
     }
 
+
+
+
+
+
+
+
+
+
+
     return Board::MakeRenderOrder(aLayer, mRow, anOrder * 5 - mX + 800);
 }
 
-//0x45E860
-void Plant::SetSleeping(bool theIsAsleep)
+void Plant::SetSleeping(bool theIsAsleep)  //0x45E860
 {
     if (mIsAsleep == theIsAsleep || NotOnGround())
         return;
@@ -537,7 +703,7 @@ void Plant::SetSleeping(bool theIsAsleep)
     }
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim == nullptr)
+    if (aBodyReanim == NULL)
         return;
 
     if (theIsAsleep)
@@ -579,66 +745,138 @@ void Plant::SetSleeping(bool theIsAsleep)
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45EB10
 int Plant::GetDamageRangeFlags(PlantWeapon thePlantWeapon)
 {
-    switch (mSeedType)
+    // [1051] 原为 switch；原版的 Plant::GetDamageRangeFlags（45EB10）里没有跳转表，是照源码顺序逐个比较的 if 链
+    if (mSeedType == SeedType::SEED_CACTUS)
     {
-    case SeedType::SEED_CACTUS:
         return thePlantWeapon == PlantWeapon::WEAPON_SECONDARY ? 1 : 2;
-    case SeedType::SEED_CHERRYBOMB:
-    case SeedType::SEED_JALAPENO:
-    case SeedType::SEED_COBCANNON:
-    case SeedType::SEED_DOOMSHROOM:
+    }
+    else if (mSeedType == SeedType::SEED_CHERRYBOMB || mSeedType == SeedType::SEED_JALAPENO || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_DOOMSHROOM)
+    {
         return 127;
-    case SeedType::SEED_MELONPULT:
-    case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_KERNELPULT:
-    case SeedType::SEED_WINTERMELON:
+    }
+    else if (mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_WINTERMELON)
+    {
         return 13;
-    case SeedType::SEED_POTATOMINE:
+    }
+    else if (mSeedType == SeedType::SEED_POTATOMINE)
+    {
         return 77;
-    case SeedType::SEED_SQUASH:
+    }
+    else if (mSeedType == SeedType::SEED_SQUASH)
+    {
         return 13;
-    case SeedType::SEED_PUFFSHROOM:
-    case SeedType::SEED_SEASHROOM:
-    case SeedType::SEED_FUMESHROOM:
-    case SeedType::SEED_GLOOMSHROOM:
-    case SeedType::SEED_CHOMPER:
+    }
+    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_FUMESHROOM || mSeedType == SeedType::SEED_GLOOMSHROOM || mSeedType == SeedType::SEED_CHOMPER)
+    {
         return 9;
-    case SeedType::SEED_CATTAIL:
+    }
+    else if (mSeedType == SeedType::SEED_CATTAIL)
+    {
         return 11;
-    case SeedType::SEED_TANGLEKELP:
+    }
+    else if (mSeedType == SeedType::SEED_TANGLEKELP)
+    {
         return 5;
-    case SeedType::SEED_GIANT_WALLNUT:
+    }
+    else if (mSeedType == SeedType::SEED_GIANT_WALLNUT)
+    {
         return 17;
-    default:
+    }
+    else
+    {
         return 1;
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45EBD0
 bool Plant::IsOnHighGround()
 {
-    return mBoard && mBoard->mGridSquareType[mPlantCol][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND;
+    // [1051] 原为 return mBoard && …; 一句。原版两个条件各自返回（45EBD5 jne / 45EBD7 xor al,al / ret；45EBE9 cmp / sete al / ret）
+    if (mBoard == NULL)
+    {
+        return false;
+    }
+
+    if (mBoard->mGridSquareType[mPlantCol][mRow] == GridSquareType::GRIDSQUARE_HIGH_GROUND)
+        return true;
+    return false;
+
+
+
+
+
 }
 
-//0x45EC00
-void Plant::SpikeRockTakeDamage()
+void Plant::SpikeRockTakeDamage()  //0x45EC00
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 
     SpikeweedAttack();
 
     mPlantHealth -= 50;
+
     if (mPlantHealth <= 300)
     {
         aBodyReanim->AssignRenderGroupToTrack("bigspike3", RENDER_GROUP_HIDDEN);
     }
+
     if (mPlantHealth <= 150)
     {
         aBodyReanim->AssignRenderGroupToTrack("bigspike2", RENDER_GROUP_HIDDEN);
     }
+
     if (mPlantHealth <= 0)
     {
         mApp->PlayFoley(FoleyType::FOLEY_SQUISH);
@@ -646,89 +884,118 @@ void Plant::SpikeRockTakeDamage()
     }
 }
 
-bool Plant::IsSpiky()
-{
-    return mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK;
-}
-
-//0x45ED00
-void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)
+void Plant::DoRowAreaDamage(int theDamage, unsigned int theDamageFlags)  //0x45ED00
 {
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
     Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) ? 0 : (aZombie->mRow - mRow);
+        int aDiffY = aZombie->mRow - mRow;  // [1051] 原为 int aDiffY = (… == ZOMBIE_BOSS) ? 0 : (aZombie->mRow - mRow);。原版 45ED45 mov eax,[ebx+1Ch] / sub eax,[ebp+1Ch] / cmp [ebx+24h],19h / jne / xor eax,eax（先算差值再视条件改写）。结果相同
+
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+        {
+            aDiffY = 0;
+        }
+
         if (mSeedType == SeedType::SEED_GLOOMSHROOM)
         {
             if (aDiffY < -1 || aDiffY > 1)
+
                 continue;
         }
+
+
+
         else if (aDiffY)
             continue;
 
-        if (aZombie->mOnHighGround == IsOnHighGround() && aZombie->EffectedByDamage(aDamageRangeFlags))
+
+
+
+        if (aZombie->mOnHighGround != IsOnHighGround())
+            continue;
+
+
+
+
+        if (!aZombie->EffectedByDamage(aDamageRangeFlags))
+            continue;
+
+
+
+        Rect aZombieRect = aZombie->GetZombieRect();
+        int aOverlap = GetRectOverlap(aAttackRect, aZombieRect);
+        if (aOverlap <= 0)
+            continue;
+
+
+
+
+        int aDamage = theDamage;
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_ZAMBONI || aZombie->mZombieType == ZombieType::ZOMBIE_CATAPULT)
         {
-            Rect aZombieRect = aZombie->GetZombieRect();
-            if (GetRectOverlap(aAttackRect, aZombieRect) > 0)
+            if (TestBit(theDamageFlags, DamageFlags::DAMAGE_SPIKE))
             {
-                int aDamage = theDamage;
-                if ((aZombie->mZombieType == ZombieType::ZOMBIE_ZAMBONI || aZombie->mZombieType == ZombieType::ZOMBIE_CATAPULT) &&
-                    (TestBit(theDamageFlags, DamageFlags::DAMAGE_SPIKE)))
+                aDamage = 1800;
+
+                if (mSeedType == SeedType::SEED_SPIKEROCK)
                 {
-                    aDamage = 1800;
-
-                    if (mSeedType == SeedType::SEED_SPIKEROCK)
-                    {
-                        SpikeRockTakeDamage();
-                    }
-                    else
-                    {
-                        Die();
-                    }
+                    SpikeRockTakeDamage();
                 }
-
-                aZombie->TakeDamage(aDamage, theDamageFlags);
-                mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
+                else
+                {
+                    Die();
+                }
             }
         }
+
+        aZombie->TakeDamage(aDamage, theDamageFlags);
+        mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     }
 }
 
-//0x45EEA0
-TodParticleSystem* Plant::AddAttachedParticle(int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect)
+TodParticleSystem* Plant::AddAttachedParticle(int thePosX, int thePosY, int theRenderPostition, ParticleEffect theEffect)  //0x45EEA0  // 名字照测试版 PDB：theRenderPosition→theRenderPostition
 {
     TodParticleSystem* aParticle = mApp->ParticleTryToGet(mParticleID);
+
     if (aParticle)
+
+
         aParticle->ParticleSystemDie();
 
-    TodParticleSystem* aNewParticle = mApp->AddTodParticle(thePosX, thePosY, theRenderPosition, theEffect);
+
+    TodParticleSystem* aNewParticle = mApp->AddTodParticle(thePosX, thePosY, theRenderPostition, theEffect);
     if (aNewParticle)
+    {
         mParticleID = mApp->ParticleGetID(aNewParticle);
+    }
 
     return aNewParticle;
 }
 
-//0x45EF10
-bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
+bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)  //0x45EF10
 {
     Zombie* aZombie = FindTargetZombie(theRow, thePlantWeapon);
-    if (aZombie == nullptr)
+    if (aZombie == NULL)
+    {
         return false;
+    }
 
     EndBlink();
+
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
     Reanimation* aHeadReanim = mApp->ReanimationTryToGet(mHeadReanimID);
 
     if (mSeedType == SeedType::SEED_SPLITPEA && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
     {
         Reanimation* aHeadReanim2 = mApp->ReanimationGet(mHeadReanimID2);
+
         aHeadReanim2->StartBlend(20);
         aHeadReanim2->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
         aHeadReanim2->mAnimRate = 35.0f;
         aHeadReanim2->SetFramesForLayer("anim_splitpea_shooting");
+
         mShootingCounter = 26;
     }
     else if (aHeadReanim && aHeadReanim->TrackExists("anim_shooting"))
@@ -738,9 +1005,11 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
         aHeadReanim->mAnimRate = 35.0f;
         aHeadReanim->SetFramesForLayer("anim_shooting");
 
+
         mShootingCounter = 35;
         if (mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_SPLITPEA || mSeedType == SeedType::SEED_LEFTPEATER)
         {
+
             aHeadReanim->mAnimRate = 45.0f;
             mShootingCounter = 26;
         }
@@ -762,53 +1031,73 @@ bool Plant::FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon)
     }
     else if (mSeedType == SeedType::SEED_CATTAIL)
     {
-        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 30.0f);
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 30.0f);  // [1051] 混合时间原为 20
         mShootingCounter = 50;
     }
     else if (aBodyReanim && aBodyReanim->TrackExists("anim_shooting"))
     {
         PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 35.0f);
 
-        switch (mSeedType)
+        if (mSeedType == SeedType::SEED_FUMESHROOM)  // [1051] 原为 switch；原版的 Plant::FindTargetAndFire（45EF10）里没有跳转表，是照源码顺序逐个比较的 if 链
         {
-        case SeedType::SEED_FUMESHROOM:     mShootingCounter = 50;  break;
-        case SeedType::SEED_PUFFSHROOM:     mShootingCounter = 29;  break;
-        case SeedType::SEED_SCAREDYSHROOM:  mShootingCounter = 25;  break;
-        case SeedType::SEED_CABBAGEPULT:    mShootingCounter = 32;  break;
-        case SeedType::SEED_MELONPULT:
-        case SeedType::SEED_WINTERMELON:    mShootingCounter = 36;  break;
-        case SeedType::SEED_KERNELPULT:
+            mShootingCounter = 50;
+        }
+        else if (mSeedType == SeedType::SEED_PUFFSHROOM)
+        {
+            mShootingCounter = 29;
+        }
+        else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
+        {
+            mShootingCounter = 25;
+        }
+        else if (mSeedType == SeedType::SEED_CABBAGEPULT)
+        {
+            mShootingCounter = 32;
+        }
+        else if (mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
+        {
+            mShootingCounter = 36;
+        }
+        else if (mSeedType == SeedType::SEED_KERNELPULT)
         {
             if (Sexy::Rand(4) == 0)
             {
-                aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-                aBodyReanim->AssignRenderGroupToPrefix("Cornpult_butter", RENDER_GROUP_NORMAL);
-                aBodyReanim->AssignRenderGroupToPrefix("Cornpult_kernal", RENDER_GROUP_HIDDEN);
-                mState = PlantState::STATE_KERNELPULT_BUTTER;
+            aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+            aBodyReanim->AssignRenderGroupToPrefix("Cornpult_butter", RENDER_GROUP_NORMAL);
+            aBodyReanim->AssignRenderGroupToPrefix("Cornpult_kernal", RENDER_GROUP_HIDDEN);
+            mState = PlantState::STATE_KERNELPULT_BUTTER;
             }
 
             mShootingCounter = 30;
-            break;
         }
-        case SeedType::SEED_CACTUS:         mShootingCounter = 35;  break;
-        default:                            mShootingCounter = 29;  break;
+        else if (mSeedType == SeedType::SEED_CACTUS)
+        {
+            mShootingCounter = 35;
+        }
+        else
+        {
+            mShootingCounter = 29;
         }
     }
     else
+    {
         Fire(aZombie, theRow, thePlantWeapon);
+    }
 
     return true;
 }
 
-//0x45F2A0
-void Plant::LaunchThreepeater()
+void Plant::LaunchThreepeater()  //0x45F2A0
 {
     int rowAbove = mRow - 1;
     int rowBelow = mRow + 1;
 
-    if ((FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY)) ||
+    // [1051] 条件先存进 bool 再判断（编出来的指令相同）：原版 45F3C5、45F44D 两处 call 473280（SetFramesForLayer），只有不带条件的那一处内联；
+    //        直接写在 if 里时，这里编出来三处都被内联（推测 then 区块的热度较高）。
+    bool aHasTarget = (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY)) ||
         (mBoard->RowCanHaveZombies(rowAbove) && FindTargetZombie(rowAbove, PlantWeapon::WEAPON_PRIMARY)) ||
-        (mBoard->RowCanHaveZombies(rowBelow) && FindTargetZombie(rowBelow, PlantWeapon::WEAPON_PRIMARY)))
+        (mBoard->RowCanHaveZombies(rowBelow) && FindTargetZombie(rowBelow, PlantWeapon::WEAPON_PRIMARY));
+    if (aHasTarget)
     {
         Reanimation* aHeadReanim1 = mApp->ReanimationGet(mHeadReanimID);
         Reanimation* aHeadReanim2 = mApp->ReanimationGet(mHeadReanimID2);
@@ -839,18 +1128,28 @@ void Plant::LaunchThreepeater()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
 //0x45F470
 bool Plant::FindStarFruitTarget()
 {
     if (mRecentlyEatenCountdown > 0)
         return true;
-
+    if (IsSpiky() || MakesSun()) { }  // 占位（内容自编），结果不用：有这一句时内联的 Distance2D 先算 dx 的平方（同 1051 45F594 与测试版），拿掉后两条指令的次序相反。原版靠什么得到这个次序不知道
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
     int aCenterStarX = mX + 40;
     int aCenterStarY = mY + 40;
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
         Rect aZombieRect = aZombie->GetZombieRect();
         if (aZombie->EffectedByDamage(aDamageRangeFlags))
@@ -876,16 +1175,36 @@ bool Plant::FindStarFruitTarget()
 
                 int aCenterZombieX = aZombieHitX + aZombieRect.mWidth / 2;
                 int aCenterZombieY = aZombieRect.mY + aZombieRect.mHeight / 2;
-                float angle = RAD_TO_DEG(atan2(aCenterZombieY - aCenterStarY, aCenterZombieX - aCenterStarX));
+                // [1051] 原为巨集 RAD_TO_DEG（直接乘 57.29578f）。原版 45F605 call atan2 之后 45F60A fstp dword / 45F611 fld（先舍入到 float），
+                //        45F618 fmul qword [6793A8h]（＝57.2957763671875，即 180 / 3.14159274 舍入成 float）；这两点都在内联函数 RAD_TO_DEG 里（TodCommon.h）。
+                //        会改变行为：角度多一次舍入、常数差最后几位（只影响判断角度边界时的极少数情况）
+                 
+                 
+                float angle = RAD_TO_DEG(atan2((double)(aCenterZombieY - aCenterStarY), (double)(aCenterZombieX - aCenterStarX)));   
+                 
+                // 原为每一支一句 if ((A && B) || (C && D)) return true;。测试版 45C490 第 1201／1207、1215／1221 行各自一个条件
+                //        （1213 是跳过 else 的 jmp，1218 是共用的 mov al,1）：每个范围各自一个 if … return true
                 if (abs(aZombie->mRow - mRow) < 2)
                 {
-                    if ((angle > 20.0f && angle < 40.0f) || (angle < -25.0f && angle > -45.0f))
+                    if (angle > 20.0f && angle < 40.0f)
+                    {
                         return true;
+                    }
+                    if (angle < -25.0f && angle > -45.0f)
+                    {
+                        return true;
+                    }
                 }
                 else
                 {
-                    if ((angle > 25.0f && angle < 35.0f) || (angle < -28.0f && angle > -38.0f))
+                    if (angle > 25.0f && angle < 35.0f)
+                    {
                         return true;
+                    }
+                    if (angle < -28.0f && angle > -38.0f)
+                    {
+                        return true;
+                    }
                 }
             }
         }
@@ -894,29 +1213,52 @@ bool Plant::FindStarFruitTarget()
     return false;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45F6E0
 void Plant::LaunchStarFruit()
 {
-    if (FindStarFruitTarget())
-    {
-        PlayBodyReanim("anim_shoot", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 28.0f);
-        mShootingCounter = 40;
-    }
+    if (!FindStarFruitTarget())
+        return;
+
+
+
+    PlayBodyReanim("anim_shoot", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 28.0f);
+    mShootingCounter = 40;
 }
 
-//0x45F720
-void Plant::StarFruitFire()
+void Plant::StarFruitFire()  //0x45F720
 {
     mApp->PlayFoley(FoleyType::FOLEY_THROW);
 
+
+
+
+
+
+
+    // [1051] 45F789 i = 0 在 45F791 call cos 之前。测试版的行号（1257 cos、1258 sin、1260 switch，循环体开头没有记录）和“两个角度写在循环体里、switch 之前”的写法完全对得上
+    int i = 0;
     float aShootAngleX = cos(DEG_TO_RAD(30.0f)) * 3.33f;
     float aShootAngleY = sin(DEG_TO_RAD(30.0f)) * 3.33f;
-    for (int i = 0; i < 5; i++)
+    for (; i < 5; i++)
     {
-        Projectile* aProjectile = mBoard->AddProjectile(mX + 25, mY + 25, mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);
+        int aOriginX = mX + 25; int aOriginY = mY + 25; Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, mRow, ProjectileType::PROJECTILE_STAR);  // 原为一句 AddProjectile(mX + 25, mY + 25, …)。原版 45F7C5 先载入 mY，45F7C8 mX 放 ebx（跨过 45F7EF DataArrayAlloc 才 push）；这里编出来，先宣告的 aOriginX 拿到 ebx。测试版 45C7CE 直接 call AddProjectile（没有内联）
         aProjectile->mDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
         aProjectile->mMotionType = ProjectileMotion::MOTION_STAR;
-
         switch (i)
         {
         case 0:     aProjectile->mVelX = -3.33f;         aProjectile->mVelY = 0.0f;             break;
@@ -929,8 +1271,7 @@ void Plant::StarFruitFire()
     }
 }
 
-//0x45F8A0
-void Plant::UpdateShooter()
+void Plant::UpdateShooter()  //0x45F8A0
 {
     mLaunchCounter--;
     if (mLaunchCounter <= 0)
@@ -984,14 +1325,32 @@ void Plant::UpdateShooter()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45F980
 bool Plant::MakesSun()
 {
-    return mSeedType == SeedType::SEED_SUNFLOWER || mSeedType == SeedType::SEED_TWINSUNFLOWER || mSeedType == SeedType::SEED_SUNSHROOM;
+    if (mSeedType == SeedType::SEED_SUNFLOWER || mSeedType == SeedType::SEED_TWINSUNFLOWER || mSeedType == SeedType::SEED_SUNSHROOM)
+    {
+        return true;
+    }
+
+
+    return false;
+
 }
 
-//0x45F9A0
-void Plant::UpdateProductionPlant()
+void Plant::UpdateProductionPlant()  //0x45F9A0
 {
     if (!IsInPlay() || mApp->IsIZombieLevel() || mApp->mGameMode == GameMode::GAMEMODE_UPSELL || mApp->mGameMode == GameMode::GAMEMODE_INTRO)
         return;
@@ -1005,8 +1364,8 @@ void Plant::UpdateProductionPlant()
         {
             mState = PlantState::STATE_MARIGOLD_ENDING;
             mStateCountdown = 6000;
-        }
-        else if (mStateCountdown <= 0)
+            }
+            else if (mStateCountdown == 0)  // [1051] 原为 <= 0
             return;
     }
 
@@ -1046,7 +1405,12 @@ void Plant::UpdateProductionPlant()
         }
         else if (mSeedType == SeedType::SEED_MARIGOLD)
         {
-            mBoard->AddCoin(mX, mY, (Sexy::Rand(100) < 10) ? CoinType::COIN_GOLD : CoinType::COIN_SILVER, CoinMotion::COIN_MOTION_COIN);
+            // [1051] 原为 AddCoin(mX, mY, (Rand(100) < 10) ? COIN_GOLD : COIN_SILVER, …)（setl / add 1）。原版 45FAFA lea esi,[eax-25h]（=1）/
+            //        45FB00 call Rand / 45FB05 cmp eax,0Ah / jge / mov esi,2，之后才 push 参数（先设 SILVER 再视条件改写）。结果相同
+            CoinType aCoinType = CoinType::COIN_SILVER;
+            if (Sexy::Rand(100) < 10)
+                aCoinType = CoinType::COIN_GOLD;
+            mBoard->AddCoin(mX, mY, aCoinType, CoinMotion::COIN_MOTION_COIN);
         }
 
         if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME)
@@ -1062,6 +1426,28 @@ void Plant::UpdateProductionPlant()
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x45FB70
 void Plant::UpdateSunShroom()
@@ -1092,15 +1478,17 @@ void Plant::UpdateSunShroom()
     }
 }
 
+
 //0x45FC70
 void Plant::UpdateGraveBuster()
 {
+    Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
     if (mState == PlantState::STATE_GRAVEBUSTER_LANDING)
     {
-        if (mApp->ReanimationGet(mBodyReanimID)->mLoopCount > 0)
+        if (aBodyReanim->mLoopCount > 0)
         {
             PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 10, 12.0f);
-            mStateCountdown = 400;
+            mStateCountdown = GRAVE_BUSTER_EAT_TIME;
             mState = PlantState::STATE_GRAVEBUSTER_EATING;
             AddAttachedParticle(mX + 40, mY + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER);
         }
@@ -1114,11 +1502,14 @@ void Plant::UpdateGraveBuster()
             mBoard->mGravesCleared++;
         }
 
-        mApp->AddTodParticle(mX + 40, mY + 40, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);
+        mApp->AddTodParticle(mX + 40, mY + 80, mRenderOrder + 4, ParticleEffect::PARTICLE_GRAVE_BUSTER_DIE);  // [1051] 原为 mY + 40
         Die();
         mBoard->DropLootPiece(mX + 40, mY, 12);
     }
 }
+
+
+
 
 //0x45FD90
 void Plant::PlayBodyReanim(const char* theTrackName, ReanimLoopType theLoopType, int theBlendTime, float theAnimRate)
@@ -1126,17 +1517,21 @@ void Plant::PlayBodyReanim(const char* theTrackName, ReanimLoopType theLoopType,
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 
     if (theBlendTime > 0)
+    {
         aBodyReanim->StartBlend(theBlendTime);
+    }
+
     if (theAnimRate > 0.0f)
+    {
         aBodyReanim->mAnimRate = theAnimRate;
+    }
 
     aBodyReanim->mLoopType = theLoopType;
     aBodyReanim->mLoopCount = 0;
     aBodyReanim->SetFramesForLayer(theTrackName);
 }
 
-//0x45FE20
-void Plant::UpdatePotato()
+void Plant::UpdatePotato()  //0x45FE20
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
 
@@ -1168,7 +1563,7 @@ void Plant::UpdatePotato()
             aLightReanim->AttachToAnotherReanimation(aBodyReanim, "anim_light");
 
             mState = PlantState::STATE_POTATO_ARMED;
-            mBlinkCountdown = 400 + Sexy::Rand(4000);
+            mBlinkCountdown = 400 + Sexy::Rand(400);  // [1051] 原为 Rand(4000)
         }
     }
     else if (mState == PlantState::STATE_POTATO_ARMED)
@@ -1182,11 +1577,17 @@ void Plant::UpdatePotato()
             Reanimation* aLightReanim = mApp->ReanimationTryToGet(mLightReanimID);
             if (aLightReanim)
             {
-                aLightReanim->mFrameCount = TodAnimateCurve(200, 50, DistanceToClosestZombie(), 10, 3, TodCurves::CURVE_LINEAR);
+                int aDistance = DistanceToClosestZombie();
+                aLightReanim->mFrameCount = TodAnimateCurve(200, 50, aDistance, 10, 3, TodCurves::CURVE_LINEAR);
             }
         }
     }
 }
+
+
+
+
+
 
 //0x460060
 void Plant::UpdateTanglekelp()
@@ -1200,23 +1601,25 @@ void Plant::UpdateTanglekelp()
             mState = PlantState::STATE_TANGLEKELP_GRABBING;
             mStateCountdown = 100;
             aZombie->PoolSplash(false);
-
             float aVinesPosX = -13.0f;
             float aVinesPosY = 15.0f;
+
             if (aZombie->mZombieType == ZombieType::ZOMBIE_SNORKEL)
             {
                 aVinesPosX = -43.0f;
                 aVinesPosY = 55.0f;
             }
+
             if (aZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING)
             {
                 aVinesPosX = -20.0f;
                 aVinesPosY = 37.0f;
             }
+
             Reanimation* aGrabReanim = aZombie->AddAttachedReanim(aVinesPosX, aVinesPosY, ReanimationType::REANIM_TANGLEKELP);
             if (aGrabReanim)
             {
-                aGrabReanim->SetFramesForLayer("anim_grab");
+                aGrabReanim->SetFramesForLayer("anim_Grab");  // [1051] 原为 "anim_grab"
                 aGrabReanim->mAnimRate = 24.0f;
                 aGrabReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
             }
@@ -1241,7 +1644,6 @@ void Plant::UpdateTanglekelp()
             int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
             Reanimation* aSplashReanim = mApp->AddReanimation(mX - 23, mY + 7, aRenderPosition, ReanimationType::REANIM_SPLASH);
             aSplashReanim->OverrideScale(1.3f, 1.3f);
-
             mApp->AddTodParticle(mX + 31, mY + 64, aRenderPosition, ParticleEffect::PARTICLE_PLANTING_POOL);
             mApp->PlayFoley(FoleyType::FOLEY_ZOMBIE_ENTERING_WATER);
         }
@@ -1259,23 +1661,21 @@ void Plant::UpdateTanglekelp()
     }
 }
 
-//0x460320
-void Plant::SpikeweedAttack()
+void Plant::SpikeweedAttack()  //0x460320
 {
     TOD_ASSERT(IsSpiky());
 
     if (mState != PlantState::STATE_SPIKEWEED_ATTACKING)
     {
         PlayBodyReanim("anim_attack", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 18.0f);
+
         mApp->PlaySample(SOUND_THROW);
-        
         mState = PlantState::STATE_SPIKEWEED_ATTACKING;
         mStateCountdown = 100;
     }
 }
 
-//0x460370
-void Plant::UpdateSpikeweed()
+void Plant::UpdateSpikeweed()  //0x460370
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
     if (mState == PlantState::STATE_SPIKEWEED_ATTACKING)
@@ -1299,7 +1699,8 @@ void Plant::UpdateSpikeweed()
 
         if (aBodyReanim->mLoopCount > 0)
         {
-            PlayIdleAnim(RandRangeFloat(12.0f, 15.0f));
+            float aRate = RandRangeFloat(12.0f, 15.0f);
+            PlayIdleAnim(aRate);
         }
     }
     else if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
@@ -1307,6 +1708,9 @@ void Plant::UpdateSpikeweed()
         SpikeweedAttack();
     }
 }
+
+
+
 
 //0x460420
 void Plant::UpdateScaredyShroom()
@@ -1316,11 +1720,13 @@ void Plant::UpdateScaredyShroom()
 
     bool aHasZombieNearby = false;
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
         Rect aZombieRect = aZombie->GetZombieRect();
-        int aDiffY = (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) ? 0 : (aZombie->mRow - mRow);
+        // [1051] 原为 ?: 的写法。原版 46046D mov eax,[ebx+1Ch] / sub eax,[edi+1Ch] / cmp [ebx+24h],19h / jne / xor eax,eax（先算差值再视条件改写）。结果相同
+        int aDiffY = aZombie->mRow - mRow;
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+            aDiffY = 0;
         if (!aZombie->mMindControlled && !aZombie->IsDeadOrDying() && aDiffY <= 1 && aDiffY >= -1 && GetCircleRectOverlap(mX, mY + 20.0f, 120, aZombieRect))
         {
             aHasZombieNearby = true;
@@ -1351,7 +1757,9 @@ void Plant::UpdateScaredyShroom()
         {
             mState = PlantState::STATE_SCAREDYSHROOM_RAISING;
 
-            float aAnimRate = RandRangeFloat(7.0f, 12.0f);
+            // [1051] 原为 RandRangeFloat(7.0f, 12.0f)（call 511CB0）。原版 46057F fld dword ptr [5.0f] / push ecx / fstp [esp] /
+            // call 5AF410（Rand(float)）/ 460595 fadd qword ptr [7.0]（RandRangeFloat 的函数体就是 Rand(max - min) + min，数值相同）
+            float aAnimRate = Rand(5.0f) + 7.0f;
             PlayBodyReanim("anim_grow", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, aAnimRate);
         }
     }
@@ -1361,7 +1769,8 @@ void Plant::UpdateScaredyShroom()
         {
             mState = PlantState::STATE_READY;
 
-            float aAnimRate = RandRangeFloat(10.0f, 15.0f);
+            // [1051] 原为 RandRangeFloat(10.0f, 15.0f)。原版 4605C6 fld dword ptr [5.0f] / call 5AF410 / 4605D8 fadd qword ptr [10.0]
+            float aAnimRate = Rand(5.0f) + 10.0f;
             PlayIdleAnim(aAnimRate);
         }
     }
@@ -1372,111 +1781,208 @@ void Plant::UpdateScaredyShroom()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x460610
 void Plant::UpdateTorchwood()
 {
     Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 
-    Projectile* aProjectile = nullptr;
-    while (mBoard->IterateProjectiles(aProjectile))
+    for (Projectile* aProjectile = NULL; mBoard->IterateProjectiles(aProjectile); )
     {
-        if ((aProjectile->mRow == mRow) && 
-            (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA || aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA))
+        if (aProjectile->mRow != mRow)
+            continue;
+
+
+
+
+        if (aProjectile->mProjectileType != ProjectileType::PROJECTILE_PEA && aProjectile->mProjectileType != ProjectileType::PROJECTILE_SNOWPEA)
+            continue;
+
+
+
+        Rect aProjectileRect = aProjectile->GetProjectileRect();
+        int aOverlap = GetRectOverlap(aAttackRect, aProjectileRect);
+
+        if (aOverlap < 10)
+            continue;
+
+
+
+        if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
         {
-            Rect aProjectileRect = aProjectile->GetProjectileRect();
-            if (GetRectOverlap(aAttackRect, aProjectileRect) >= 10)
-            {
-                if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_PEA)
-                {
-                    aProjectile->ConvertToFireball(mPlantCol);
-                }
-                else if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
-                {
-                    aProjectile->ConvertToPea(mPlantCol);
-                }
-            }
+            aProjectile->ConvertToFireball(mPlantCol);
+        }
+        else if (aProjectile->mProjectileType == ProjectileType::PROJECTILE_SNOWPEA)
+        {
+            aProjectile->ConvertToPea(mPlantCol);
         }
     }
 }
 
-//0x4606F0
-void Plant::DoSquashDamage()
+void Plant::DoSquashDamage()  //0x4606F0
 {
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
     Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) && aZombie->EffectedByDamage(aDamageRangeFlags))
+        int aDiffY = aZombie->mRow - mRow;  // 说明见档尾（Plant::DoSquashDamage）
+
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+            aDiffY = 0;
+
+
+
+        if (aDiffY != 0)
+            continue;
+
+
+
+        if (!aZombie->EffectedByDamage(aDamageRangeFlags))
+            continue;
+
+
+
+        Rect aZombieRect = aZombie->GetZombieRect();
+        int aOverlap = GetRectOverlap(aAttackRect, aZombieRect);
+        int aMinOverlap = 0;
+
+
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL)
+
+
+            aMinOverlap = -20;
+
+
+        if (aOverlap > aMinOverlap)
         {
-            Rect aZombieRect = aZombie->GetZombieRect();
-            if (GetRectOverlap(aAttackRect, aZombieRect) > (aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL ? -20 : 0))
-            {
-                aZombie->TakeDamage(1800, 18U);
-            }
+
+            aZombie->TakeDamage(1800, 18U);
         }
     }
 }
 
-//0x4607E0
-Zombie* Plant::FindSquashTarget()
+Zombie* Plant::FindSquashTarget()  //0x4607E0
 {
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
     Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
 
     int aClosestRange = 0;
-    Zombie* aClosestZombie = nullptr;
+    Zombie* aClosestZombie = NULL;
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    // 原为一层层嵌套的 if。测试版 460370 的行号是一串 continue：1891 aRowDeviation = mRow 之差（4603B7 sub）、1893 BOSS 时归零、
+    // 1898 不同行就跳过、1903 mHasHead／IsTangleKelpTarget、1908 EffectedByDamage、1913 GetZombieRect、1915 起撑杆／海豚条件、
+    // 1933 aMaxRange、1938 aRange、1940、1952 aPlantX、1959、1965 锁定目标、1971 最近的。这里照这个次序写（结果相同）
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        if ((aZombie->mRow == mRow || aZombie->mZombieType == ZombieType::ZOMBIE_BOSS) &&
-            aZombie->mHasHead && !aZombie->IsTangleKelpTarget() && aZombie->EffectedByDamage(aDamageRangeFlags))
+        int aRowDeviation = aZombie->mRow - mRow;
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
         {
-            Rect aZombieRect = aZombie->GetZombieRect();
+            aRowDeviation = 0;
+        }
 
-            if ((
-                    aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT && aZombieRect.mX < mX + 20
-                ) || (
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT && 
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_IN_VAULT &&
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_SNORKEL_INTO_POOL && 
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_INTO_POOL &&
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING && 
-                    aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_IN_JUMP &&
-                    !aZombie->IsBobsledTeamWithSled()
-                ))
-            {
-                int aRange = -GetRectOverlap(aAttackRect, aZombieRect);
-                if (aRange <= (aZombie->mIsEating ? 110 : 70))
-                {
-                    int aPlantX = aAttackRect.mX;
-                    if (aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_POST_VAULT || aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT ||
-                        aZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL || aZombie->mZombieType == ZombieType::ZOMBIE_IMP ||
-                        aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || mApp->IsScaryPotterLevel())
-                    {
-                        aPlantX = aAttackRect.mX - 60;
-                    }
+        if (aRowDeviation != 0)
+            continue;
 
-                    if (aZombie->IsWalkingBackwards() || aZombieRect.mX + aZombieRect.mWidth >= aPlantX)
-                    {
-                        if (mBoard->ZombieGetID(aZombie) == mTargetZombieID)
-                            return aZombie;  // ��������Ŀ�꽩ʬ����ֱ�ӷ��ظý�ʬ
+        if (!aZombie->mHasHead || aZombie->IsTangleKelpTarget())
+            continue;
 
-                        if (aClosestZombie == nullptr || aRange < aClosestRange)
-                        {
-                            aClosestZombie = aZombie;
-                            aClosestRange = aRange;
-                        }
-                    }
-                }
-            }
+        if (!aZombie->EffectedByDamage(aDamageRangeFlags))
+            continue;
+
+        Rect aZombieRect = aZombie->GetZombieRect();
+
+        if (!((
+                aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT && aZombieRect.mX < mX + 20
+            ) || (
+                aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT &&
+                aZombie->mZombiePhase != ZombiePhase::PHASE_POLEVAULTER_IN_VAULT &&
+                aZombie->mZombiePhase != ZombiePhase::PHASE_SNORKEL_INTO_POOL &&
+                aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_INTO_POOL &&
+                aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_RIDING &&
+                aZombie->mZombiePhase != ZombiePhase::PHASE_DOLPHIN_IN_JUMP &&
+                !aZombie->IsBobsledTeamWithSled()
+            )))
+            continue;
+
+        // [1051] 原为 aRange <= (mIsEating ? 110 : 70)（sbb）。原版 4608D2 先存 46h 再看 mIsEating 改成 6Eh：先设再改写
+        int aMaxRange = 70;
+        if (aZombie->mIsEating)
+            aMaxRange = 110;
+        int aRange = -GetRectOverlap(aAttackRect, aZombieRect);
+        if (aRange > aMaxRange)
+            continue;
+
+        int aPlantX = aAttackRect.mX;
+        if (aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_POST_VAULT || aZombie->mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_PRE_VAULT ||
+            aZombie->mZombiePhase == ZombiePhase::PHASE_DOLPHIN_WALKING_IN_POOL || aZombie->mZombieType == ZombieType::ZOMBIE_IMP ||
+            aZombie->mZombieType == ZombieType::ZOMBIE_FOOTBALL || mApp->IsScaryPotterLevel())
+        {
+            aPlantX = aAttackRect.mX - 60;
+        }
+
+        if (!aZombie->IsWalkingBackwards() && aZombieRect.mX + aZombieRect.mWidth < aPlantX)
+            continue;
+
+        if (mBoard->ZombieGetID(aZombie) == mTargetZombieID)
+            return aZombie;  // 是锁定的目标僵尸，则直接返回该僵尸
+
+        if (aClosestZombie == NULL || aRange < aClosestRange)
+        {
+            aClosestZombie = aZombie;
+            aClosestRange = aRange;
         }
     }
 
     return aClosestZombie;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x4609D0
 void Plant::UpdateSquash()
@@ -1490,16 +1996,21 @@ void Plant::UpdateSquash()
         if (aZombie)
         {
             mTargetZombieID = mBoard->ZombieGetID(aZombie);
-            mTargetX = aZombie->ZombieTargetLeadX(0.0f) - mWidth / 2;
+            // [1051] 原为 ZombieTargetLeadX(0.0f) - mWidth / 2 整个转成整数。原版 460A0F call _ftol2 先把 ZombieTargetLeadX 截成整数，460A24 才 sub ecx,eax
+            mTargetX = (int)aZombie->ZombieTargetLeadX(0.0f) - mWidth / 2;
             mState = PlantState::STATE_SQUASH_LOOK;
             mStateCountdown = 80;
-            PlayBodyReanim(mTargetX < mX ? "anim_lookleft" : "anim_lookright", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+            // [1051] 原为 PlayBodyReanim(mTargetX < mX ? "anim_lookleft" : "anim_lookright", …)。原版 460A4A jge / push 左 / jmp / push 右
+            if (mTargetX < mX)
+                PlayBodyReanim("anim_lookleft", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
+            else
+                PlayBodyReanim("anim_lookright", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 10, 24.0f);
             mApp->PlayFoley(FoleyType::FOLEY_SQUASH_HMM);
         }
     }
     else if (mState == PlantState::STATE_SQUASH_LOOK)
     {
-        if (mStateCountdown <= 0)
+        if (mStateCountdown == 0)  // [1051] 原为 <= 0
         {
             PlayBodyReanim("anim_jumpup", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
             mState = PlantState::STATE_SQUASH_PRE_LAUNCH;
@@ -1509,17 +2020,17 @@ void Plant::UpdateSquash()
     }
     else if (mState == PlantState::STATE_SQUASH_PRE_LAUNCH)
     {
-        if (mStateCountdown <= 0)
+        if (mStateCountdown == 0)  // [1051] 原为 <= 0。原版 460B03 cmp [esi+54h],0 / jne
         {
             Zombie* aZombie = FindSquashTarget();
             if (aZombie)
             {
-                mTargetX = aZombie->ZombieTargetLeadX(30.0f) - mWidth / 2;
+                mTargetX = (int)aZombie->ZombieTargetLeadX(30.0f) - mWidth / 2;  // [1051] 同上，原版 460B26 先截成整数再减
             }
 
             mState = PlantState::STATE_SQUASH_RISING;
             mStateCountdown = 50;
-            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
+            mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);  // [1051] 原版是 305000 这一层（原为 PARTICLE）
         }
     }
     else
@@ -1529,8 +2040,10 @@ void Plant::UpdateSquash()
 
         if (mState == PlantState::STATE_SQUASH_RISING)
         {
+            // [1051] 原版 460BC6 先 call GridToPixelY(mPlantCol, mStartRow) 存进 [esp+1Ch]，之后才 GridToPixelX 与第一个 TodAnimateCurve
+            int aStartY = mBoard->GridToPixelY(mPlantCol, mStartRow);
             mX = TodAnimateCurve(50, 20, mStateCountdown, mBoard->GridToPixelX(mPlantCol, mStartRow), mTargetX, TodCurves::CURVE_EASE_IN_OUT);
-            mY = TodAnimateCurve(50, 20, mStateCountdown, mBoard->GridToPixelY(mPlantCol, mStartRow), aDestY - 120, TodCurves::CURVE_EASE_IN_OUT);
+            mY = TodAnimateCurve(50, 20, mStateCountdown, aStartY, aDestY - 120, TodCurves::CURVE_EASE_IN_OUT);
 
             if (mStateCountdown == 0)
             {
@@ -1565,7 +2078,10 @@ void Plant::UpdateSquash()
 
                     mBoard->ShakeBoard(1, 4);
                     mApp->PlayFoley(FoleyType::FOLEY_THUMP);
-                    float aOffsetY = mBoard->StageHasRoof() ? 69.0f : 80.0f;
+                    // [1051] 原为 ?:。原版 460D4F fld [80.0] / fstp [esp+10h] 在 call StageHasRoof 之前，为真时 460D65 才载入 69.0，先设再改写。结果相同
+                    float aOffsetY = 80.0f;
+                    if (mBoard->StageHasRoof())
+                        aOffsetY = 69.0f;
                     mApp->AddTodParticle(mX + 40, mY + aOffsetY, mRenderOrder + 4, ParticleEffect::PARTICLE_DUST_SQUASH);
                 }
             }
@@ -1580,6 +2096,35 @@ void Plant::UpdateSquash()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x460DD0
 void Plant::UpdateDoomShroom()
 {
@@ -1588,6 +2133,8 @@ void Plant::UpdateDoomShroom()
 
     mState = PlantState::STATE_DOINGSPECIAL;
     mDoSpecialCountdown = 100;
+
+
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
     TOD_ASSERT(aBodyReanim);
@@ -1603,17 +2150,41 @@ void Plant::UpdateDoomShroom()
 
 void Plant::UpdateIceShroom()
 {
-    if (!mIsAsleep && mState != PlantState::STATE_DOINGSPECIAL)
-    {
-        mState = PlantState::STATE_DOINGSPECIAL;
-        mDoSpecialCountdown = 100;
-    }
+    if (mIsAsleep || mState == PlantState::STATE_DOINGSPECIAL)
+        return;
+
+
+
+    mState = PlantState::STATE_DOINGSPECIAL;
+    mDoSpecialCountdown = 100;
 }
 
+void Plant::UpdateFlowerPot()
+{
+    if (mState == PlantState::STATE_FLOWERPOT_INVULNERABLE && mStateCountdown == 0)
+        mState = PlantState::STATE_NOTREADY;
+}
+
+
+
+
+
+
+void Plant::UpdateLilypad()
+{
+    if (mState == PlantState::STATE_LILYPAD_INVULNERABLE && mStateCountdown == 0)
+        mState = PlantState::STATE_NOTREADY;
+}
+
+// 位置照测试版 Plant.cpp 的行号表：UpdateIceShroom 第 2152～2160 行、
+//        UpdateFlowerPot 第 2163～2171 行、UpdateLilypad 第 2174～2182 行、UpdateBlover 第 2185～2198 行、UpdateCoffeeBean 第 2201～2214 行
+//        （上游把 UpdateBlover 写在 UpdateIceShroom 之后）。原版没有 UpdateFlowerPot、UpdateLilypad 的本体（全部内联），
+//        它们和 UpdateBlover 谁先谁后在映像里看不出来
 //0x460F00
 void Plant::UpdateBlover()
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
     if (aBodyReanim->mLoopCount > 0 && aBodyReanim->mLoopType != ReanimLoopType::REANIM_LOOP)
     {
         aBodyReanim->SetFramesForLayer("anim_loop");
@@ -1626,53 +2197,56 @@ void Plant::UpdateBlover()
     }
 }
 
-void Plant::UpdateFlowerPot()
-{
-    if (mState == PlantState::STATE_FLOWERPOT_INVULNERABLE && mStateCountdown == 0)
-        mState = PlantState::STATE_NOTREADY;
-}
-
-void Plant::UpdateLilypad()
-{
-    if (mState == PlantState::STATE_LILYPAD_INVULNERABLE && mStateCountdown == 0)
-        mState = PlantState::STATE_NOTREADY;
-}
-
-//0x460F60
-void Plant::UpdateCoffeeBean()
+void Plant::UpdateCoffeeBean()  //0x460F60
 {
     if (mState == PlantState::STATE_DOINGSPECIAL)
     {
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
         if (aBodyReanim->mLoopCount > 0)
         {
+
+
+
             Die();
         }
     }
 }
 
-//0x460FA0
-void Plant::UpdateUmbrella()
+void Plant::UpdateUmbrella()  //0x460FA0
 {
     if (mState == PlantState::STATE_UMBRELLA_TRIGGERED)
     {
         if (mStateCountdown == 0)
         {
+
             mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow + 1, 0);
+
             mState = PlantState::STATE_UMBRELLA_REFLECTING;
         }
     }
     else if (mState == PlantState::STATE_UMBRELLA_REFLECTING)
     {
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
         if (aBodyReanim->mLoopCount > 0)
         {
             PlayIdleAnim(0.0f);
             mState = PlantState::STATE_NOTREADY;
+
+
             mRenderOrder = CalcRenderOrder();
         }
     }
 }
+
+
+
+
+
+
+
+
 
 //0x461020
 void Plant::UpdateCobCannon()
@@ -1688,10 +2262,12 @@ void Plant::UpdateCobCannon()
     else if (mState == PlantState::STATE_COBCANNON_LOADING)
     {
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
         if (aBodyReanim->ShouldTriggerTimedEvent(0.5f))
         {
             mApp->PlayFoley(FoleyType::FOLEY_SHOOP);
         }
+
         if (aBodyReanim->mLoopCount > 0)
         {
             mState = PlantState::STATE_COBCANNON_READY;
@@ -1707,12 +2283,84 @@ void Plant::UpdateCobCannon()
     else if (mState == PlantState::STATE_COBCANNON_FIRING)
     {
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
         if (aBodyReanim->ShouldTriggerTimedEvent(0.48f))
         {
-            mApp->PlayFoley(FoleyType::FOLEY_COB_LAUNCH);
+            mApp->PlayFoley(FoleyType::FOLEY_COBLAUNCH);
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x4611F0
 void Plant::UpdateCactus()
@@ -1737,7 +2385,7 @@ void Plant::UpdateCactus()
     }
     else if (mState == PlantState::STATE_CACTUS_HIGH)
     {
-        if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY) == nullptr)
+        if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY) == NULL)
         {
             mState = PlantState::STATE_CACTUS_LOWERING;
             PlayBodyReanim("anim_lower", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, aBodyReanim->mDefinition->mFPS);
@@ -1759,6 +2407,18 @@ void Plant::UpdateCactus()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
 //0x461320
 void Plant::UpdateChomper()
 {
@@ -1767,7 +2427,16 @@ void Plant::UpdateChomper()
     {
         if (FindTargetZombie(mRow, PlantWeapon::WEAPON_PRIMARY))
         {
-            PlayBodyReanim("anim_bite", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 24.0f);
+            // [1051] 本函数三处原为 PlayBodyReanim(…)。原版直接用开头取得的 aBodyReanim（esi），没有再取一次 mBodyReanimID：
+            //        461389 push esi / 46138A call StartBlend、46139A fstp [esi+8]、4613AD call SetFramesForLayer；461529～461532、46156A～46158D 同样只用 esi
+            // 本函数三处不写成 aBodyReanim->PlayReanim(…)：测试版 462E90 没有呼叫 Reanimation::PlayReanim（46D6B0，在 Reanimator.obj），
+            //        第 2432 行 StartBlend（462EC5）、2434 mAnimRate、2436 SetFramesForLayer（462EE8）；mLoopType／mLoopCount 两句的行号看不出来；
+            //        1051 461320 也是 StartBlend（46138A）＋SetFramesForLayer（4613AD）；三处都写成呼叫 PlayReanim 时和 1051 不同：第一处连 SetFramesForLayer 也内联（call GetFramesForLayer），后两处是 call PlayReanim（对照建置）
+            aBodyReanim->StartBlend(20);
+            aBodyReanim->mAnimRate = 24.0f;
+            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+            aBodyReanim->mLoopCount = 0;
+            aBodyReanim->SetFramesForLayer("anim_bite");
             mState = PlantState::STATE_CHOMPER_BITING;
             mStateCountdown = 70;
         }
@@ -1789,7 +2458,7 @@ void Plant::UpdateChomper()
                 }
             }
             bool doMiss = false;
-            if (aZombie == nullptr)
+            if (aZombie == NULL)
             {
                 doMiss = true;
             }
@@ -1823,7 +2492,10 @@ void Plant::UpdateChomper()
     {
         if (aBodyReanim->mLoopCount > 0)
         {
-            PlayBodyReanim("anim_chew", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
+            aBodyReanim->mAnimRate = 15.0f;
+            aBodyReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
+            aBodyReanim->mLoopCount = 0;
+            aBodyReanim->SetFramesForLayer("anim_chew");
             if (mApp->IsIZombieLevel())
             {
                 aBodyReanim->mAnimRate = 0;
@@ -1837,7 +2509,11 @@ void Plant::UpdateChomper()
     {
         if (mStateCountdown == 0)
         {
-            PlayBodyReanim("anim_swallow", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
+            aBodyReanim->StartBlend(20);
+            aBodyReanim->mAnimRate = 12.0f;
+            aBodyReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD;
+            aBodyReanim->mLoopCount = 0;
+            aBodyReanim->SetFramesForLayer("anim_swallow");
             mState = PlantState::STATE_CHOMPER_SWALLOWING;
         }
     }
@@ -1847,9 +2523,7 @@ void Plant::UpdateChomper()
         mState = PlantState::STATE_READY;
     }
 }
-
-//0x4615D0
-MagnetItem* Plant::GetFreeMagnetItem()
+MagnetItem* Plant::GetFreeMagnetItem()  //0x4615D0
 {
     if (mSeedType == SeedType::SEED_GOLD_MAGNET)
     {
@@ -1861,14 +2535,13 @@ MagnetItem* Plant::GetFreeMagnetItem()
             }
         }
 
-        return nullptr;
+        return NULL;
     }
 
     return &mMagnetItems[0];
 }
 
-//0x460610
-void Plant::MagnetShroomAttactItem(Zombie* theZombie)
+void Plant::MagnetShroomAttactItem(Zombie* theZombie)  //0x461610
 {
     mState = PlantState::STATE_MAGNETSHROOM_SUCKING;
     mStateCountdown = 1500;
@@ -1886,8 +2559,10 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         theZombie->ReanimShowPrefix("anim_bucket", RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowPrefix("anim_hair", RENDER_GROUP_NORMAL);
 
-        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_BUCKET1->GetWidth() / 2;
-        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_BUCKET1->GetHeight() / 2;
+        // [1051] 原为 GetWidth()／GetHeight()。原版直接读成员（4617B7 mov eax,[eax+24h]、4617D0 mov eax,[ecx+28h] 等），没有 call 588A10／588A20；
+        //        别的函数（SeedBank::SeedBank 4895F3、489600 等）有呼叫。结果相同
+        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_BUCKET1->mWidth / 2;
+        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_BUCKET1->mHeight / 2;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 25.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mItemType = (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_PAIL_1 + aDamageIndex);
@@ -1902,8 +2577,9 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         theZombie->ReanimShowPrefix("zombie_football_helmet", RENDER_GROUP_HIDDEN);
         theZombie->ReanimShowPrefix("anim_hair", RENDER_GROUP_NORMAL);
 
-        aMagnetItem->mPosX += 37.0f;
-        aMagnetItem->mPosY -= 60.0f;
+        // [1051] 原版直接用僵尸的座标（原为对 GetTrackPosition 的结果 += / -=）
+        aMagnetItem->mPosX = theZombie->mPosX + 37.0f;
+        aMagnetItem->mPosY = theZombie->mPosY - 60.0f;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mItemType = (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_FOOTBALL_HELMET_1 + aDamageIndex);
@@ -1916,13 +2592,13 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
         if (!theZombie->mIsEating)
         {
-            TOD_ASSERT(theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL);
+            TOD_ASSERT(theZombie->mZombieHeight == HEIGHT_ZOMBIE_NORMAL);  // 断言原文照测试版 45AA60
             theZombie->StartWalkAnim(0);
         }
         theZombie->GetTrackPosition("anim_screendoor", aMagnetItem->mPosX, aMagnetItem->mPosY);
 
-        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetWidth() / 2;
-        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetHeight() / 2;
+        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->mWidth / 2;
+        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->mHeight / 2;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
         aMagnetItem->mItemType = (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_DOOR_1 + aDamageIndex);
@@ -1935,8 +2611,10 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
 
         aMagnetItem->mPosX = theZombie->mPosX + 31.0f;
         aMagnetItem->mPosY = theZombie->mPosY + 20.0f;
-        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_LADDER_5->GetWidth() / 2;
-        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_LADDER_5->GetHeight() / 2;
+        // [1051] 原为 GetWidth() / 2、GetHeight() / 2。原版 461A09 call 588A40（mWidth / mNumCols＝GetCelWidth）、461A27 call 588A30（mHeight / mNumRows＝GetCelHeight）。
+        //        会改变行为：梯子图有多格时用一格的宽高（只有一格时结果相同）
+        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_LADDER_5->GetCelWidth() / 2;
+        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_LADDER_5->GetCelHeight() / 2;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
         aMagnetItem->mItemType = (MagnetItemType)((int)MagnetItemType::MAGNET_ITEM_LADDER_1 + aDamageIndex);
@@ -1948,10 +2626,13 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         // theZombie->GetDrawPos(aDrawPos);
         theZombie->GetTrackPosition("Zombie_pogo_stick", aMagnetItem->mPosX, aMagnetItem->mPosY);
 
-        aMagnetItem->mPosX += 40.0f - IMAGE_REANIM_ZOMBIE_LADDER_5->GetWidth() / 2;
-        aMagnetItem->mPosY += 84.0f - IMAGE_REANIM_ZOMBIE_LADDER_5->GetHeight() / 2;
-        aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
-        aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
+        // [1051] 原版用跳跳杆的图（原为 LADDER_5），目的位移是 +44、+10（原为 +30、+0）
+        // [1051] 原为 40.0f - … / 2。原版 461ABD neg eax（整数先变号）/ 461AC6 fild / 461ACA fadd qword [40.0]（不是 fsubr）；Y 同（461AE4、461AEE）。
+        //        a - b 与 (-b) + a 在浮点里相同，结果相同（写法是推测）
+        aMagnetItem->mPosX += -(IMAGE_REANIM_ZOMBIE_POGO_STICKDAMAGE1->mWidth / 2) + 40.0f;
+        aMagnetItem->mPosY += -(IMAGE_REANIM_ZOMBIE_POGO_STICKDAMAGE1->mHeight / 2) + 84.0f;
+        aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 44.0f;
+        aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
         aMagnetItem->mItemType = theZombie->mHasArm ? MagnetItemType::MAGNET_ITEM_POGO_1 : MagnetItemType::MAGNET_ITEM_POGO_3;
     }
     else if (theZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING)
@@ -1959,12 +2640,13 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         theZombie->StopZombieSound();
         theZombie->PickRandomSpeed();
         theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
-        theZombie->ReanimShowPrefix("Zombie_jackbox_box", RENDER_GROUP_HIDDEN);
-        theZombie->ReanimShowPrefix("Zombie_jackbox_handle", RENDER_GROUP_HIDDEN);
+        // [1051] 原版呼叫的是 ReanimShowTrack（原为 ReanimShowPrefix）
+        theZombie->ReanimShowTrack("Zombie_jackbox_box", RENDER_GROUP_HIDDEN);
+        theZombie->ReanimShowTrack("Zombie_jackbox_handle", RENDER_GROUP_HIDDEN);
         theZombie->GetTrackPosition("Zombie_jackbox_box", aMagnetItem->mPosX, aMagnetItem->mPosY);
 
-        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_JACKBOX_BOX->GetWidth() / 2;
-        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_JACKBOX_BOX->GetHeight() / 2;
+        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_JACKBOX_BOX->mWidth / 2;
+        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_JACKBOX_BOX->mHeight / 2;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
         aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_JACK_IN_THE_BOX;
@@ -1974,13 +2656,32 @@ void Plant::MagnetShroomAttactItem(Zombie* theZombie)
         theZombie->DiggerLoseAxe();
         theZombie->GetTrackPosition("Zombie_digger_pickaxe", aMagnetItem->mPosX, aMagnetItem->mPosY);
 
-        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_DIGGER_PICKAXE->GetWidth() / 2;
-        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_DIGGER_PICKAXE->GetHeight() / 2;
+        aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_DIGGER_PICKAXE->mWidth / 2;
+        aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_DIGGER_PICKAXE->mHeight / 2;
         aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 45.0f;
         aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 15.0f;
         aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_PICK_AXE;
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x461CD0
 bool Plant::DrawMagnetItemsOnTop()
@@ -2015,7 +2716,13 @@ bool Plant::DrawMagnetItemsOnTop()
 
         return false;
     }
+
+    return false;  // [1051] 上游没有这一行（函数走到底没有 return）。原版回传 false（461D0F jne 461D04 -> xor al,al）
 }
+
+
+
+
 
 //0x461D90
 void Plant::UpdateMagnetShroom()
@@ -2026,7 +2733,8 @@ void Plant::UpdateMagnetShroom()
         if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
         {
             SexyVector2 aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX, mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
-            if (aVectorToPlant.Magnitude() > 20.0f)
+            // [1051] 原版 461DF4 fcomp [20.0] / test ah,5 / jnp 跳过：小于 20 才跳过（NaN 时照样移动），不是 >= 的 test ah,1 / jne
+            if (!(aVectorToPlant.Magnitude() < 20.0f))  // [1051] 原为 >
             {
                 aMagnetItem->mPosX += aVectorToPlant.x * 0.05f;
                 aMagnetItem->mPosY += aVectorToPlant.y * 0.05f;
@@ -2050,8 +2758,13 @@ void Plant::UpdateMagnetShroom()
 
             mMagnetItems[0].mItemType = MagnetItemType::MAGNET_ITEM_NONE;
         }
+        return;
     }
-    else if (mState == PlantState::STATE_MAGNETSHROOM_SUCKING)
+
+    // 原为 if (充电) {…} else if (吸取) {…} else { 找目标 }。测试版 45D0B0 的行号：充电那一支最后一句 2768、吸取的判断在 2773
+    //        （中间是 }／return;／}／空行），吸取那一支最后一句 2787、找目标的第一句 2794；函数最后一句 2914 之后只有一个右大括号（2915）
+    //        就是函数的右大括号 2916——两支各自 return，找目标那一段在函数层级。逻辑相同
+    if (mState == PlantState::STATE_MAGNETSHROOM_SUCKING)
     {
         Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
         if (aBodyReanim->mLoopCount > 0)
@@ -2065,125 +2778,156 @@ void Plant::UpdateMagnetShroom()
 
             mState = PlantState::STATE_MAGNETSHROOM_CHARGING;
         }
+        return;
     }
-    else
+
+    float aClosestDistance = 0.0f;
+    Zombie* aClosestZombie = NULL;
+
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        float aClosestDistance = 0.0f;
-        Zombie* aClosestZombie = nullptr;
+        Rect aZombieRect = aZombie->GetZombieRect();  // [1051] 原版 462028 先调用 GetZombieRect，46202D 才算行差
+        int aDiffY = aZombie->mRow - mRow;
 
-        Zombie* aZombie = nullptr;
-        while (mBoard->IterateZombies(aZombie))
+        if (aZombie->mMindControlled)
+            continue;
+
+        if (!aZombie->mHasHead)
+            continue;
+
+        if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
+            continue;
+
+        if (aZombie->IsDeadOrDying())
+            continue;
+
+        if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
+            continue;
+
+        if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
+            aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_STUNNED ||
+            aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_WALKING ||
+            aZombie->mZombieType == ZombieType::ZOMBIE_POGO)
         {
-            int aDiffY = aZombie->mRow - mRow;
-            Rect aZombieRect = aZombie->GetZombieRect();
-
-            if (aZombie->mMindControlled)
+            if (!aZombie->mHasObject)
                 continue;
+        }
+        else if (!(aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
+            aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
+            aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
+            aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
+            aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING))
+            continue;
 
-            if (!aZombie->mHasHead)
-                continue;
+        // [1051] 原为 ?:（neg / sbb / and / add）。原版 4620F8 mov eax,10Eh / je / 4620FF mov eax,140h，先设再改写。结果相同
+        int aRadius = 270;
+        if (aZombie->mIsEating)
+            aRadius = 320;
+        if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))
+        {
+            float aDistance = Distance2D(mX, mY, aZombieRect.mX, aZombieRect.mY);
+            aDistance += abs(aDiffY) * 80.0f;
 
-            if (aZombie->mZombieHeight != ZombieHeight::HEIGHT_ZOMBIE_NORMAL || aZombie->mZombiePhase == ZombiePhase::PHASE_RISING_FROM_GRAVE)
-                continue;
-
-            if (aZombie->IsDeadOrDying())
-                continue;
-
-            if (aZombieRect.mX > BOARD_WIDTH || aDiffY > 2 || aDiffY < -2)
-                continue;
-
-            if (aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
-                aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_STUNNED ||
-                aZombie->mZombiePhase == ZombiePhase::PHASE_DIGGER_WALKING ||
-                aZombie->mZombieType == ZombieType::ZOMBIE_POGO)
+            if (aClosestZombie == NULL || aDistance < aClosestDistance)
             {
-                if (!aZombie->mHasObject)
-                    continue;
+                aClosestZombie = aZombie;
+                aClosestDistance = aDistance;
             }
-            else if (!(aZombie->mHelmType == HelmType::HELMTYPE_PAIL ||
-                aZombie->mHelmType == HelmType::HELMTYPE_FOOTBALL ||
-                aZombie->mShieldType == ShieldType::SHIELDTYPE_DOOR ||
-                aZombie->mShieldType == ShieldType::SHIELDTYPE_LADDER ||
-                aZombie->mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_RUNNING))
-                continue;
+        }
+    }
 
-            int aRadius = aZombie->mIsEating ? 320 : 270;
-            if (GetCircleRectOverlap(mX, mY + 20, aRadius, aZombieRect))
+    if (aClosestZombie)
+    {
+        MagnetShroomAttactItem(aClosestZombie);
+        return;
+    }
+
+    ////////////////////
+
+    float aClosestLadderDist = 0.0f;
+    GridItem* aClosestLadder = NULL;
+
+    for (GridItem* aGridItem = NULL; mBoard->IterateGridItems(aGridItem); )
+    {
+        if (aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
+        {
+             
+            // 原为 int aDiffX = abs(…); int aDiffY = abs(…); max(aDiffX, aDiffY)、aDiffY * 0.05f。测试版 45D0B0 第 2878 行两个差都先算
+            //        （45D42A mov eax,[ebx+14h] / sub / 45D430 mov edi,[ebx+10h] / sub），第 2879 行才取两个绝对值再比（原版 4621F2～46220C 同）：
+            //        宣告里只放差，abs 写在 max 与 aDistance 里。值相同
+            int aDiffX = aGridItem->mGridX - mPlantCol;
+            int aDiffY = aGridItem->mGridY - mRow;
+            int aSquareDistance = max(abs(aDiffX), abs(aDiffY));
+            if (aSquareDistance <= 2)
             {
-                float aDistance = Distance2D(mX, mY, aZombieRect.mX, aZombieRect.mY);
-                aDistance += abs(aDiffY) * 80.0f;
-
-                if (aClosestZombie == nullptr || aDistance < aClosestDistance)
+                float aDistance = aSquareDistance + abs(aDiffY) * 0.05f;
+                if (aClosestLadder == NULL || aDistance < aClosestLadderDist)
                 {
-                    aClosestZombie = aZombie;
-                    aClosestDistance = aDistance;
+                    aClosestLadder = aGridItem;
+                    aClosestLadderDist = aDistance;
                 }
             }
         }
+    }
 
-        if (aClosestZombie)
-        {
-            MagnetShroomAttactItem(aClosestZombie);
-            return;
-        }
+    if (aClosestLadder)
+    {
+        mState = PlantState::STATE_MAGNETSHROOM_SUCKING;
+        mStateCountdown = 1500;
+        PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
+        mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
 
-        ////////////////////
+        aClosestLadder->GridItemDie();
 
-        float aClosestLadderDist = 0.0f;
-        GridItem* aClosestLadder = nullptr;
-        
-        GridItem* aGridItem = nullptr;
-        while (mBoard->IterateGridItems(aGridItem))
-        {
-            if (aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
-            {
-                int aDiffX = abs(aGridItem->mGridX - mPlantCol);
-                int aDiffY = abs(aGridItem->mGridY - mRow);
-                int aSquareDistance = max(aDiffX, aDiffY);
-                if (aSquareDistance <= 2)
-                {
-                    float aDistance = aSquareDistance + aDiffY * 0.05f;
-                    if (aClosestLadder == nullptr || aDistance < aClosestLadderDist)
-                    {
-                        aClosestLadder = aGridItem;
-                        aClosestLadderDist = aDistance;
-                    }
-                }
-            }
-        }
-
-        if (aClosestLadder)
-        {
-            mState = PlantState::STATE_MAGNETSHROOM_SUCKING;
-            mStateCountdown = 1500;
-            PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
-            mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
-
-            aClosestLadder->GridItemDie();
-
-            MagnetItem* aMagnetItem = GetFreeMagnetItem();
-            aMagnetItem->mPosX = mBoard->GridToPixelX(aClosestLadder->mGridX, aClosestLadder->mGridY) + 40;
-            aMagnetItem->mPosY = mBoard->GridToPixelY(aClosestLadder->mGridX, aClosestLadder->mGridY);
-            aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
-            aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
-            aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_LADDER_PLACED;
-        }
+        MagnetItem* aMagnetItem = GetFreeMagnetItem();
+        aMagnetItem->mPosX = mBoard->GridToPixelX(aClosestLadder->mGridX, aClosestLadder->mGridY) + 40;
+        aMagnetItem->mPosY = mBoard->GridToPixelY(aClosestLadder->mGridX, aClosestLadder->mGridY);
+        aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 10.0f;
+        aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
+        aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_LADDER_PLACED;
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x462390
 Coin* Plant::FindGoldMagnetTarget()
 {
-    Coin* aClosestCoin = nullptr;
+    Coin* aClosestCoin = NULL;
     float aClosestDistance = 0.0f;
 
-    Coin* aCoin = nullptr;
-    while (mBoard->IterateCoins(aCoin))
+    for (Coin* aCoin = NULL; mBoard->IterateCoins(aCoin); )
     {
         if (aCoin->IsMoney() && aCoin->mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT && !aCoin->mIsBeingCollected && aCoin->mCoinAge >= 50)
         {
-            float aDistance = Distance2D(mX + mWidth / 2, mY + mHeight / 2, aCoin->mPosX + aCoin->mWidth / 2, aCoin->mPosY + aCoin->mHeight / 2);
-            if (aClosestCoin == nullptr || aDistance < aClosestDistance)
+            // [1051] 原为 mX + mWidth / 2、mY + mHeight / 2。原版 4623C4 fld qword [40.0]，4623FE fild [mX] / fadd st,st(1)、462419 fiadd [mY]（加的是常数 40，不读 mWidth／mHeight）。
+            //        会改变行为：mWidth／mHeight 不是 80 时不同（这个函数只有吸金磁呼叫，它的两个值都是 80，实际上相同）
+            float aDistance = Distance2D(mX + 40.0f, mY + 40.0f, aCoin->mPosX + aCoin->mWidth / 2, aCoin->mPosY + aCoin->mHeight / 2);
+            if (aClosestCoin == NULL || aDistance < aClosestDistance)
             {
                 aClosestCoin = aCoin;
                 aClosestDistance = aDistance;
@@ -2194,47 +2938,73 @@ Coin* Plant::FindGoldMagnetTarget()
     return aClosestCoin;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x4624B0
 void Plant::GoldMagnetFindTargets()
 {
-    if (GetFreeMagnetItem() == nullptr)
-    {
-        TOD_ASSERT();
-        return;
-    }
-
-    for (;;)
+    for (;;)  // [1051] 原有 if (GetFreeMagnetItem() == NULL) { TOD_ASSERT(); return; }。原版 4624B0～4624C3 一进来就是循环里的 GetFreeMagnetItem（全函数只有 4624BA、4625B2 两处呼叫），没有这一段。GetFreeMagnetItem 只读，为 NULL 时循环同样立刻结束，结果相同
     {
         MagnetItem* aMagnetItem = GetFreeMagnetItem();
-        if (aMagnetItem == nullptr)
+
+        if (aMagnetItem == NULL)
             break;
 
+
+
         Coin* aCoin = FindGoldMagnetTarget();
-        if (aCoin == nullptr)
+        if (aCoin == NULL)
             break;
+
+
 
         aMagnetItem->mPosX = aCoin->mPosX + 15.0f;
         aMagnetItem->mPosY = aCoin->mPosY + 15.0f;
         aMagnetItem->mDestOffsetX = RandRangeFloat(20.0f, 40.0f);
         aMagnetItem->mDestOffsetY = RandRangeFloat(-20.0f, 0.0f) + 20.0f;
 
-        switch (aCoin->mType)
+        if (aCoin->mType == CoinType::COIN_SILVER)  // [1051] 原为 switch；原版的 Plant::GoldMagnetFindTargets（4624B0）里没有跳转表也没有 sub 连环，是照源码顺序逐个比较的 if 链
         {
-        case CoinType::COIN_SILVER:     aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_SILVER_COIN;   break;
-        case CoinType::COIN_GOLD:       aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_GOLD_COIN;     break;
-        case CoinType::COIN_DIAMOND:    aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_DIAMOND;       break;
-        default:                        TOD_ASSERT();                                                       return;
+            aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_SILVER_COIN;
         }
-        
+        else if (aCoin->mType == CoinType::COIN_GOLD)
+        {
+            aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_GOLD_COIN;
+        }
+        else if (aCoin->mType == CoinType::COIN_DIAMOND)
+        {
+            aMagnetItem->mItemType = MagnetItemType::MAGNET_ITEM_DIAMOND;
+        }
+        else
+        {
+            TOD_ASSERT();  // [1051] 原有 return;。原版 46255E jne 462567：三个比较都不成立时也走到 aCoin->Die()（内联的 462567 mov byte ptr [ebp+38h],1），不离开函数
+        }
+
         aCoin->Die();
     }
 }
 
-//0x4625D0
-bool Plant::IsAGoldMagnetAboutToSuck()
+bool Plant::IsAGoldMagnetAboutToSuck()  //0x4625D0
 {
-    Plant* aPlant = nullptr;
-    while (mBoard->IteratePlants(aPlant))
+    for (Plant* aPlant = NULL; mBoard->IteratePlants(aPlant); )
     {
         if (!aPlant->NotOnGround() && aPlant->mSeedType == SeedType::SEED_GOLD_MAGNET && aPlant->mState == PlantState::STATE_MAGNETSHROOM_SUCKING)
         {
@@ -2248,6 +3018,11 @@ bool Plant::IsAGoldMagnetAboutToSuck()
 
     return false;
 }
+
+
+
+
+
 
 //0x462680
 void Plant::UpdateGoldMagnetShroom()
@@ -2265,12 +3040,23 @@ void Plant::UpdateGoldMagnetShroom()
             if (aDistance < 20.0f)
             {
                 CoinType aCoinType;
-                switch (aMagnetItem->mItemType)
+                // [1051] 原为 switch；原版的 Plant::UpdateGoldMagnetShroom（462680）里没有跳转表也没有 sub 连环，是照源码顺序逐个比较的 if 链
+                if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_SILVER_COIN)
                 {
-                case MagnetItemType::MAGNET_ITEM_SILVER_COIN:   aCoinType = CoinType::COIN_SILVER;      break;
-                case MagnetItemType::MAGNET_ITEM_GOLD_COIN:     aCoinType = CoinType::COIN_GOLD;        break;
-                case MagnetItemType::MAGNET_ITEM_DIAMOND:       aCoinType = CoinType::COIN_DIAMOND;     break;
-                default:                                        TOD_ASSERT();                           return;
+                    aCoinType = CoinType::COIN_SILVER;
+                }
+                else if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_GOLD_COIN)
+                {
+                    aCoinType = CoinType::COIN_GOLD;
+                }
+                else if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_DIAMOND)
+                {
+                    aCoinType = CoinType::COIN_DIAMOND;
+                }
+                else
+                {
+                    // [1051] 上游在断言之后还有 return;。原版 462761～46278B 不是这三种时用未初始化的 [esp+10h] 走内联的 GetCoinValue（1、2、3 得 1、5、100，其余得 0），没有提早返回
+                    TOD_ASSERT();
                 }
 
                 int aValue = Coin::GetCoinValue(aCoinType);
@@ -2282,7 +3068,7 @@ void Plant::UpdateGoldMagnetShroom()
             }
             else
             {
-                float aSpeed = TodAnimateCurveFloatTime(30.0f, 0.0f, aDistance, 0.02f, 0.05f, TodCurves::CURVE_LINEAR);
+                float aSpeed = TodAnimateCurveFloatTime(300.0f, 0.0f, aDistance, 0.02f, 0.05f, TodCurves::CURVE_LINEAR);  // [1051] 原为 30.0f
                 aMagnetItem->mPosX += aVectorToPlant.x * aSpeed;
                 aMagnetItem->mPosY += aVectorToPlant.y * aSpeed;
 
@@ -2321,6 +3107,21 @@ void Plant::UpdateGoldMagnetShroom()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x4629F0
 void Plant::RemoveEffects()
 {
@@ -2334,8 +3135,7 @@ void Plant::RemoveEffects()
     mApp->RemoveReanimation(mSleepingReanimID);
 }
 
-//0x462B80
-void Plant::Squish()
+void Plant::Squish()  //0x462B80
 {
     if (NotOnGround())
         return;
@@ -2376,6 +3176,17 @@ void Plant::Squish()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
 //0x462CE0
 void Plant::UpdateBowling()
 {
@@ -2406,11 +3217,12 @@ void Plant::UpdateBowling()
         return;
 
     PlantState aNewState = mState;
-    if (mState == PlantState::STATE_BOWLING_UP && mRow <= 0)
+    // [1051] 原为比较 mState。原版 462D8D mov ebx,esi 之后比较的是 ebx（aNewState），分支里存进堆栈、462DB8 汇合后再读回 ebx
+    if (aNewState == PlantState::STATE_BOWLING_UP && mRow == 0)  // [1051] 原为 <=
     {
         aNewState = PlantState::STATE_BOWLING_DOWN;
     }
-    else if (mState == PlantState::STATE_BOWLING_DOWN && mRow >= 4)
+    else if (aNewState == PlantState::STATE_BOWLING_DOWN && mRow == 4)  // [1051] 原为 >=
     {
         aNewState = PlantState::STATE_BOWLING_UP;
     }
@@ -2469,7 +3281,8 @@ void Plant::UpdateBowling()
             aZombie->TakeDamage(1800, 0U);
         }
 
-        if ((!mApp->IsFirstTimeAdventureMode() || mApp->mPlayerInfo->GetLevel() > 10) && mSeedType == SeedType::SEED_WALLNUT)
+        // [1051] 原为 mApp->mPlayerInfo->GetLevel() > 10。原版 462FD5 mov eax,[edi+4] / cmp [eax+5550h],0Ah（mBoard->mLevel）
+        if ((!mApp->IsFirstTimeAdventureMode() || mBoard->mLevel > 10) && mSeedType == SeedType::SEED_WALLNUT)
         {
             mLaunchCounter++;
             if (mLaunchCounter == 2)
@@ -2509,7 +3322,15 @@ void Plant::UpdateBowling()
             }
             else
             {
-                aNewState = Sexy::Rand(2) ? PlantState::STATE_BOWLING_UP : PlantState::STATE_BOWLING_DOWN;
+                // [1051] 原为 ?:。原版 4630F9 test eax,eax / je（直接跳到向下那一支）/ jmp（向上那一支），两支各自赋值
+                if (Sexy::Rand(2) == 0)
+                {
+                    aNewState = PlantState::STATE_BOWLING_DOWN;
+                }
+                else
+                {
+                    aNewState = PlantState::STATE_BOWLING_UP;
+                }
             }
         }
     }
@@ -2527,6 +3348,17 @@ void Plant::UpdateBowling()
         mRow++;
     }
 }
+
+
+
+
+
+
+
+
+
+
+
 
 //0x463150
 void Plant::UpdateAbilities()
@@ -2608,80 +3440,182 @@ void Plant::UpdateAbilities()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x463420
-bool Plant::IsPartOfUpgradableTo(SeedType theUpgradedType)
+bool Plant::IsPartOfUpgradableTo(SeedType aUpdatedType)  // 名字照测试版 PDB：theUpgradedType→aUpdatedType
 {
-    if (theUpgradedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT)
+    if (aUpdatedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT)
     {
-        return mBoard->IsValidCobCannonSpot(mPlantCol, mRow) || mBoard->IsValidCobCannonSpot(mPlantCol - 1, mRow);
+
+
+
+        if (mBoard->IsValidCobCannonSpot(mPlantCol, mRow) || mBoard->IsValidCobCannonSpot(mPlantCol - 1, mRow))
+
+            return true;
+        return false;
     }
 
-    return IsUpgradableTo(theUpgradedType);
+
+
+
+
+
+    return IsUpgradableTo(aUpdatedType);
+
 }
 
-//0x463470
-bool Plant::IsUpgradableTo(SeedType theUpgradedType)
+bool Plant::IsUpgradableTo(SeedType aUpdatedType)  //0x463470  // 名字照测试版 PDB：theUpgradedType→aUpdatedType
 {
-    if (theUpgradedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER)
+    if (aUpdatedType == SeedType::SEED_GATLINGPEA && mSeedType == SeedType::SEED_REPEATER)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_WINTERMELON && mSeedType == SeedType::SEED_MELONPULT)
+    if (aUpdatedType == SeedType::SEED_WINTERMELON && mSeedType == SeedType::SEED_MELONPULT)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_TWINSUNFLOWER && mSeedType == SeedType::SEED_SUNFLOWER)
+    if (aUpdatedType == SeedType::SEED_TWINSUNFLOWER && mSeedType == SeedType::SEED_SUNFLOWER)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_SPIKEROCK && mSeedType == SeedType::SEED_SPIKEWEED)
+    if (aUpdatedType == SeedType::SEED_SPIKEROCK && mSeedType == SeedType::SEED_SPIKEWEED)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT)
+    if (aUpdatedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT)  // 说明见档尾（Plant::IsUpgradableTo）
     {
-        return mBoard->IsValidCobCannonSpot(mPlantCol, mRow);
+        if (mBoard->IsValidCobCannonSpot(mPlantCol, mRow))
+        {
+            return true;
+        }
     }
-    if (theUpgradedType == SeedType::SEED_GOLD_MAGNET && mSeedType == SeedType::SEED_MAGNETSHROOM)
+    if (aUpdatedType == SeedType::SEED_GOLD_MAGNET && mSeedType == SeedType::SEED_MAGNETSHROOM)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_GLOOMSHROOM && mSeedType == SeedType::SEED_FUMESHROOM)
+    if (aUpdatedType == SeedType::SEED_GLOOMSHROOM && mSeedType == SeedType::SEED_FUMESHROOM)
     {
         return true;
     }
-    if (theUpgradedType == SeedType::SEED_CATTAIL && mSeedType == SeedType::SEED_LILYPAD)
+    if (aUpdatedType == SeedType::SEED_CATTAIL && mSeedType == SeedType::SEED_LILYPAD)
     {
         Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
-        return aPlant == nullptr || aPlant->mSeedType != SeedType::SEED_CATTAIL;
+        if (aPlant == NULL || aPlant->mSeedType != SeedType::SEED_CATTAIL)
+
+            return true;
+        return false;
     }
+
     return false;
 }
 
-//0x4635C0
-void Plant::UpdateReanimColor()
+void Plant::UpdateReanimColor()  //0x4635C0
 {
     if (!IsOnBoard())
         return;
 
+
+
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim == nullptr)
+
+    if (aBodyReanim == NULL)
         return;
 
+
+
     SeedType aSeedType = mBoard->GetSeedTypeInCursor();
+
     Color aColorOverride;
 
-    bool isOnGlove = false;
+
+    Plant* aPlant = NULL;
     if (mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_GLOVE)
     {
-        Plant* aPlant = mBoard->mPlants.DataArrayTryToGet((unsigned int)mBoard->mCursorObject->mGlovePlantID);
-        if (aPlant && aPlant->mPlantCol == mPlantCol && aPlant->mRow == mRow)
-        {
-            isOnGlove = true;
-        }
+        aPlant = mBoard->mPlants.DataArrayTryToGet((unsigned int)mBoard->mCursorObject->mGlovePlantID);
     }
 
-    if (isOnGlove)
+    if (aPlant && aPlant->mPlantCol == mPlantCol && aPlant->mRow == mRow)
     {
         aColorOverride = Color(128, 128, 128);
     }
@@ -2691,6 +3625,8 @@ void Plant::UpdateReanimColor()
     }
     else if (aSeedType == SeedType::SEED_COBCANNON && mSeedType == SeedType::SEED_KERNELPULT && mBoard->CanPlantAt(mPlantCol - 1, mRow, aSeedType) == PLANTING_OK)
     {
+
+
         aColorOverride = GetFlashingColor(mBoard->mMainCounter, 90);
     }
     else if (mSeedType == SeedType::SEED_EXPLODE_O_NUT)
@@ -2702,12 +3638,14 @@ void Plant::UpdateReanimColor()
         aColorOverride = Color(255, 255, 255);
     }
 
+
     aBodyReanim->mColorOverride = aColorOverride;
 
     if (mHighlighted)
     {
         aBodyReanim->mExtraAdditiveColor = Color(255, 255, 255, 196);
         aBodyReanim->mEnableExtraAdditiveDraw = true;
+
         if (mImitaterType == SeedType::SEED_IMITATER)
         {
             aBodyReanim->mExtraAdditiveColor = Color(255, 255, 255, 92);
@@ -2721,8 +3659,17 @@ void Plant::UpdateReanimColor()
     }
     else if (mEatenFlashCountdown > 0)
     {
-        int aGrayness = ClampInt(mEatenFlashCountdown * 3, 0, mImitaterType == SeedType::SEED_IMITATER ? 128 : 255);
+        // [1051] 原为引数里写 ?:（neg / sbb / and / add）。原版 46380C mov ecx,0FFh / jne / 463813 mov ecx,80h，先设再改写。结果相同
+        int aMaxGrayness = 255;
+        if (mImitaterType == SeedType::SEED_IMITATER)
+        {
+            aMaxGrayness = 128;
+        }
+
+
+        int aGrayness = ClampInt(mEatenFlashCountdown * 3, 0, aMaxGrayness);
         aBodyReanim->mExtraAdditiveColor = Color(aGrayness, aGrayness, aGrayness);
+
         aBodyReanim->mEnableExtraAdditiveDraw = true;
     }
     else
@@ -2741,35 +3688,47 @@ void Plant::UpdateReanimColor()
         aBodyReanim->mEnableExtraOverlayDraw = false;
     }
 
+
     aBodyReanim->PropogateColorToAttachments();
 }
 
 bool Plant::IsOnBoard()
 {
     if (!mIsOnBoard)
+    {
         return false;
+    }
 
     TOD_ASSERT(mBoard);
     return true;
 }
 
-//0x4638F0
-bool Plant::IsInPlay()
+bool Plant::IsInPlay()  //0x4638F0
 {
-    return IsOnBoard() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM;
+    if (IsOnBoard() && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mGameMode != GameMode::GAMEMODE_TREE_OF_WISDOM)
+        return true;
+    return false;
 }
+
+
+
+
+
+
+
+
 
 //0x463920
 void Plant::UpdateReanim()
 {
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim == nullptr)
+    if (aBodyReanim == NULL)
         return;
 
     UpdateReanimColor();
 
     float aOffsetX = mShakeOffsetX;
-    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
+    float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow) + mShakeOffsetY;  // [1051] 上游漏了 + mShakeOffsetY（原版 463984 fadd [ebx+0C4h]）
     float aScaleX = 1.0f, aScaleY = 1.0f;
     if ((mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME) &&
         (mSeedType == SeedType::SEED_WALLNUT || mSeedType == SeedType::SEED_SUNFLOWER || mSeedType == SeedType::SEED_MARIGOLD))
@@ -2876,6 +3835,24 @@ void Plant::UpdateReanim()
     aBodyReanim->OverrideScale(aScaleX, aScaleY);
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x463E40
 void Plant::Update()
 {
@@ -2901,6 +3878,9 @@ void Plant::Update()
     }
 }
 
+
+
+
 //0x463EF0
 bool Plant::NotOnGround()
 {
@@ -2910,8 +3890,20 @@ bool Plant::NotOnGround()
             return true;
     }
 
-    return mSquished || mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE || mDead;
+    // [1051] 原为三个条件用 || 连在一句 return 里。原版各自返回：前两个往回跳进上面那个 return true（463F12 jne 463F08、463F1B je 463F08），
+    //        最后 463F1D cmp byte [eax+141h],0 / setne al / ret
+    if (mSquished)
+        return true;
+
+    if (mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
+        return true;
+
+    if (mDead)
+        return true;
+    return false;
 }
+
+
 
 //0x463F30
 Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
@@ -2920,7 +3912,7 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
     LawnApp* aApp = (LawnApp*)gSexyAppBase;
     Reanimation* aAnimToAttach = theReanimBody;
     const char* aTrackToPlay = "anim_blink";
-    const char* aTrackToAttach = nullptr;
+    const char* aTrackToAttach = NULL;
 
     if (mSeedType == SeedType::SEED_WALLNUT || mSeedType == SeedType::SEED_TALLNUT || 
         mSeedType == SeedType::SEED_EXPLODE_O_NUT || mSeedType == SeedType::SEED_GIANT_WALLNUT)
@@ -2970,8 +3962,8 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
         }
         else
         {
-            aTrackToPlay = "anim_blink2";
-            aTrackToAttach = "anim_face2";
+            aTrackToPlay = "anim_SplitPea_Blink";  // [1051] 原为 "anim_blink2"（0x463F30 裂荚射手的第二颗头）
+            aTrackToAttach = "SplitPea_head";  // [1051] 原为 "anim_face2"
             aAnimToAttach = mApp->ReanimationTryToGet(mHeadReanimID2);
         }
     }
@@ -3002,14 +3994,14 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
         }
     }
 
-    if (aAnimToAttach == nullptr)
+    if (aAnimToAttach == NULL)
     {
         TodTrace("Missing head anim");
-        return nullptr;
+        return NULL;
     }
 
     if (!theReanimBody->TrackExists(aTrackToPlay))
-        return nullptr;
+        return NULL;
 
     Reanimation* aBlinkReanim = aApp->mEffectSystem->mReanimationHolder->AllocReanimation(0.0f, 0.0f, 0, aPlantDef.mReanimationType);
     aBlinkReanim->SetFramesForLayer(aTrackToPlay);
@@ -3038,6 +4030,25 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
     return aBlinkReanim;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x464230
 void Plant::DoBlink()
 {
@@ -3055,7 +4066,7 @@ void Plant::DoBlink()
 
     EndBlink();
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim == nullptr)
+    if (aBodyReanim == NULL)
         return;
 
     if ((mSeedType == SeedType::SEED_TALLNUT && aBodyReanim->GetImageOverride("anim_idle") == IMAGE_REANIM_TALLNUT_CRACKED2) || 
@@ -3065,7 +4076,7 @@ void Plant::DoBlink()
     if (mSeedType == SeedType::SEED_WALLNUT || mSeedType == SeedType::SEED_TALLNUT || 
         mSeedType == SeedType::SEED_EXPLODE_O_NUT || mSeedType == SeedType::SEED_GIANT_WALLNUT)
     {
-        mBlinkCountdown = 1000 + Rand(1000);
+        mBlinkCountdown = BLINK_RATE_WALLNUT + Rand(BLINK_RATE_WALLNUT);
     }
 
     Reanimation* aBlinkReanim = AttachBlinkAnim(aBodyReanim);
@@ -3076,30 +4087,59 @@ void Plant::DoBlink()
     aBodyReanim->AssignRenderGroupToPrefix("anim_eye", RENDER_GROUP_HIDDEN);
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x464390
 void Plant::EndBlink()
 {
-    if (mBlinkReanimID != ReanimationID::REANIMATIONID_NULL)
-    {
-        mApp->RemoveReanimation(mBlinkReanimID);
-        mBlinkReanimID = ReanimationID::REANIMATIONID_NULL;
+    if (mBlinkReanimID == ReanimationID::REANIMATIONID_NULL)
+        return;
 
-        Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-        if (aBodyReanim)
-        {
-            aBodyReanim->AssignRenderGroupToPrefix("anim_eye", RENDER_GROUP_NORMAL);
-        }
+
+
+    mApp->RemoveReanimation(mBlinkReanimID);
+    mBlinkReanimID = ReanimationID::REANIMATIONID_NULL;
+
+    Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
+
+    if (aBodyReanim)
+    {
+
+        aBodyReanim->AssignRenderGroupToPrefix("anim_eye", RENDER_GROUP_NORMAL);
     }
 }
 
-//0x464410
-void Plant::UpdateBlink()
+void Plant::UpdateBlink()  //0x464410
 {
     if (mBlinkReanimID != ReanimationID::REANIMATIONID_NULL)
     {
         Reanimation* aBlinkReanim = mApp->ReanimationTryToGet(mBlinkReanimID);
-        if (aBlinkReanim == nullptr || aBlinkReanim->mLoopCount > 0)
+        if (aBlinkReanim == NULL || aBlinkReanim->mLoopCount > 0)
         {
+
             EndBlink();
         }
     }
@@ -3107,9 +4147,12 @@ void Plant::UpdateBlink()
     if (mIsAsleep)
         return;
 
+
+
     if (mBlinkCountdown > 0)
     {
         mBlinkCountdown--;
+
         if (mBlinkCountdown == 0)
         {
             DoBlink();
@@ -3117,11 +4160,10 @@ void Plant::UpdateBlink()
     }
 }
 
-//0x464480
-void Plant::AnimateNuts()
+void Plant::AnimateNuts()  //0x464480
 {
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim == nullptr)
+    if (aBodyReanim == NULL)
         return;
 
     Image* aCracked1;
@@ -3167,7 +4209,7 @@ void Plant::AnimateNuts()
     }
     else
     {
-        aBodyReanim->SetImageOverride(aTrackToOverride, nullptr);
+        aBodyReanim->SetImageOverride(aTrackToOverride, NULL);
     }
 
     if (IsInPlay() && !mApp->IsIZombieLevel())
@@ -3185,10 +4227,20 @@ void Plant::AnimateNuts()
     }
 }
 
+
+
+
+
+
+
+
 //0x464680
 void Plant::AnimateGarlic()
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
+
+
     Image* aImageOverride = aBodyReanim->GetImageOverride("anim_face");
 
     if (mPlantHealth < mPlantMaxHealth / 3)
@@ -3208,34 +4260,39 @@ void Plant::AnimateGarlic()
     }
     else
     {
-        aBodyReanim->SetImageOverride("anim_face", nullptr);
+        aBodyReanim->SetImageOverride("anim_face", NULL);
     }
 }
 
-//0x464760
-void Plant::AnimatePumpkin()
+void Plant::AnimatePumpkin()  //0x464760
 {
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
+
+
     Image* aImageOverride = aBodyReanim->GetImageOverride("Pumpkin_front");
 
     if (mPlantHealth < mPlantMaxHealth / 3)
     {
         if (aImageOverride != IMAGE_REANIM_PUMPKIN_DAMAGE3)
+
             aBodyReanim->SetImageOverride("Pumpkin_front", IMAGE_REANIM_PUMPKIN_DAMAGE3);
     }
+
     else if (mPlantHealth < mPlantMaxHealth * 2 / 3)
     {
         if (aImageOverride != IMAGE_REANIM_PUMPKIN_DAMAGE1)
+
             aBodyReanim->SetImageOverride("Pumpkin_front", IMAGE_REANIM_PUMPKIN_DAMAGE1);
     }
     else
     {
-        aBodyReanim->SetImageOverride("Pumpkin_front", nullptr);
+
+        aBodyReanim->SetImageOverride("Pumpkin_front", NULL);
     }
 }
 
-//0x464820
-void Plant::UpdateShooting()
+void Plant::UpdateShooting()  //0x464820
 {
     if (NotOnGround() || mShootingCounter == 0)
         return;
@@ -3257,14 +4314,14 @@ void Plant::UpdateShooting()
         }
         if (mShootingCounter == 126 || mShootingCounter == 98 || mShootingCounter == 70 || mShootingCounter == 42)
         {
-            Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+            Fire(NULL, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
     }
     else if (mSeedType == SeedType::SEED_GATLINGPEA)
     {
         if (mShootingCounter == 18 || mShootingCounter == 35 || mShootingCounter == 51 || mShootingCounter == 68)
         {
-            Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+            Fire(NULL, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
     }
     else if (mSeedType == SeedType::SEED_CATTAIL)
@@ -3284,21 +4341,24 @@ void Plant::UpdateShooting()
         {
             int rowAbove = mRow - 1;
             int rowBelow = mRow + 1;
-            Reanimation* aHeadReanim2 = mApp->ReanimationGet(mHeadReanimID2);
-            Reanimation* aHeadReanim3 = mApp->ReanimationGet(mHeadReanimID3);
-            Reanimation* aHeadReanim1 = mApp->ReanimationGet(mHeadReanimID);
+            // [1051] 下面三个原为 mApp->ReanimationGet(…)。【照原版改，只在编号失效时不同】原版是 ReanimationTryToGet：
+            //        464AAA mov ecx,[edi+9Ch] / 464AB9 call 453CB0；464ABE mov ecx,[edi+0A0h] / 464ACA call 453CB0；464ACF mov ecx,[edi+98h] / 464ADB call 453CB0。
+            //        之后同样不判空就用（464AE5 cmp [eax+10h],esi），所以只有编号已经失效时才有差别（TryToGet 回传 NULL，Get 回传那一格里当时的东西）。
+            Reanimation* aHeadReanim2 = mApp->ReanimationTryToGet(mHeadReanimID2);
+            Reanimation* aHeadReanim3 = mApp->ReanimationTryToGet(mHeadReanimID3);
+            Reanimation* aHeadReanim1 = mApp->ReanimationTryToGet(mHeadReanimID);
 
             if (aHeadReanim1->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
             {
-                Fire(nullptr, rowBelow, PlantWeapon::WEAPON_PRIMARY);
+                Fire(NULL, rowBelow, PlantWeapon::WEAPON_PRIMARY);
             }
             if (aHeadReanim2->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
             {
-                Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+                Fire(NULL, mRow, PlantWeapon::WEAPON_PRIMARY);
             }
             if (aHeadReanim3->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
             {
-                Fire(nullptr, rowAbove, PlantWeapon::WEAPON_PRIMARY);
+                Fire(NULL, rowAbove, PlantWeapon::WEAPON_PRIMARY);
             }
         }
         else if (mSeedType == SeedType::SEED_SPLITPEA)
@@ -3307,16 +4367,16 @@ void Plant::UpdateShooting()
             Reanimation* aHeadFrontReanim = mApp->ReanimationTryToGet(mHeadReanimID);
             if (aHeadFrontReanim->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
             {
-                Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+                Fire(NULL, mRow, PlantWeapon::WEAPON_PRIMARY);
             }
             if (aHeadBackReanim->mLoopType == ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD)
             {
-                Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
+                Fire(NULL, mRow, PlantWeapon::WEAPON_SECONDARY);
             }
         }
         else if (mState == PlantState::STATE_CACTUS_LOW)
         {
-            Fire(nullptr, mRow, PlantWeapon::WEAPON_SECONDARY);
+            Fire(NULL, mRow, PlantWeapon::WEAPON_SECONDARY);
         }
         else if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT || mSeedType == SeedType::SEED_MELONPULT || mSeedType == SeedType::SEED_WINTERMELON)
         {
@@ -3335,7 +4395,7 @@ void Plant::UpdateShooting()
         }
         else
         {
-            Fire(nullptr, mRow, PlantWeapon::WEAPON_PRIMARY);
+            Fire(NULL, mRow, PlantWeapon::WEAPON_PRIMARY);
         }
 
         return;
@@ -3348,8 +4408,10 @@ void Plant::UpdateShooting()
     Reanimation* aHeadReanim = mApp->ReanimationTryToGet(mHeadReanimID);
     if (mSeedType == SeedType::SEED_THREEPEATER)
     {
-        Reanimation* aHeadReanim2 = mApp->ReanimationGet(mHeadReanimID2);
-        Reanimation* aHeadReanim3 = mApp->ReanimationGet(mHeadReanimID3);
+        // [1051] 下面两个原为 mApp->ReanimationGet(…)。【照原版改，只在编号失效时不同】原版是 ReanimationTryToGet：
+        //        46496D mov ecx,[edi+9Ch] / 464975 call 453CB0；46497A mov ecx,[edi+0A0h] / 464986 call 453CB0。之后同样不判空就用（46498F cmp [edx+5Ch],0）。
+        Reanimation* aHeadReanim2 = mApp->ReanimationTryToGet(mHeadReanimID2);
+        Reanimation* aHeadReanim3 = mApp->ReanimationTryToGet(mHeadReanimID3);
 
         if (aHeadReanim2->mLoopCount > 0)
         {
@@ -3437,7 +4499,9 @@ void Plant::UpdateShooting()
         {
             mState = PlantState::STATE_COBCANNON_ARMING;
             mStateCountdown = 3000;
-            PlayBodyReanim("anim_unarmed_idle", ReanimLoopType::REANIM_LOOP, 20, aBodyReanim->mDefinition->mFPS);
+            // [1051] 原为 PlayBodyReanim(…)。原版直接对 aBodyReanim 调用 Reanimation::PlayReanim：
+            //        464D62 mov eax,14h / 464D67 mov esi,ebx（aBodyReanim）/ 464D69 call 473BF0，没有 PlayBodyReanim 的 ReanimationGet
+            aBodyReanim->PlayReanim("anim_unarmed_idle", ReanimLoopType::REANIM_LOOP, 20, aBodyReanim->mDefinition->mFPS);
             return;
         }
     }
@@ -3450,13 +4514,110 @@ void Plant::UpdateShooting()
     mShootingCounter = 1;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x464DB0
 void Plant::Animate()
 {
     if ((mSeedType == SeedType::SEED_CHERRYBOMB || mSeedType == SeedType::SEED_JALAPENO) && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
     {
-        mShakeOffsetX = RandRangeFloat(-1.0f, 1.0f);
-        mShakeOffsetY = RandRangeFloat(-1.0f, 1.0f);
+        mShakeOffsetX = Sexy::Rand(2.0f) - 1.0f;
+        mShakeOffsetY = Sexy::Rand(2.0f) - 1.0f;
     }
 
     if (mRecentlyEatenCountdown > 0)
@@ -3517,59 +4678,105 @@ void Plant::Animate()
     mFrame = mAnimCounter / mFrameLength;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x464EF0
 float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
 {
     float aHeightOffset = -5.0f * theFlowerPotScale;
     float aScaleOffsetFix = 0.0f;
 
-    switch (theSeedType)
+
+    // [1051] 原为 switch；原版的 PlantFlowerPotHeightOffset（464EF0）里没有跳转表，是照源码顺序逐个比较的 if 链
+    if (theSeedType == SeedType::SEED_CHOMPER || theSeedType == SeedType::SEED_PLANTERN)
     {
-    case SeedType::SEED_CHOMPER:
-    case SeedType::SEED_PLANTERN:
         aHeightOffset -= 5.0f;
-        break;
-    case SeedType::SEED_SCAREDYSHROOM:
+    }
+    else if (theSeedType == SeedType::SEED_SCAREDYSHROOM)
+    {
         aHeightOffset += 5.0f;
         aScaleOffsetFix -= 8.0f;
-        break;
-    case SeedType::SEED_SUNSHROOM:
-    case SeedType::SEED_PUFFSHROOM:
-        aScaleOffsetFix -= 4.0f;
-        break;
-    case SeedType::SEED_HYPNOSHROOM:
-    case SeedType::SEED_MAGNETSHROOM:
-    case SeedType::SEED_PEASHOOTER:
-    case SeedType::SEED_REPEATER:
-    case SeedType::SEED_LEFTPEATER:
-    case SeedType::SEED_SNOWPEA:
-    case SeedType::SEED_THREEPEATER:
-    case SeedType::SEED_SUNFLOWER:
-    case SeedType::SEED_MARIGOLD:
-    case SeedType::SEED_CABBAGEPULT:
-    case SeedType::SEED_MELONPULT:
-    case SeedType::SEED_TANGLEKELP:
-    case SeedType::SEED_BLOVER:
-    case SeedType::SEED_SPIKEWEED:
-        aScaleOffsetFix -= 8.0f;
-        break;
-    case SeedType::SEED_SEASHROOM:
-    case SeedType::SEED_POTATOMINE:
-        aScaleOffsetFix -= 4.0f;
-        break;
-    case SeedType::SEED_LILYPAD:
-        aScaleOffsetFix -= 16.0f;
-        break;
-    case SeedType::SEED_INSTANT_COFFEE:
-        aScaleOffsetFix -= 20.0f;
-        break;
     }
+
+    else if (theSeedType == SeedType::SEED_SUNSHROOM || theSeedType == SeedType::SEED_PUFFSHROOM)
+    {
+        aScaleOffsetFix -= 4.0f;
+    }
+    else if (theSeedType == SeedType::SEED_HYPNOSHROOM)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+    else if (theSeedType == SeedType::SEED_MAGNETSHROOM)
+    {
+
+
+        aScaleOffsetFix -= 8.0f;
+    }
+
+
+
+
+    else if (theSeedType == SeedType::SEED_PEASHOOTER || theSeedType == SeedType::SEED_REPEATER || theSeedType == SeedType::SEED_LEFTPEATER || theSeedType == SeedType::SEED_SNOWPEA || theSeedType == SeedType::SEED_THREEPEATER || theSeedType == SeedType::SEED_SUNFLOWER || theSeedType == SeedType::SEED_MARIGOLD)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+
+    else if (theSeedType == SeedType::SEED_CABBAGEPULT || theSeedType == SeedType::SEED_MELONPULT)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+    else if (theSeedType == SeedType::SEED_TANGLEKELP)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+    else if (theSeedType == SeedType::SEED_BLOVER)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+    else if (theSeedType == SeedType::SEED_SPIKEWEED)
+    {
+        aScaleOffsetFix -= 8.0f;
+    }
+    else if (theSeedType == SeedType::SEED_SEASHROOM)  // [1051] 原为一个 || 的 else if。原版 464F9E je 464FA5 / 464FA0 cmp eax,4 / jne 之后紧接 −4 的区块（相同的区块合并后留在最后一份的位置）
+    {
+        aScaleOffsetFix -= 4.0f;
+    }
+    else if (theSeedType == SeedType::SEED_POTATOMINE)
+    {
+        aScaleOffsetFix -= 4.0f;
+    }
+    else if (theSeedType == SeedType::SEED_LILYPAD)
+    {
+        aScaleOffsetFix -= 16.0f;
+    }
+    else if (theSeedType == SeedType::SEED_INSTANT_COFFEE)
+    {
+        aScaleOffsetFix -= 20.0f;
+    }
+
+
 
     return aHeightOffset + (theFlowerPotScale * aScaleOffsetFix - aScaleOffsetFix);
 }
 
-//0x465040
-float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow)
+float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow)  //0x465040
 {
     float aHeightOffset = 0.0f;
 
@@ -3578,14 +4785,15 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
     {
         doFloating = false;
     }
-    else if (theBoard == nullptr)
+    else if (theBoard == NULL)
     {
         if (Plant::IsAquatic(theSeedType))
         {
             doFloating = true;
         }
     }
-    else if (theBoard->IsPoolSquare(theCol, theRow))
+    else if (theBoard->IsPoolSquare(theCol, theRow) ||
+        (thePlant && theBoard->mBackground == BackgroundType::BACKGROUND_ZOMBIQUARIUM && theCol < 5))  // [1051] 上游漏了水族箱的漂浮条件（原版 465167～46517F）
     {
         doFloating = true;
     }
@@ -3602,13 +4810,15 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
             aCounter = gLawnApp->mAppCounter;
         }
 
-        float aPos = theRow * PI + theCol * 0.25f * PI;
-        float aTime = aCounter * 2.0f * PI / 200.0f;
+        // [1051] 原为 theRow * PI + theCol * 0.25f * PI、aCounter * 2.0f * PI / 200.0f。原版 46508D fmul qword [679500h]（0.785398185＝PI * 0.25f 折好）在 465096 fmul [PI] 之前，
+        //        4650AA fmul qword [6794F0h]（6.28318548＝PI * 2.0f 折好）之后 4650B0 fdiv 200。0.25f、2.0f 是 2 的幂，两种次序的结果相同（计数器到 2^24 为止）
+        float aPos = theRow * PI + PI * 0.25f * theCol;
+        float aTime = PI * 2.0f * aCounter / 200.0f;
         float aFloatingHeight = sin(aPos + aTime) * 2.0f;
         aHeightOffset += aFloatingHeight;
     }
 
-    if (theBoard && (thePlant == nullptr || !thePlant->mSquished))
+    if (theBoard && (thePlant == NULL || !thePlant->mSquished))
     {
         Plant* aPot = theBoard->GetFlowerPotAt(theCol, theRow);
         if (aPot && !aPot->mSquished && theSeedType != SeedType::SEED_FLOWERPOT)
@@ -3707,6 +4917,14 @@ float PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedTy
     return aHeightOffset;
 }
 
+
+
+
+
+
+
+
+
 //0x465380
 void Plant::GetPeaHeadOffset(int& theOffsetX, int& theOffsetY)
 {
@@ -3724,9 +4942,67 @@ void Plant::GetPeaHeadOffset(int& theOffsetX, int& theOffsetY)
 
     ReanimatorTransform aTransform;
     aBodyReanim->GetCurrentTransform(aTrackIndex, &aTransform);
+
     theOffsetX = aTransform.mTransX;
     theOffsetY = aTransform.mTransY;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x465460
 void Plant::DrawMagnetItems(Graphics* g)
@@ -3740,7 +5016,8 @@ void Plant::DrawMagnetItems(Graphics* g)
         if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE)
         {
             int aCelRow = 0, aCelCol = 0;
-            Image* aImage = nullptr;
+            // [1051] 原为 Image* aImage = NULL;。原版 4654BB 只把 aCelCol 清零（xor ecx,ecx），esi 里的贴图没有初值
+            Image* aImage;
             float aScale = 0.8f;
 
             if (aMagnetItem->mItemType == MagnetItemType::MAGNET_ITEM_PAIL_1)
@@ -3825,6 +5102,8 @@ void Plant::DrawMagnetItems(Graphics* g)
             }
             else
             {
+                // [1051] 46561F 未知类型跳到不缩放的 DrawImageCel。测试版这一支只有断言（第 5107 行），各种物品那几支才另有一行设 0.8f（第 5016、5021 行等）
+                aScale = 1.0f;
                 TOD_ASSERT();
             }
 
@@ -3839,15 +5118,7 @@ void Plant::DrawMagnetItems(Graphics* g)
         }
     }
 }
-
-Image* Plant::GetImage(SeedType theSeedType)
-{
-    Image** aImages = GetPlantDefinition(theSeedType).mPlantImage;
-    return aImages ? aImages[0] : nullptr;
-}
-
-//0x465680
-void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
+void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)  //0x465680
 {
     if (mSeedType == SeedType::SEED_LILYPAD || mSeedType == SeedType::SEED_STARFRUIT || mSeedType == SeedType::SEED_TANGLEKELP || 
         mSeedType == SeedType::SEED_SEASHROOM || mSeedType == SeedType::SEED_COBCANNON || mSeedType == SeedType::SEED_SPIKEWEED || 
@@ -3855,7 +5126,7 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
         mOnBungeeState == PlantOnBungeeState::RISING_WITH_BUNGEE)
         return;
 
-    if (IsOnBoard() && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mApp->mZenGarden->mGardenType == GardenType::GARDEN_MAIN)
+    if (IsOnBoard() && mBoard->mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mBoard->mApp->mZenGarden->mGardenType == GardenType::GARDEN_MAIN)  // [1051] 原为 mApp->。原版 4656F3 mov eax,[edi+4] / 4656F6 mov eax,[eax+8Ch]（经由 mBoard->mApp）
         return;
 
     int aShadowType = 0;
@@ -3875,7 +5146,10 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
         }
         aShadowOffsetY += 5.0f;
     }
-    else if (mSeedType == SeedType::SEED_PUFFSHROOM)
+    // 原为只有 SEED_PUFFSHROOM。原版 465790 je 46594A：这一支排在整串的最后、直落进共用的 46595C fstp [esp+10h]（多个条件的 || 的样子）；
+    //        测试版 45E724～45E739（第 5162 行）是 PUFFSHROOM || SEASHROOM || SUNSHROOM（1051 把 SUNSHROOM 拆成下一支）。SEASHROOM 在函数开头已经 return，
+    //        LTCG 知道 StageIsNight 不写入，比较被消掉（这一串里没有 cmp esi,18h；函数开头 4656A7 有）：结果相同
+    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SEASHROOM)
     {
         aScale = 0.5f;
         aShadowOffsetY = 42.0f;
@@ -3891,6 +5165,13 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
         {
             Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
             aScale = 0.5f + 0.5f * aBodyReanim->mAnimTime;
+        }
+        // 上游没有这一支（不是 SMALL／GROWING 时不改 aScale）。原版 465738 fst [esp+14h] 把 1.0 留在 x87 堆叠上（经过 StageIsNight 的呼叫），
+        //        各支 465758／4657AD／4657C9／465801 fstp st(0) 丢掉，只有这一支（4657C1 jne 4658DC）fstp [esp+14h] 再存一次：推测这一支写了 aScale = 1.0f。
+        //        结果相同（aScale 在这一支本来就是 1.0f）
+        else
+        {
+            aScale = 1.0f;
         }
     }
     else if (mSeedType == SeedType::SEED_UMBRELLA)
@@ -3975,8 +5256,10 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
     }
 }
 
+
+
 //0x465A90
-void Plant::Draw(Graphics* g)
+void Plant::Draw(Graphics* g)  // 名字照测试版 PDB：aPumpkinGraphics→thePumpkinGraphics
 {
     float aOffsetX = 0.0f;
     float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
@@ -4006,7 +5289,7 @@ void Plant::Draw(Graphics* g)
     else
     {
         bool aDrawPumpkinBack = false;
-        Plant* aPumpkin = nullptr;
+        Plant* aPumpkin = NULL;
 
         if (IsOnBoard())
         {
@@ -4018,7 +5301,7 @@ void Plant::Draw(Graphics* g)
                 {
                     if (aPlantInPumpkin->mRenderOrder > aPumpkin->mRenderOrder || aPlantInPumpkin->mOnBungeeState == GETTING_GRABBED_BY_BUNGEE)
                     {
-                        aPlantInPumpkin = nullptr;
+                        aPlantInPumpkin = NULL;
                     }
                 }
 
@@ -4026,7 +5309,7 @@ void Plant::Draw(Graphics* g)
                 {
                     aDrawPumpkinBack = true;
                 }
-                if (aPlantInPumpkin == nullptr && mSeedType == SeedType::SEED_PUMPKINSHELL)
+                if (aPlantInPumpkin == NULL && mSeedType == SeedType::SEED_PUMPKINSHELL)
                 {
                     aDrawPumpkinBack = true;
                 }
@@ -4065,10 +5348,10 @@ void Plant::Draw(Graphics* g)
         if (aDrawPumpkinBack)
         {
             Reanimation* aPumpkinReanim = mApp->ReanimationGet(aPumpkin->mBodyReanimID);
-            Graphics aPumpkinGraphics(*g);
-            aPumpkinGraphics.mTransX += aPumpkin->mX - mX;
-            aPumpkinGraphics.mTransY += aPumpkin->mY - mY;
-            aPumpkinReanim->DrawRenderGroup(&aPumpkinGraphics, 1);
+            Graphics thePumpkinGraphics(*g);
+            thePumpkinGraphics.mTransX += aPumpkin->mX - mX;
+            thePumpkinGraphics.mTransY += aPumpkin->mY - mY;
+            aPumpkinReanim->DrawRenderGroup(&thePumpkinGraphics, RENDER_GROUP_PUMPKIN_BACK);
         }
 
         aOffsetX += mShakeOffsetX;
@@ -4145,6 +5428,49 @@ void Plant::Draw(Graphics* g)
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x4660B0
 void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY)
@@ -4225,11 +5551,56 @@ void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitater
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x466390
 void Plant::MouseDown(int x, int y, int theClickCount)
 {
     if (theClickCount < 0)
         return;
+
+
+
+
+
+
+
 
     if (mState == PlantState::STATE_COBCANNON_READY)
     {
@@ -4243,73 +5614,99 @@ void Plant::MouseDown(int x, int y, int theClickCount)
         mBoard->mCobCannonMouseX = x;
         mBoard->mCobCannonMouseY = y;
     }
+
+
+
+
+
+
+
 }
 
-//0x466420
-void Plant::IceZombies()
+void Plant::IceZombies()  //0x466420
 {
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
         aZombie->HitIceTrap();
     }
 
     mBoard->mIceTrapCounter = 300;
+
     TodParticleSystem* aPoolSparklyParticle = mApp->ParticleTryToGet(mBoard->mPoolSparklyParticleID);
+
     if (aPoolSparklyParticle)
     {
-        aPoolSparklyParticle->mDontUpdate = false;
+        aPoolSparklyParticle->mDontUpdate = true;  // [1051] 原为 false
     }
 
     Zombie* aBossZombie = mBoard->GetBossZombie();
+
     if (aBossZombie)
     {
         aBossZombie->BossDestroyFireball();
     }
 }
 
-//0x4664B0
-void Plant::BurnRow(int theRow)
+void Plant::BurnRow(int theRow)  //0x4664B0
 {
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        if ((aZombie->mZombieType == ZombieType::ZOMBIE_BOSS || aZombie->mRow == theRow) && aZombie->EffectedByDamage(aDamageRangeFlags))
-        {
-            aZombie->RemoveColdEffects();
-            aZombie->ApplyBurn();
-        }
+        int aRowDiff = aZombie->mRow - mRow;  // 说明见档尾（Plant::BurnRow）
+
+        if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
+            aRowDiff = 0;
+
+
+
+        if (aRowDiff != 0)
+            continue;
+
+
+
+        if (!aZombie->EffectedByDamage(aDamageRangeFlags))
+            continue;
+
+
+
+        aZombie->RemoveColdEffects();
+        aZombie->ApplyBurn();
     }
 
-    GridItem* aGridItem = nullptr;
-    while (mBoard->IterateGridItems(aGridItem))
+    for (GridItem* aGridItem = NULL; mBoard->IterateGridItems(aGridItem); )
     {
-        if (aGridItem->mGridY == theRow && aGridItem->mGridItemType == GridItemType::GRIDITEM_LADDER)
-        {
-            aGridItem->GridItemDie();
-        }
+        if (aGridItem->mGridY != theRow)
+            continue;
+
+
+
+        if (aGridItem->mGridItemType != GridItemType::GRIDITEM_LADDER)
+            continue;
+
+
+
+        aGridItem->GridItemDie();
     }
 
     Zombie* aBossZombie = mBoard->GetBossZombie();
-    if (aBossZombie && aBossZombie->mFireballRow == theRow)
+     
+    if (aBossZombie)  // 说明见档尾（Plant::BurnRow #2）
     {
-        // ע��ԭ���н� Zombie::BossDestroyIceballInRow(int) ������Ϊ�� Zombie::BossDestroyIceball()�������Ƿ�λ��Ŀ���е��ж����ƶ����˴�����
-        aBossZombie->BossDestroyIceballInRow(theRow);
+        aBossZombie->BossDestroyIceballInRow(theRow);  // 1051 466597 的行比较是 LTCG 从这个函数的开头搬来的（见档尾 Plant::BurnRow #2）
     }
 }
 
-//0x4665B0
-void Plant::BlowAwayFliers(int theX, int theRow)
+void Plant::BlowAwayFliers(int theX, int theRow)  //0x4665B0
 {
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
         if (!aZombie->IsDeadOrDying())
         {
             Rect aZombieRect = aZombie->GetZombieRect();
-            if (aZombie->mZombiePhase == ZombiePhase::PHASE_BALLOON_FLYING)
+            // [1051] 原为 if (aZombie->mZombiePhase == PHASE_BALLOON_FLYING)。原版 4665FE cmp eax,49h / je / cmp eax,4Ah / jne 跳过 /
+            // 466608 cmp eax,4Ah / je 跳过：内联的 IsFlying()（飞行或破裂）再排除破裂（结果相同）
+            if (aZombie->IsFlying() && aZombie->mZombiePhase != ZombiePhase::PHASE_BALLOON_POPPING)
             {
                 aZombie->mBlowingAway = true;
             }
@@ -4320,130 +5717,142 @@ void Plant::BlowAwayFliers(int theX, int theRow)
     mBoard->mFogBlownCountDown = 4000;
 }
 
+
+
+
+
+
+
+
+
 //0x466650
 void Plant::KillAllPlantsNearDoom()
 {
-    Plant* aPlant = nullptr;
-    while (mBoard->IteratePlants(aPlant))
+    for (Plant* aPlant = NULL; mBoard->IteratePlants(aPlant); )
     {
-        if (aPlant->mRow == mRow && aPlant->mPlantCol == mPlantCol)
-        {
-            aPlant->Die();
-        }
+        if (aPlant->mRow != mRow)
+            continue;
+
+
+
+        int aDiffX = aPlant->mPlantCol - mPlantCol;  // [1051] 原为 aPlant->mPlantCol == mPlantCol。原版是 sub edx,[edi+0x28]; jne（0x46667F），不是 cmp
+
+
+
+
+
+
+
+        if (aDiffX != 0)
+            continue;
+
+
+
+        aPlant->Die();
     }
 }
 
-//0x4666A0
-void Plant::DoSpecial()
+void Plant::DoSpecial()  //0x4666A0
 {
     int aPosX = mX + mWidth / 2;
     int aPosY = mY + mHeight / 2;
     int aDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
 
-    switch (mSeedType)
-    {
-    case SeedType::SEED_BLOVER:
+    // [1051] 原为 switch；原版的 Plant::DoSpecial（4666A0）里没有跳转表，是照源码顺序逐个比较的 if 链
+    if (mSeedType == SeedType::SEED_BLOVER)
     {
         if (mState != PlantState::STATE_DOINGSPECIAL)
         {
-            mState = PlantState::STATE_DOINGSPECIAL;
-            BlowAwayFliers(mX, mRow);
+        mState = PlantState::STATE_DOINGSPECIAL;
+        BlowAwayFliers(mX, mRow);
         }
-        break;
     }
-    case SeedType::SEED_CHERRYBOMB:
+    else if (mSeedType == SeedType::SEED_CHERRYBOMB)
     {
         mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
         mApp->PlayFoley(FoleyType::FOLEY_JUICY);
-
         mBoard->KillAllZombiesInRadius(mRow, aPosX, aPosY, 115, 1, true, aDamageRangeFlags);
-
         mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_POWIE);
         mBoard->ShakeBoard(3, -4);
-
         Die();
-        break;
     }
-    case SeedType::SEED_DOOMSHROOM:
+    else if (mSeedType == SeedType::SEED_DOOMSHROOM)
     {
         mApp->PlaySample(SOUND_DOOMSHROOM);
-
         mBoard->KillAllZombiesInRadius(mRow, aPosX, aPosY, 250, 3, true, aDamageRangeFlags);
         KillAllPlantsNearDoom();
-
         mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_DOOM);
-        mBoard->AddACrater(mPlantCol, mRow)->mGridItemCounter = 18000;
+        mBoard->AddACrater(mPlantCol, mRow)->mGridItemCounter = CRATER_TIME;
         mBoard->ShakeBoard(3, -4);
-
         Die();
-        break;
     }
-    case SeedType::SEED_JALAPENO:
+    else if (mSeedType == SeedType::SEED_JALAPENO)
     {
         mApp->PlayFoley(FoleyType::FOLEY_JALAPENO_IGNITE);
         mApp->PlayFoley(FoleyType::FOLEY_JUICY);
-
         mBoard->DoFwoosh(mRow);
         mBoard->ShakeBoard(3, -4);
-
         BurnRow(mRow);
         mBoard->mIceTimer[mRow] = 20;
-
         Die();
-        break;
     }
-    case SeedType::SEED_UMBRELLA:
+    else if (mSeedType == SeedType::SEED_UMBRELLA)
     {
         if (mState != PlantState::STATE_UMBRELLA_TRIGGERED && mState != PlantState::STATE_UMBRELLA_REFLECTING)
         {
-            mState = PlantState::STATE_UMBRELLA_TRIGGERED;
-            mStateCountdown = 5;
-
-            PlayBodyReanim("anim_block", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 22.0f);
+        mState = PlantState::STATE_UMBRELLA_TRIGGERED;
+        mStateCountdown = 5;
+        PlayBodyReanim("anim_block", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 22.0f);
         }
-
-        break;
     }
-    case SeedType::SEED_ICESHROOM:
+    else if (mSeedType == SeedType::SEED_ICESHROOM)
     {
         mApp->PlayFoley(FoleyType::FOLEY_FROZEN);
         IceZombies();
         mApp->AddTodParticle(aPosX, aPosY, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_ICE_TRAP);
-
         Die();
-        break;
     }
-    case SeedType::SEED_POTATOMINE:
+    else if (mSeedType == SeedType::SEED_POTATOMINE)
     {
-        aPosX = mX + mWidth / 2 - 20;
-        aPosY = mY + mHeight / 2;
-
+        // [1051] 原为给外层的 aPosX／aPosY 重新赋值。原版 466A4B／466A4F 把这两个值存进另外的两格（和别支内联的 aPitch、
+        //        浮点暂存值共用），不是入口那两格：这一支各自宣告
+        int aPosX = mX + mWidth / 2 - 20;
+        int aPosY = mY + mHeight / 2;
         mApp->PlaySample(SOUND_POTATO_MINE);
         mBoard->KillAllZombiesInRadius(mRow, aPosX, aPosY, 60, 0, false, aDamageRangeFlags);
-
         int aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PARTICLE, mRow, 0);
         mApp->AddTodParticle(aPosX + 20.0f, aPosY, aRenderPosition, ParticleEffect::PARTICLE_POTATO_MINE);
         mBoard->ShakeBoard(3, -4);
-
         Die();
-        break;
     }
-    case SeedType::SEED_INSTANT_COFFEE:
+    else if (mSeedType == SeedType::SEED_INSTANT_COFFEE)
     {
         Plant* aPlant = mBoard->GetTopPlantAt(mPlantCol, mRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
         if (aPlant && aPlant->mIsAsleep)
         {
-            aPlant->mWakeUpCounter = 100;
+        aPlant->mWakeUpCounter = WAKE_UP_TIME;
         }
-
         mState = PlantState::STATE_DOINGSPECIAL;
         PlayBodyReanim("anim_crumble", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 22.0f);
         mApp->PlayFoley(FoleyType::FOLEY_COFFEE);
-
-        break;
-    }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x466B80
 void Plant::ImitaterMorph()
@@ -4451,24 +5860,35 @@ void Plant::ImitaterMorph()
     Die();
     Plant* aPlant = mBoard->AddPlant(mPlantCol, mRow, mImitaterType, SeedType::SEED_IMITATER);
 
+
+
+
+
     FilterEffect aFilter = FilterEffect::FILTER_EFFECT_WASHED_OUT;
     if (mImitaterType == SeedType::SEED_HYPNOSHROOM || mImitaterType == SeedType::SEED_SQUASH || mImitaterType == SeedType::SEED_POTATOMINE ||
         mImitaterType == SeedType::SEED_GARLIC || mImitaterType == SeedType::SEED_LILYPAD)
+
         aFilter = FilterEffect::FILTER_EFFECT_LESS_WASHED_OUT;
+
 
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(aPlant->mBodyReanimID);
     if (aBodyReanim)
     {
         aBodyReanim->mFilterEffect = aFilter;
     }
+
     Reanimation* aHeadReanim = mApp->ReanimationTryToGet(aPlant->mHeadReanimID);
     if (aHeadReanim)
     {
         aHeadReanim->mFilterEffect = aFilter;
+
+
     }Reanimation* aHeadReanim2 = mApp->ReanimationTryToGet(aPlant->mHeadReanimID2);
     if (aHeadReanim2)
     {
         aHeadReanim2->mFilterEffect = aFilter;
+
+
     }Reanimation* aHeadReanim3 = mApp->ReanimationTryToGet(aPlant->mHeadReanimID3);
     if (aHeadReanim3)
     {
@@ -4476,8 +5896,7 @@ void Plant::ImitaterMorph()
     }
 }
 
-//0x466CA0
-void Plant::UpdateImitater()
+void Plant::UpdateImitater()  //0x466CA0
 {
     if (mState != PlantState::STATE_IMITATER_MORPHING)
     {
@@ -4490,10 +5909,12 @@ void Plant::UpdateImitater()
     else
     {
         Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
+
         if (aBodyReanim->ShouldTriggerTimedEvent(0.8f))
         {
             mApp->AddTodParticle(mX + 40, mY + 40, (int)RenderLayer::RENDER_LAYER_TOP, ParticleEffect::PARTICLE_IMITATER_MORPH);
         }
+
         if (aBodyReanim->mLoopCount > 0)
         {
             ImitaterMorph();
@@ -4501,25 +5922,22 @@ void Plant::UpdateImitater()
     }
 }
 
-//0x466D50
-void Plant::CobCannonFire(int theTargetX, int theTargetY)
+void Plant::CobCannonFire(int theTargetX, int theTargetY)  //0x466D50
 {
-    TOD_ASSERT(mState == PlantState::STATE_COBCANNON_READY);
+    TOD_ASSERT(mState == STATE_COBCANNON_READY);  // 断言原文照测试版 45BD70
 
     mState = PlantState::STATE_COBCANNON_FIRING;
     mShootingCounter = 206;
     PlayBodyReanim("anim_shooting", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
-
     mTargetX = theTargetX - 47.0f;
     mTargetY = theTargetY;
 
     Reanimation* aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-    ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName("CobCannon_Cob");
+    ReanimatorTrackInstance* aTrackInstance = aBodyReanim->GetTrackInstanceByName("CobCannon_cob");  // [1051] 原为 "CobCannon_Cob"
     aTrackInstance->mTrackColor = Color::White;
 }
 
-//0x466E00
-void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon)
+void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon)  //0x466E00
 {
     if (mSeedType == SeedType::SEED_FUMESHROOM)
     {
@@ -4539,46 +5957,31 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
 
     ProjectileType aProjectileType;
+    // 原为几个 case 共用一个函数体、每个 case 分三行。测试版 4617A0 的行号：5963 switch、5965 豌豆（xor ebp,ebp，
+    //        5966～5970 没有程式＝另外五种豌豆各一行、函数体被合并）、5971～5974 各一种、5975～5977 三种蘑菇、5978～5979 两种尖刺、
+    //        5980 冰西瓜、5983 玉米加农炮、5984 default；break 没有自己的行号：每个种类一行 case（逻辑相同）
     switch (mSeedType)
     {
-    case SeedType::SEED_PEASHOOTER:
-    case SeedType::SEED_REPEATER:
-    case SeedType::SEED_THREEPEATER:
-    case SeedType::SEED_SPLITPEA:
-    case SeedType::SEED_GATLINGPEA:
-    case SeedType::SEED_LEFTPEATER:
-        aProjectileType = ProjectileType::PROJECTILE_PEA;
-        break;
-    case SeedType::SEED_SNOWPEA:
-        aProjectileType = ProjectileType::PROJECTILE_SNOWPEA;
-        break;
-    case SeedType::SEED_PUFFSHROOM:
-    case SeedType::SEED_SCAREDYSHROOM:
-    case SeedType::SEED_SEASHROOM:
-        aProjectileType = ProjectileType::PROJECTILE_PUFF;
-        break;
-    case SeedType::SEED_CACTUS:
-    case SeedType::SEED_CATTAIL:
-        aProjectileType = ProjectileType::PROJECTILE_SPIKE;
-        break;
-    case SeedType::SEED_CABBAGEPULT:
-        aProjectileType = ProjectileType::PROJECTILE_CABBAGE;
-        break;
-    case SeedType::SEED_KERNELPULT:
-        aProjectileType = ProjectileType::PROJECTILE_KERNEL;
-        break;
-    case SeedType::SEED_MELONPULT:
-        aProjectileType = ProjectileType::PROJECTILE_MELON;
-        break;
-    case SeedType::SEED_WINTERMELON:
-        aProjectileType = ProjectileType::PROJECTILE_WINTERMELON;
-        break;
-    case SeedType::SEED_COBCANNON:
-        aProjectileType = ProjectileType::PROJECTILE_COBBIG;
-        break;
-    default:
-        TOD_ASSERT();
-        break;
+    case SeedType::SEED_PEASHOOTER:     aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_REPEATER:       aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_THREEPEATER:    aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_SPLITPEA:       aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_GATLINGPEA:     aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_LEFTPEATER:     aProjectileType = ProjectileType::PROJECTILE_PEA;           break;
+    case SeedType::SEED_SNOWPEA:        aProjectileType = ProjectileType::PROJECTILE_SNOWPEA;       break;
+    // [1051] 原为小喷菇、尖刺两组写在卷心菜之前。原版各 case 的函数体次序（466EC7 起）：豌豆、寒冰豌豆、卷心菜、玉米粒、
+    //        西瓜、小喷菇、尖刺、冰西瓜、玉米加农炮（函数体照源码次序排；跳转表 467558 的编号照 case 值，不变）
+    case SeedType::SEED_CABBAGEPULT:    aProjectileType = ProjectileType::PROJECTILE_CABBAGE;       break;
+    case SeedType::SEED_KERNELPULT:     aProjectileType = ProjectileType::PROJECTILE_KERNEL;        break;
+    case SeedType::SEED_MELONPULT:      aProjectileType = ProjectileType::PROJECTILE_MELON;         break;
+    case SeedType::SEED_PUFFSHROOM:     aProjectileType = ProjectileType::PROJECTILE_PUFF;          break;
+    case SeedType::SEED_SCAREDYSHROOM:  aProjectileType = ProjectileType::PROJECTILE_PUFF;          break;
+    case SeedType::SEED_SEASHROOM:      aProjectileType = ProjectileType::PROJECTILE_PUFF;          break;
+    case SeedType::SEED_CACTUS:         aProjectileType = ProjectileType::PROJECTILE_SPIKE;         break;
+    case SeedType::SEED_CATTAIL:        aProjectileType = ProjectileType::PROJECTILE_SPIKE;         break;
+    case SeedType::SEED_WINTERMELON:    aProjectileType = ProjectileType::PROJECTILE_WINTERMELON;   break;
+    case SeedType::SEED_COBCANNON:      aProjectileType = ProjectileType::PROJECTILE_COBBIG;        break;
+    default:                            TOD_ASSERT();                                               break;
     }
     if (mSeedType == SeedType::SEED_KERNELPULT && thePlantWeapon == PlantWeapon::WEAPON_SECONDARY)
     {
@@ -4669,8 +6072,8 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
     else if (mSeedType == SeedType::SEED_THREEPEATER)
     {
+        aOriginY = mY + 10;  // 原为 aOriginX 那一句在前。测试版 4619EA（第 6092 行）先取 mY、4619EF（第 6093 行）再取 mX
         aOriginX = mX + 45;
-        aOriginY = mY + 10;
     }
     else if (mSeedType == SeedType::SEED_SCAREDYSHROOM)
     {
@@ -4802,8 +6205,9 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
     else if (mSeedType == SeedType::SEED_COBCANNON)
     {
-        aProjectile->mVelX = 0.001f;
+        // 原为 mVelX 在 mDamageRangeFlags 之前。原版 4673BD 先呼叫 GetDamageRangeFlags、4673CC 才存 0.001f；测试版同（第 6250、6252 行）
         aProjectile->mDamageRangeFlags = GetDamageRangeFlags(PlantWeapon::WEAPON_PRIMARY);
+        aProjectile->mVelX = 0.001f;
         aProjectile->mMotionType = ProjectileMotion::MOTION_LOBBED;
         aProjectile->mVelY = 0.0f;
         aProjectile->mAccZ = 0.0f;
@@ -4813,16 +6217,55 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x4675C0
 Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 {
     int aDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
     Rect aAttackRect = GetPlantAttackRect(thePlantWeapon);
     int aHighestWeight = 0;
-    Zombie* aBestZombie = nullptr;
+    Zombie* aBestZombie = NULL;
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
         int aRowDeviation = aZombie->mRow - theRow;
         if (aZombie->mZombieType == ZombieType::ZOMBIE_BOSS)
@@ -4903,7 +6346,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
                 if (aZombie->mZombieType == ZombieType::ZOMBIE_POLEVAULTER)
                 {
                     aAttackRect.mX += 40;
-                    aAttackRect.mWidth -= 40;  // ԭ�澭���������� Bug �����ĳŸ����ס���ԭ��
+                    aAttackRect.mWidth -= 40;  // 原版经典土豆地雷 Bug 及“四撑杆引雷”的原理
                 }
 
                 if (aZombie->mZombieType == ZombieType::ZOMBIE_BUNGEE && aZombie->mTargetCol != mPlantCol)
@@ -4934,14 +6377,15 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
             int aWeight = -aZombieRect.mX;
             if (mSeedType == SeedType::SEED_CATTAIL)
             {
-                aWeight = -Distance2D(mX + 40.0f, mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2);
+                // [1051] 原为 aWeight = -Distance2D(…);（先变号再转整数）。原版先转整数再变号：467853 call __ftol2_sse / 46785B neg eax
+                aWeight = -(int)Distance2D(mX + 40.0f, mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2, aZombieRect.mY + aZombieRect.mHeight / 2);
                 if (aZombie->IsFlying())
                 {
-                    aWeight += 10000;  // ���ȹ������е�λ
+                    aWeight += 10000;  // 优先攻击飞行单位
                 }
             }
 
-            if (aBestZombie == nullptr || aWeight > aHighestWeight)
+            if (aBestZombie == NULL || aWeight > aHighestWeight)
             {
                 aHighestWeight = aWeight;
                 aBestZombie = aZombie;
@@ -4952,6 +6396,53 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
     return aBestZombie;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x4678B0
 int Plant::DistanceToClosestZombie()
 {
@@ -4959,22 +6450,51 @@ int Plant::DistanceToClosestZombie()
     Rect aAttackRect = GetPlantAttackRect(PlantWeapon::WEAPON_PRIMARY);
     int aClosestDistance = 1000;
 
-    Zombie* aZombie = nullptr;
-    while (mBoard->IterateZombies(aZombie))
+    for (Zombie* aZombie = NULL; mBoard->IterateZombies(aZombie); )
     {
-        if (aZombie->mRow == mRow && aZombie->EffectedByDamage(aDamageRangeFlags))
+        if (aZombie->mRow != mRow)
+            continue;
+
+
+
+        if (!aZombie->EffectedByDamage(aDamageRangeFlags))
+            continue;
+
+
+
+        Rect aZombieRect = aZombie->GetZombieRect();
+        int aDistance = -GetRectOverlap(aAttackRect, aZombieRect);
+        // [1051] 原为 aDistance < aClosestDistance。原版 0x467964 cmp dword ptr [esp+10h],eax / jle（aClosestDistance 在左边）
+        if (aClosestDistance > aDistance)
         {
-            Rect aZombieRect = aZombie->GetZombieRect();
-            int aDistance = -GetRectOverlap(aAttackRect, aZombieRect);
-            if (aDistance < aClosestDistance)
-            {
-                aClosestDistance = max(aDistance, 0);
-            }
+            aClosestDistance = max(aDistance, 0);
         }
     }
 
     return aClosestDistance;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x4679B0
 void Plant::Die()
@@ -5012,13 +6532,26 @@ void Plant::Die()
     }
 }
 
-PlantDefinition& GetPlantDefinition(SeedType theSeedType)
+Image* Plant::GetImage(SeedType theSeedType)
 {
-    TOD_ASSERT(gPlantDefs[theSeedType].mSeedType == theSeedType);
-    TOD_ASSERT(theSeedType >= 0 && theSeedType < (int)SeedType::NUM_SEED_TYPES);
-    
-    return gPlantDefs[theSeedType];
+    // [1051] 原为 Image** aImages = GetPlantDefinition(theSeedType).mPlantImage;。原版 Plant::Draw 465AF8 先算定义的位址
+    //        （lea ecx,[4*ecx+69F2B0h]）再经由它读 mPlantImage（465AFF mov ecx,[ecx+4]）
+    const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);  // 加 const：GetPlantDefinition 传回 const&（测试版）
+    Image** aImages = aPlantDef.mPlantImage;
+    // [1051] 原为 return aImages ? aImages[0] : NULL;。原版空指标的那一支在前（Plant::DrawSeedType 4662FC 起）
+    if (aImages == NULL)
+        return NULL;
+    return aImages[0];
 }
+
+
+
+
+
+
+
+
+
 
 //0x467B00
 int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
@@ -5056,6 +6589,7 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
     case SeedType::SEED_ZOMBIE_NORMAL:              return 50;
     case SeedType::SEED_ZOMBIE_TRAFFIC_CONE:        return 75;
     case SeedType::SEED_ZOMBIE_POLEVAULTER:         return 75;
+    case SeedType::SEED_ZOMBIE_DANCER:              return 350;  // [1051] 原排在 SEED_ZOMBIE_POGO 之后；原版的 350 区块（467B6B）在 75 与 125 之间
     case SeedType::SEED_ZOMBIE_PAIL:                return 125;
     case SeedType::SEED_ZOMBIE_LADDER:              return 150;
     case SeedType::SEED_ZOMBIE_DIGGER:              return 125;
@@ -5065,53 +6599,51 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
     case SeedType::SEED_ZOMBIE_SCREEN_DOOR:         return 100;
     case SeedType::SEED_ZOMBONI:                    return 175;
     case SeedType::SEED_ZOMBIE_POGO:                return 200;
-    case SeedType::SEED_ZOMBIE_DANCER:              return 350;
     case SeedType::SEED_ZOMBIE_GARGANTUAR:          return 300;
     case SeedType::SEED_ZOMBIE_IMP:                 return 50;
-    default:
-    {
-        if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
-        {
-            const PlantDefinition& aPlantDef = GetPlantDefinition(theImitaterType);
-            return aPlantDef.mSeedCost;
-        }
-        else
-        {
-            const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
-            return aPlantDef.mSeedCost;
-        }
     }
+
+    if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
+    {
+        const PlantDefinition& aPlantDef = GetPlantDefinition(theImitaterType);
+        return aPlantDef.mSeedCost;
+    }
+    else
+    {
+        const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+        return aPlantDef.mSeedCost;
     }
 }
 
-//0x467C00
-SexyString Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
+SexyString Plant::GetNameString(SeedType theSeedtype, SeedType theImitaterType)  //0x467C00  // 名字照测试版 PDB：theSeedType→theSeedtype
 {
-    const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
+    const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedtype);
     SexyString aName = StrFormat(_S("[%s]"), aPlantDef.mPlantName);
     SexyString aTranslatedName = TodStringTranslate(StringToSexyStringFast(aName));
 
-    if (theSeedType == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
+
+    if (theSeedtype == SeedType::SEED_IMITATER && theImitaterType != SeedType::SEED_NONE)
     {
         const PlantDefinition& aImitaterDef = GetPlantDefinition(theImitaterType);
         std::string aImitaterName = StrFormat(_S("[%s]"), aImitaterDef.mPlantName);
         std::string aTranslatedImitaterName = TodStringTranslate(StringToSexyStringFast(aImitaterName));
+
         return StrFormat(_S("%s %s"), aTranslatedName.c_str(), aTranslatedImitaterName.c_str());
     }
 
+
     return aTranslatedName;
+
 }
 
-//0x467DB0
-SexyString Plant::GetToolTip(SeedType theSeedType)
+SexyString Plant::GetToolTip(SeedType theSeedType)  //0x467DB0
 {
     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
     SexyString aToolTip = StrFormat(_S("[%s_TOOLTIP]"), aPlantDef.mPlantName);
     return TodStringTranslate(aToolTip);
 }
 
-//0x467E30
-int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)
+int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)  //0x467E30
 {
     if (Challenge::IsZombieSeedType(theSeedType))
     {
@@ -5129,11 +6661,9 @@ int Plant::GetRefreshTime(SeedType theSeedType, SeedType theImitaterType)
         return aPlantDef.mRefreshTime;
     }
 }
-
-//0x467E60
-bool Plant::IsNocturnal(SeedType theSeedtype)
+bool Plant::IsNocturnal(SeedType theSeedtype)  //0x467E60
 {
-    return
+    if (
         theSeedtype == SeedType::SEED_PUFFSHROOM ||
         theSeedtype == SeedType::SEED_SEASHROOM ||
         theSeedtype == SeedType::SEED_SUNSHROOM ||
@@ -5143,28 +6673,60 @@ bool Plant::IsNocturnal(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_ICESHROOM ||
         theSeedtype == SeedType::SEED_MAGNETSHROOM ||
         theSeedtype == SeedType::SEED_SCAREDYSHROOM ||
-        theSeedtype == SeedType::SEED_GLOOMSHROOM;
-}
+        theSeedtype == SeedType::SEED_GLOOMSHROOM)
 
-//0x467EA0
-bool Plant::IsAquatic(SeedType theSeedType)
+        return true;
+
+
+
+    return false;
+
+}
+bool Plant::IsAquatic(SeedType theSeedType)  //0x467EA0
 {
-    return
+    if (
         theSeedType == SeedType::SEED_LILYPAD ||
         theSeedType == SeedType::SEED_TANGLEKELP ||
         theSeedType == SeedType::SEED_SEASHROOM ||
-        theSeedType == SeedType::SEED_CATTAIL;
+        theSeedType == SeedType::SEED_CATTAIL)
+
+        return true;
+
+
+
+    return false;
+
 }
+
+
+
 
 bool Plant::IsFlying(SeedType theSeedtype)
 {
-    return theSeedtype == SeedType::SEED_INSTANT_COFFEE;
+    if (theSeedtype == SeedType::SEED_INSTANT_COFFEE)
+        return true;
+    return false;
+
+
+
+
+
 }
 
-//0x467EC0
-bool Plant::IsUpgrade(SeedType theSeedtype)
+bool Plant::IsSpiky()
 {
-    return 
+    if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)
+    {
+        return true;
+    }
+
+
+    return false;
+
+}
+bool Plant::IsUpgrade(SeedType theSeedtype)  //0x467EC0
+{
+    if (
         theSeedtype == SeedType::SEED_GATLINGPEA || 
         theSeedtype == SeedType::SEED_WINTERMELON || 
         theSeedtype == SeedType::SEED_TWINSUNFLOWER || 
@@ -5172,15 +6734,23 @@ bool Plant::IsUpgrade(SeedType theSeedtype)
         theSeedtype == SeedType::SEED_COBCANNON || 
         theSeedtype == SeedType::SEED_GOLD_MAGNET || 
         theSeedtype == SeedType::SEED_GLOOMSHROOM || 
-        theSeedtype == SeedType::SEED_CATTAIL;
+        theSeedtype == SeedType::SEED_CATTAIL)
+
+        return true;
+
+
+
+    return false;
+
 }
 
-//0x467EF0
-Rect Plant::GetPlantRect()
+Rect Plant::GetPlantRect()  //0x467EF0
 {
     Rect aRect;
+
     if (mSeedType == SeedType::SEED_TALLNUT)
     {
+
         aRect = Rect(mX + 10, mY, mWidth, mHeight);
     }
     else if (mSeedType == SeedType::SEED_PUMPKINSHELL)
@@ -5199,10 +6769,10 @@ Rect Plant::GetPlantRect()
     return aRect;
 }
 
-//0x467F90
-Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
+Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)  //0x467F90
 {
     Rect aRect;
+
     if (mApp->IsWallnutBowlingLevel())
     {
         aRect = Rect(mX, mY, mWidth - 20, mHeight);
@@ -5211,29 +6781,59 @@ Rect Plant::GetPlantAttackRect(PlantWeapon thePlantWeapon)
     {
         aRect = Rect(0, mY, mX + 16, mHeight);
     }
-    else switch (mSeedType)
+    else if (mSeedType == SeedType::SEED_LEFTPEATER)  // 说明见档尾（Plant::GetPlantAttackRect）
     {
-    case SeedType::SEED_LEFTPEATER:     aRect = Rect(0,             mY,             mX,                 mHeight);               break;
-    case SeedType::SEED_SQUASH:         aRect = Rect(mX + 20,       mY,             mWidth - 35,        mHeight);               break;
-    case SeedType::SEED_CHOMPER:        aRect = Rect(mX + 80,       mY,             40,                 mHeight);               break;
-    case SeedType::SEED_SPIKEWEED:
-    case SeedType::SEED_SPIKEROCK:      aRect = Rect(mX + 20,       mY,             mWidth - 50,        mHeight);               break;
-    case SeedType::SEED_POTATOMINE:     aRect = Rect(mX,            mY,             mWidth - 25,        mHeight);               break;
-    case SeedType::SEED_TORCHWOOD:      aRect = Rect(mX + 50,       mY,             30,                 mHeight);               break;
-    case SeedType::SEED_PUFFSHROOM:
-    case SeedType::SEED_SEASHROOM:      aRect = Rect(mX + 60,       mY,             230,                mHeight);               break;
-    case SeedType::SEED_FUMESHROOM:     aRect = Rect(mX + 60,       mY,             340,                mHeight);               break;
-    case SeedType::SEED_GLOOMSHROOM:    aRect = Rect(mX - 80,       mY - 80,        240,                240);                   break;
-    case SeedType::SEED_TANGLEKELP:     aRect = Rect(mX,            mY,             mWidth,             mHeight);               break;
-    case SeedType::SEED_CATTAIL:        aRect = Rect(-BOARD_WIDTH,  -BOARD_HEIGHT,  BOARD_WIDTH * 2,    BOARD_HEIGHT * 2);      break;
-    default:                            aRect = Rect(mX + 60,       mY,             BOARD_WIDTH,        mHeight);               break;
+        aRect = Rect(0, mY, mX, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_SQUASH)
+    {
+        aRect = Rect(mX + 20, mY, mWidth - 35, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_CHOMPER)
+    {
+        aRect = Rect(mX + 80, mY, 40, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_SPIKEWEED || mSeedType == SeedType::SEED_SPIKEROCK)
+    {
+        aRect = Rect(mX + 20, mY, mWidth - 50, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_POTATOMINE)
+    {
+        aRect = Rect(mX, mY, mWidth - 25, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_TORCHWOOD)
+    {
+        aRect = Rect(mX + 50, mY, 30, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_PUFFSHROOM || mSeedType == SeedType::SEED_SEASHROOM)
+    {
+        aRect = Rect(mX + 60, mY, 230, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_FUMESHROOM)
+    {
+        aRect = Rect(mX + 60, mY, 340, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_GLOOMSHROOM)
+    {
+        aRect = Rect(mX - 80, mY - 80, 240, 240);
+    }
+    else if (mSeedType == SeedType::SEED_TANGLEKELP)
+    {
+        aRect = Rect(mX, mY, mWidth, mHeight);
+    }
+    else if (mSeedType == SeedType::SEED_CATTAIL)
+    {
+        aRect = Rect(-BOARD_WIDTH, -BOARD_HEIGHT, BOARD_WIDTH * 2, BOARD_HEIGHT * 2);
+    }
+    else
+    {
+        aRect = Rect(mX + 60, mY, BOARD_WIDTH, mHeight);
     }
 
     return aRect;
 }
 
-//0x4681E0
-void Plant::PreloadPlantResources(SeedType theSeedType)
+void Plant::PreloadPlantResources(SeedType theSeedType)  //0x4681E0
 {
     const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
     if (aPlantDef.mReanimationType != ReanimationType::REANIM_NONE)
@@ -5254,22 +6854,60 @@ void Plant::PreloadPlantResources(SeedType theSeedType)
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_FIRE_PEA, true);
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_JALAPENO_FIRE, true);
     }
-    else if (Plant::IsNocturnal(theSeedType))
+
+    // [1051] 原为 else if。原版 46823C 起内联 IsNocturnal：试编时写成 else if 就不内联，写成独立的 if 才内联（测试版 45C0CA 起也是内联的）；
+    //        上面三种植物都不是夜间植物，编译器把三支各自直接 ret（46820E、468220、46823B）
+    if (Plant::IsNocturnal(theSeedType))
     {
         ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SLEEPING, true);
     }
 }
-
-//0x468280
-void Plant::PlayIdleAnim(float theRate)
+void Plant::PlayIdleAnim(float theRate)  //0x468280
 {
     Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-    if (aBodyReanim)
+
+    if (aBodyReanim == NULL)
+        return;
+
+
+
+    PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 20, theRate);
+
+    if (mApp->IsIZombieLevel())
     {
-        PlayBodyReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 20, theRate);
-        if (mApp->IsIZombieLevel())
-        {
-            aBodyReanim->mAnimRate = 0.0f;
-        }
+        aBodyReanim->mAnimRate = 0.0f;
     }
 }
+
+// ======== 档尾的说明 ========
+// 正文的行大多照测试版的行号表排，有些地方没有空行可放说明：那些说明写在这里，按函数分段，
+// 正文原处的行尾有记号。
+//
+// ---- Plant::DoSquashDamage ----
+// [1051] 原为 if ((aZombie->mRow == mRow || … == ZOMBIE_BOSS) && …)、比较的右边是 (… == ZOMBIE_FOOTBALL ? -20 : 0)（setne / sub / and）。
+//        原版 460739 mov eax,[esi+1Ch] / sub eax,[edi+1Ch] / cmp [esi+24h],19h / je / test eax,eax / jne（先算差值、僵王改成 0，
+//        同 DoRowAreaDamage）；460797 xor ecx,ecx / cmp [esi+24h],7 / jne / mov ecx,-14h（先设 0 再视条件改写）。结果相同
+//
+// ---- Plant::IsUpgradableTo ----
+// [1051] 原为 if (theUpgradedType == SEED_COBCANNON && mSeedType == SEED_KERNELPULT) { return mBoard->IsValidCobCannonSpot(mPlantCol, mRow); }。原版 463503 call 40D550
+// 之后 463508 test al,al / 46350A je 4635B4（函数末尾的 return false）/ 463510 mov al,1。写成里面另一层 if：测试版外层是第 3566 行、里层第 3568 行、return true 第 3570 行；
+// 里层写成 if (…) return true; return false; 时，这里编出来是 setne
+//
+// ---- Plant::BurnRow ----
+// [1051] 原为 (僵王 || aZombie->mRow == theRow) && …。原版 4664E4 mov eax,[esi+1Ch] / sub eax,[edi+1Ch]（植物自己的 mRow，不是参数）在判断类型之前，
+// 4664EA cmp [esi+24h],19h / je、test eax,eax / jne（先算行差、僵王时改成 0 的写法；唯一的呼叫端传的就是 mRow）
+//
+// ---- Plant::BurnRow #2 ----
+// 原为 if (aBossZombie && aBossZombie->mFireballRow == theRow)。测试版 45BCBD test eax,eax / je 之后直接 45BCC4 call（不比较行）；
+//        1051 466597 cmp ecx,[eax+148h] 是 LTCG 把 BossDestroyIceballInRow 开头的判断（Zombie.cpp）搬到了呼叫点
+//
+// ---- Plant::GetPlantAttackRect ----
+// [1051] 原为 else switch (mSeedType) { case …: aRect = …; break; … default: … }。原版照源码顺序逐个比较 mSeedType，没有跳转表：
+//        468011 mov edx,[ecx+24h] / cmp edx,34h / jne；468034 cmp edx,11h；46804A cmp edx,6；468070 cmp edx,15h / je / 468079 cmp edx,2Eh / je；468082 cmp edx,4；
+//        4680A6 cmp edx,16h；4680CC cmp edx,8 / je / 4680D5 cmp edx,18h / je；4680DE cmp edx,0Ah；468104 cmp edx,2Ah；46812C cmp edx,13h；46814D cmp edx,2Bh；其余走最后一段。
+//
+// ---- Plant::CalcRenderOrder ----
+// [1051] 原为 if (mSeedType == SEED_IMITATER && …)，花盆与睡莲写在同一个 else if 里。原版 45E7C0 mov eax,[esi+24h] 取出 mSeedType，45E7C3 起都比较这个值；
+// 写法照测试版 45C190 的行号：631 取 mSeedType、633 if、635 换成 mImitaterType；654／656 花盆、658／660 睡莲各自一支
+ 
+ 

@@ -3,7 +3,8 @@
 
 #include "TodParticle.h"
 
-#define MAX_TRAIL_TRIANGLES 38
+#define MAX_TRAIL_POINTS 20
+const int MAX_TRAIL_TRIANGLES = 38;  // a macro in the upstream; 'const int' of the same name and value in the beta's PDB (globals stream)
 
 enum TrailType
 {
@@ -78,7 +79,7 @@ class TrailHolder;
 class Trail
 {
 public:
-	TrailPoint				mTrailPoints[20];		//+0x0
+	TrailPoint				mTrailPoints[MAX_TRAIL_POINTS];		//+0x0
 	int						mNumTrailPoints;		//+0xA0
 	bool					mDead;					//+0xA4
 	int						mRenderOrder;			//+0xA8
@@ -106,8 +107,8 @@ public:
 	DataArray<Trail>		mTrails;
 
 public:
-	TrailHolder() { ; }
-	~TrailHolder() { DisposeHolder(); }
+	TrailHolder();  // inline here in the upstream; the beta defines it in Trail.cpp lines 352-353 (folded at 46E4D0)
+	~TrailHolder();  // inline here in the upstream; the beta defines it in Trail.cpp lines 356-358 (517EB0)
 
 	void					InitializeHolder();
 	void					DisposeHolder();

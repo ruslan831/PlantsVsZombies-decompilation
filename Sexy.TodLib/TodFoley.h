@@ -1,24 +1,26 @@
-#ifndef __TODFOLEY_H__
+﻿#ifndef __TODFOLEY_H__
 #define __TODFOLEY_H__
 
 #include "../Resources.h"
 #include "../SexyAppFramework/DSoundInstance.h"
 using namespace Sexy;
 
-#define MAX_FOLEY_TYPES 110
-#define MAX_FOLEY_INSTANCES 8
+// 两个原为宏；测试版 PDB 的全域符号流有同名同值的 const int
+const int MAX_FOLEY_TYPES = 110;
+const int MAX_FOLEY_INSTANCES = 8;
+#define MAX_FOLEY_VARIATIONS 10
 
 // ######################################################################################################################################################
-// ############################################################# ����Ϊ������Ч����������� #############################################################
+// ############################################################# 以下为拟音音效定义相关内容 #############################################################
 // ######################################################################################################################################################
 
 enum FoleyFlags
 {
-    FOLEYFLAGS_LOOP,                // ѭ������
-    FOLEYFLAGS_ONE_AT_A_TIME,       // ��ֹ���Ӳ��ţ�ָ�����������Чͬʱ������� 1 ��ʵ�����ظ�����ʱ���������ü�����ˢ�¿�ʼʱ��
-    FOLEYFLAGS_MUTE_ON_PAUSE,       // ��ͣʱ��Ĭ
-    FOLEYFLAGS_USES_MUSIC_VOLUME,   // ʹ������������ָ�����������Чʹ���뱳��������ͬ������
-    FOLEYFLAGS_DONT_REPEAT          // ��ֹ��ʽ�ظ���ָ�����������Чÿ��ʵ�ʲ��ŵı�ʽ��������һ����ͬ
+    FOLEYFLAGS_LOOP,                // 循环播放
+    FOLEYFLAGS_ONE_AT_A_TIME,       // 禁止叠加播放：指定该种类的音效同时至多存在 1 个实例，重复播放时仅增加引用计数并刷新开始时间
+    FOLEYFLAGS_MUTE_ON_PAUSE,       // 暂停时静默
+    FOLEYFLAGS_USES_MUSIC_VOLUME,   // 使用音乐音量，指定该种类的音效使用与背景音乐相同的音量
+    FOLEYFLAGS_DONT_REPEAT          // 禁止变式重复，指定该种类的音效每次实际播放的变式不得与上一次相同
 };
 
 enum FoleyType
@@ -93,13 +95,13 @@ enum FoleyType
     FOLEY_NEWSPAPER_RIP,
     FOLEY_FLOOP,
     FOLEY_COFFEE,
-    FOLEY_LOW_GROAN,
+    FOLEY_LOWGROAN,
     FOLEY_PRIZE,
     FOLEY_YUCK,
     FOLEY_UMBRELLA,
     FOLEY_GRASSSTEP,
     FOLEY_SHOVEL,
-    FOLEY_COB_LAUNCH,
+    FOLEY_COBLAUNCH,
     FOLEY_WATERING,
     FOLEY_POLEVAULT,
     FOLEY_GRAVESTONE_RUMBLE,
@@ -116,17 +118,17 @@ enum FoleyType
     FOLEY_HYDRAULIC,
     FOLEY_GARGANTUDEATH,
     FOLEY_CERAMIC,
-    FOLEY_BOSS_BOULDER_ATTACK,
+    FOLEY_BOSSBOULDERATTACK,
     FOLEY_CHIME,
-    FOLEY_CRAZY_DAVE_SHORT,
-    FOLEY_CRAZY_DAVE_LONG,
-    FOLEY_CRAZY_DAVE_EXTRA_LONG,
-    FOLEY_CRAZY_DAVE_CRAZY,
+    FOLEY_CRAZYDAVESHORT,
+    FOLEY_CRAZYDAVELONG,
+    FOLEY_CRAZYDAVEEXTRALONG,
+    FOLEY_CRAZYDAVECRAZY,
     FOLEY_PHONOGRAPH,
     FOLEY_DANCER,
-    FOLEY_FINAL_FANFARE,
-    FOLEY_CRAZY_DAVE_SCREAM,
-    FOLEY_CRAZY_DAVE_SCREAM_2,
+    FOLEY_FINALFANFARE,
+    FOLEY_CRAZYDAVESCREAM,
+    FOLEY_CRAZYDAVESCREAM2,
     NUM_FOLEY
 };
 
@@ -135,7 +137,7 @@ class FoleyParams
 public:
     FoleyType           mFoleyType;
     float               mPitchRange;
-    int*                mSfxID[10];
+    int*                mSfxID[MAX_FOLEY_VARIATIONS];
     unsigned int        mFoleyFlags;
 };
 
@@ -149,7 +151,7 @@ extern FoleyParams* gFoleyParamArray;   //[0x6A9F00]
 extern FoleyParams gLawnFoleyParamArray[(int)FoleyType::NUM_FOLEY];  //0x69FAD0
 
 // ######################################################################################################################################################
-// ############################################################ ������ʽ��ʼ������Ч������� ############################################################
+// ############################################################ 以下正式开始拟音音效相关声明 ############################################################
 // ######################################################################################################################################################
 
 class TodDSoundInstance : public DSoundInstance
@@ -196,7 +198,7 @@ public:
     void                StopFoley(FoleyType theFoleyType);
     bool                IsFoleyPlaying(FoleyType theFoleyType);
     void                GamePause(bool theEnteringPause);
-    void                PlayFoleyPitch(FoleyType theFoleyType, float thePitch);
+    void                PlayFoleyPitch(FoleyType theFoleyType, float aPitch);
     void                CancelPausedFoley();
     /*inline*/ void     ApplyMusicVolume(FoleyInstance* theFoleyInstance);
     void                RehookupSoundWithMusicVolume();

@@ -1,10 +1,11 @@
-#ifndef __LAWNDIALOG_H__
+﻿#ifndef __LAWNDIALOG_H__
 #define __LAWNDIALOG_H__
 
 #include "../../Sexy.TodLib/TodCommon.h"
 #include "../../SexyAppFramework/Dialog.h"
 
-constexpr const int DIALOG_HEADER_OFFSET = 45;
+// 用 const int，不用宏（理由见 GameConstants.h）
+const int DIALOG_HEADER_OFFSET = 45;
 
 class LawnApp;
 class LawnDialog;
@@ -32,7 +33,11 @@ public:
 
 public:
 	ReanimationWidget();
-	virtual ~ReanimationWidget();
+	// [1051] 原为 virtual ~ReanimationWidget();——原版 457A10 开头是 mov eax,fs:[0] / push -1，
+	// this 由调用端放在堆栈上（457A28 mov edi,[esp+1Ch]，结尾 457A7A ret 4）。LTCG 只对“声明里没有写
+	// virtual 关键字”的解构函数自订传参（即使它因基类而是虚函数）；写了关键字的一律维持 ecx
+	// （小型 LTCG 实验）。所以原版这里没有写 virtual。
+	~ReanimationWidget();
 
 	/*inline*/ void			Dispose();
 	virtual void			Draw(Graphics*);
@@ -53,8 +58,12 @@ public:
 	bool					mVerticalCenterText;	//+0x169
 
 public:
-	LawnDialog(LawnApp* theApp, int theId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
-	~LawnDialog();
+	LawnDialog(LawnApp* theApp, Image* theButtonComponentImage, int theId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
+	// [1051] 原为 ~LawnDialog();——原版 456EA0 开头是 push -1 / push 6408F8h / mov eax,fs:[0]，
+	// this 用 ecx 传（456EB5 push ecx / 456EB7 mov esi,ecx / 456EB9 mov [esp+4],esi，结尾 456F29 ret）；
+	// 卸载小函数先把 this 放进 ecx（mov ecx,[ebp-10h] 或 [ebp+4]）再 jmp 456EA0（6409C3 等 10 处）。声明里写了 virtual 关键字的
+	// 解构函数 LTCG 才维持 ecx（小型 LTCG 实验），所以原版这里写了 virtual。
+	virtual ~LawnDialog();
 
 	int						GetLeft();
 	int						GetWidth();
@@ -63,7 +72,7 @@ public:
 	virtual void			Update();
 	virtual void			ButtonPress(int theId);
 	virtual void			ButtonDepress(int theId);
-	virtual void			CheckboxChecked(int theId, bool theChecked);
+	virtual void			CheckboxChecked(int theId, bool cheked);
 	virtual void			KeyDown(KeyCode theKey);
 	virtual void			AddedToManager(WidgetManager* theWidgetManager);
 	virtual void			RemovedFromManager(WidgetManager* theWidgetManager);
@@ -79,7 +88,7 @@ public:
 
 public:
 	GameOverDialog(const SexyString& theMessage, bool theShowChallengeName);
-	virtual ~GameOverDialog();
+	// [1051] 原为 virtual ~GameOverDialog();（原版没有自己的解构函数）
 
 	virtual void			ButtonDepress(int theId);
 	virtual void			AddedToManager(WidgetManager* theWidgetManager);

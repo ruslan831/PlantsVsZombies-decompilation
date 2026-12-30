@@ -1,4 +1,10 @@
+﻿#include "Precompile.h"  //  这个档里机器码与测试版 0.9.9.1029 相同的函数，都照测试版行号表的行号排（ButtonPress、ButtonDepress 整体低 4 行）：成段的空行是为此。增删行数不影响 1051。
+// 上游把 NewOptionsDialog.h 排在 Resources.h 之后。1051 的 SliderListener 虚表（6686B0）在 CheckboxListener 的（6686B4）之前；
+//        整体最佳化照类别第一次宣告（前置宣告也算）的先后排同一个目的档的虚表（小型 LTCG 实验），而 Board.h 经由
+//        TodCommon.h → LawnCommon.h（AlmanacDialog.h 经由 LawnDialog.h 也是）先前置宣告了 CheckboxListener，所以要在它们之前
+#include "NewOptionsDialog.h"
 #include "../Board.h"
+#include "../Zombie.h"  // 见 Board.h：测试版 NewOptionsDialog.obj 有 Zombie.h 的记录
 #include "GameButton.h"
 #include "../Cutscene.h"
 #include "AlmanacDialog.h"
@@ -6,31 +12,49 @@
 #include "../../LawnApp.h"
 #include "../System/Music.h"
 #include "../../Resources.h"
-#include "NewOptionsDialog.h"
 #include "../../ConstEnums.h"
 #include "../../Sexy.TodLib/TodFoley.h"
 #include "../../SexyAppFramework/Slider.h"
 #include "../../SexyAppFramework/Checkbox.h"
-#include "../../Sexy.TodLib/TodStringFile.h"
+#include "../../SexyAppFramework/memmgr.h"  // 测试版这个单元的来源档清单有 memmgr.h；位置是推测的（放在引入区最后）
 
 using namespace Sexy;
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45C050
 NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) : 
-	Dialog(nullptr, nullptr, Dialogs::DIALOG_NEWOPTIONS, true, _S("Options"), _S(""), _S(""), Dialog::BUTTONS_NONE)
+	Dialog(NULL, NULL, Dialogs::DIALOG_NEWOPTIONS, true, _S("Options"), _S(""), _S(""), Dialog::BUTTONS_NONE)
 {
     mApp = theApp;
     mFromGameSelector = theFromGameSelector;
     SetColor(Dialog::COLOR_BUTTON_TEXT, Color(255, 255, 100));
     mAlmanacButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Almanac, this, _S("[VIEW_ALMANAC_BUTTON]"));
-    mRestartButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Restart, this, _S("[RESTART_LEVEL_BUTTON]"));
+    mRestartButton = MakeButton(NewOptionsDialog::NewOptionsDialog_Restart, this, _S("[RESTART_LEVEL]"));  // [1051] 原为 [RESTART_LEVEL_BUTTON]
     mBackToMainButton = MakeButton(NewOptionsDialog::NewOptionsDialog_MainMenu, this, _S("[MAIN_MENU_BUTTON]"));
 
     mBackToGameButton = MakeNewButton(
         Dialog::ID_OK, 
         this, 
         _S("[BACK_TO_GAME]"), 
-        nullptr, 
+        NULL, 
         IMAGE_OPTIONS_BACKTOGAMEBUTTON0, 
         IMAGE_OPTIONS_BACKTOGAMEBUTTON0, 
         IMAGE_OPTIONS_BACKTOGAMEBUTTON2
@@ -45,14 +69,15 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
     mBackToGameButton->SetColor(ButtonWidget::COLOR_LABEL, Color::White);
     mBackToGameButton->SetColor(ButtonWidget::COLOR_LABEL_HILITE, Color::White);
     mBackToGameButton->mHiliteFont = FONT_DWARVENTODCRAFT36BRIGHTGREENINSET;
-    
+
     mMusicVolumeSlider = new Slider(IMAGE_OPTIONS_SLIDERSLOT, IMAGE_OPTIONS_SLIDERKNOB2, NewOptionsDialog::NewOptionsDialog_MusicVolume, this);
-    double aMusicVolume = theApp->GetMusicVolume();
-    aMusicVolume = max(0.0, min(1.0, aMusicVolume));
+    // [1051] 原为 double 与 0.0／1.0。原版 45C45E fstp dword（音量先舍入成 float）、45C489 fcomp qword [0.0] 之后 fldz / fstp dword
+    float aMusicVolume = theApp->GetMusicVolume();
+    aMusicVolume = max(0.0f, min(1.0f, aMusicVolume));
     mMusicVolumeSlider->SetValue(aMusicVolume);
 
     mSfxVolumeSlider = new Slider(IMAGE_OPTIONS_SLIDERSLOT, IMAGE_OPTIONS_SLIDERKNOB2, NewOptionsDialog::NewOptionsDialog_SoundVolume, this);
-    mSfxVolumeSlider->SetValue(theApp->GetSfxVolume() / 0.65);
+    mSfxVolumeSlider->SetValue(theApp->GetSfxVolume() / SOUND_EFFECT_VOLUME_FACTOR);  // [1051] 原为 0.65（double）。原版的常数是 float 精度（0x3FE4CCCCC0000000）
 
     mFullscreenCheckbox = MakeNewCheckbox(NewOptionsDialog::NewOptionsDialog_Fullscreen, this, !theApp->mIsWindowed);
     mHardwareAccelerationCheckbox = MakeNewCheckbox(NewOptionsDialog::NewOptionsDialog_HardwareAcceleration, this, theApp->Is3DAccelerated());
@@ -91,12 +116,15 @@ NewOptionsDialog::NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector) :
     }
 }
 
-//0x45C760��0x45C780
+
+//0x45C760、0x45C780
 NewOptionsDialog::~NewOptionsDialog()
 {
+
     delete mMusicVolumeSlider;
     delete mSfxVolumeSlider;
     delete mFullscreenCheckbox;
+
     delete mHardwareAccelerationCheckbox;
     delete mAlmanacButton;
     delete mRestartButton;
@@ -104,48 +132,65 @@ NewOptionsDialog::~NewOptionsDialog()
     delete mBackToGameButton;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x45C880
 int NewOptionsDialog::GetPreferredHeight(int theWidth)
 {
     return IMAGE_OPTIONS_MENUBACK->mWidth;
 }
 
-//0x45C890
-void NewOptionsDialog::AddedToManager(Sexy::WidgetManager* theWidgetManager)
+void NewOptionsDialog::AddedToManager(Sexy::WidgetManager* theWidgetManager)  //0x45C890
 {
     Dialog::AddedToManager(theWidgetManager);
+
     AddWidget(mAlmanacButton);
     AddWidget(mRestartButton);
     AddWidget(mBackToMainButton);
     AddWidget(mMusicVolumeSlider);
     AddWidget(mSfxVolumeSlider);
+
     AddWidget(mHardwareAccelerationCheckbox);
     AddWidget(mFullscreenCheckbox);
     AddWidget(mBackToGameButton);
 }
 
-//0x45C930
-void NewOptionsDialog::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)
+void NewOptionsDialog::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)  //0x45C930
 {
     Dialog::RemovedFromManager(theWidgetManager);
+
     RemoveWidget(mAlmanacButton);
     RemoveWidget(mMusicVolumeSlider);
     RemoveWidget(mSfxVolumeSlider);
     RemoveWidget(mFullscreenCheckbox);
+
     RemoveWidget(mHardwareAccelerationCheckbox);
     RemoveWidget(mBackToMainButton);
     RemoveWidget(mBackToGameButton);
     RemoveWidget(mRestartButton);
 }
 
-//0x45C9D0
-void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)
+void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)  //0x45C9D0
 {
     Dialog::Resize(theX, theY, theWidth, theHeight);
+
     mMusicVolumeSlider->Resize(199, 116, 135, 40);
     mSfxVolumeSlider->Resize(199, 143, 135, 40);
     mHardwareAccelerationCheckbox->Resize(283, 175, 46, 45);
     mFullscreenCheckbox->Resize(284, 206, 46, 45);
+
     mAlmanacButton->Resize(107, 241, 209, 46);
     mRestartButton->Resize(mAlmanacButton->mX, mAlmanacButton->mY + 43, 209, 46);
     mBackToMainButton->Resize(mRestartButton->mX, mRestartButton->mY + 43, 209, 46);
@@ -159,14 +204,14 @@ void NewOptionsDialog::Resize(int theX, int theY, int theWidth, int theHeight)
         mFullscreenCheckbox->mY += 20;
     }
 
+
     if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM)
     {
         mAlmanacButton->mY += 43;
     }
 }
 
-//0x45CB50
-void NewOptionsDialog::Draw(Sexy::Graphics* g)
+void NewOptionsDialog::Draw(Sexy::Graphics* g)  //0x45CB50
 {
     g->DrawImage(IMAGE_OPTIONS_MENUBACK, 0, 0);
 
@@ -189,6 +234,7 @@ void NewOptionsDialog::Draw(Sexy::Graphics* g)
     TodDrawString(g, _S("Full Screen"), 274, 229 + aFullScreenOffset, FONT_DWARVENTODCRAFT18, aTextColor, DrawStringJustification::DS_ALIGN_RIGHT);
 }
 
+
 //0x45CF50
 void NewOptionsDialog::SliderVal(int theId, double theVal)
 {
@@ -200,38 +246,33 @@ void NewOptionsDialog::SliderVal(int theId, double theVal)
         break;
 
     case NewOptionsDialog::NewOptionsDialog_SoundVolume:
-        mApp->SetSfxVolume(theVal * 0.65);
+        mApp->SetSfxVolume(theVal * SOUND_EFFECT_VOLUME_FACTOR);
         mApp->mSoundSystem->RehookupSoundWithMusicVolume();
         if (!mSfxVolumeSlider->mDragging)
-        {
             mApp->PlaySample(SOUND_BUTTONCLICK);
-        }
         break;
     }
 }
 
-//0x45CFF0
-void NewOptionsDialog::CheckboxChecked(int theId, bool checked)
+void NewOptionsDialog::CheckboxChecked(int theId, bool checked)  //0x45CFF0
 {
+    mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);  // [1051] 原版函数开头无条件播放点击声
+
     switch (theId)
     {
     case NewOptionsDialog::NewOptionsDialog_Fullscreen:
+
         if (!checked && mApp->mForceFullscreen)
         {
-            mApp->DoDialog(
-                Dialogs::DIALOG_COLORDEPTH_EXP, 
-                true, 
-                _S("No Windowed Mode"), 
-                _S( "Windowed mode is only available if your desktop was running in either\n"
-                    "16 bit or 32 bit color mode when you started the game.\n\n"
-                    "If you'd like to run in Windowed mode then you need to quit the game and switch your desktop to 16 or 32 bit color mode."), 
-                _S("OK"), 
-                Dialog::BUTTONS_FOOTER
-            );
-
+            mApp->DoDialog(Dialogs::DIALOG_COLORDEPTH_EXP, true, _S("No Windowed Mode"), _S( "Windowed mode is only available if your desktop was running in either\n"
+                "16 bit or 32 bit color mode when you started the game.\n\n"
+                "If you'd like to run in Windowed mode then you need to quit the game and switch your desktop to 16 or 32 bit color mode."), _S("OK"), Dialog::BUTTONS_FOOTER);
             mFullscreenCheckbox->SetChecked(true, false);
         }
         break;
+
+
+
 
     case NewOptionsDialog::NewOptionsDialog_HardwareAcceleration:
         if (checked)
@@ -239,37 +280,19 @@ void NewOptionsDialog::CheckboxChecked(int theId, bool checked)
             if (!mApp->Is3DAccelerationSupported())
             {
                 mHardwareAccelerationCheckbox->SetChecked(false, false);
-                mApp->DoDialog(
-                    Dialogs::DIALOG_INFO,
-                    true,
-                    _S("Not Supported"),
-                    _S( "Hardware Acceleration cannot be enabled on this computer.\n\n"
-                        "Your video card does not\n"
-                        "meet the minimum requirements\n"
-                        "for this game."),
-                    _S("OK"),
-                    Dialog::BUTTONS_FOOTER
-                );
+                mApp->DoDialog(Dialogs::DIALOG_INFO, true, _S("Not Supported"), _S( "Hardware Acceleration cannot be enabled on this computer.\n\n" "Your video card does not\n" "meet the minimum requirements\n" "for this game."), _S("OK"), Dialog::BUTTONS_FOOTER);
             }
             else if (!mApp->Is3DAccelerationRecommended())
-            {
-                mApp->DoDialog(
-                    Dialogs::DIALOG_INFO,
-                    true,
-                    _S("Warning"),
-                    _S( "Your video card may not fully support this feature.\n\n"
-                        "If you experience slower performance, please disable Hardware Acceleration.\n"),
-                    _S("OK"),
-                    Dialog::BUTTONS_FOOTER
-                );
-            }
+                mApp->DoDialog(Dialogs::DIALOG_INFO, true, _S("Warning"), _S( "Your video card may not fully support this feature.\n\n" "If you experience slower performance, please disable Hardware Acceleration."), _S("OK"), Dialog::BUTTONS_FOOTER);  // [1051] 上游结尾多一个换行符
         }
         break;
     }
+
+
+
 }
 
-//0x45D290
-void NewOptionsDialog::KeyDown(Sexy::KeyCode theKey)
+void NewOptionsDialog::KeyDown(Sexy::KeyCode theKey)  //0x45D290
 {
     if (mApp->mBoard)
     {
@@ -285,15 +308,12 @@ void NewOptionsDialog::KeyDown(Sexy::KeyCode theKey)
         Dialog::ButtonDepress(Dialog::ID_CANCEL);
     }
 }
-
-//0x45D2F0
-void NewOptionsDialog::ButtonPress(int theId)
+void NewOptionsDialog::ButtonPress(int theId)  //0x45D2F0
 {
     mApp->PlaySample(SOUND_GRAVEBUTTON);
 }
 
-//0x45D310
-void NewOptionsDialog::ButtonDepress(int theId)
+void NewOptionsDialog::ButtonDepress(int theId)  //0x45D310
 {
     Dialog::ButtonDepress(theId);
 
@@ -301,10 +321,17 @@ void NewOptionsDialog::ButtonDepress(int theId)
     {
     case NewOptionsDialog::NewOptionsDialog_Almanac:
     {
+
+
+
         AlmanacDialog* aDialog = mApp->DoAlmanacDialog(SeedType::SEED_NONE, ZombieType::ZOMBIE_INVALID);
         aDialog->WaitForResult(true);
         break;
     }
+
+
+
+
 
     case NewOptionsDialog::NewOptionsDialog_MainMenu:
     {
@@ -312,14 +339,18 @@ void NewOptionsDialog::ButtonDepress(int theId)
         {
             mApp->KillNewOptionsDialog();
             mApp->KillGameSelector();
-            mApp->ShowAwardScreen(AwardType::AWARD_CREDITS_ZOMBIENOTE);
+            mApp->ShowAwardScreen(AwardType::AWARD_CREDITS_ZOMBIE_NOTE);
         }
+
+
+
         else if (mApp->mBoard && mApp->mBoard->NeedSaveGame())
         {
             mApp->DoConfirmBackToMain();
         }
         else if (mApp->mBoard && mApp->mBoard->mCutScene && mApp->mBoard->mCutScene->IsSurvivalRepick())
         {
+
             mApp->DoConfirmBackToMain();
         }
         else
@@ -329,13 +360,12 @@ void NewOptionsDialog::ButtonDepress(int theId)
         }
         break;
     }
-
     case NewOptionsDialog::NewOptionsDialog_Restart:
-    {
         if (mApp->mBoard)
         {
             SexyString aDialogTitle;
             SexyString aDialogMessage;
+
             if (mApp->IsPuzzleMode())
             {
                 aDialogTitle = _S("[RESTART_PUZZLE_HEADER]");
@@ -358,21 +388,23 @@ void NewOptionsDialog::ButtonDepress(int theId)
             }
 
             LawnDialog* aDialog = (LawnDialog*)mApp->DoDialog(Dialogs::DIALOG_CONFIRM_RESTART, true, aDialogTitle, aDialogMessage, _S(""), Dialog::BUTTONS_YES_NO);
-            aDialog->mLawnYesButton->mLabel = TodStringTranslate(_S("[RESTART_LABEL]"));
-            aDialog->mLawnNoButton->mLabel = TodStringTranslate(_S("[DIALOG_BUTTON_CANCEL]"));
+
+            aDialog->mLawnYesButton->mLabel = _S("RESTART");  // [1051] 原为 TodStringTranslate(_S("[RESTART_LABEL]"))
+            aDialog->mLawnNoButton->mLabel = _S("CANCEL");  // [1051] 原为 TodStringTranslate(_S("[DIALOG_BUTTON_CANCEL]"))
             
-            if (aDialog->WaitForResult(true) == Dialog::ID_YES)
+            int aResult = aDialog->WaitForResult(true);
+
+            if (aResult == Dialog::ID_YES)
             {
                 mApp->mMusic->StopAllMusic();
                 mApp->mSoundSystem->CancelPausedFoley();
                 mApp->KillNewOptionsDialog();
                 mApp->mBoardResult = BoardResult::BOARDRESULT_RESTART;
-                mApp->mSawYeti = mApp->mBoard->mKilledYeti;
+                mApp->mKilledYetiAndRestarted = mApp->mBoard->mKilledYeti;
                 mApp->PreNewGame(mApp->mGameMode, false);
             }
         }
         break;
-    }
 
     case NewOptionsDialog::NewOptionsDialog_Update:
         mApp->CheckForUpdates();

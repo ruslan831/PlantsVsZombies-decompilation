@@ -1,5 +1,5 @@
+﻿#include "Precompile.h"   
 #pragma warning(disable:4244 4305 4309)
-
 #include "Trail.h"
 #include "TodDebug.h"
 #include "Attachment.h"
@@ -10,14 +10,27 @@
 #include "../SexyAppFramework/DDImage.h"
 #include "../SexyAppFramework/DDInterface.h"
 #include "../SexyAppFramework/D3DInterface.h"
+#include "../SexyAppFramework/SexyAppBase.h"  // 上游经由 TodCommon.h → ResourceManager.h 引入（测试版 EffectSystem.obj 列出 sexyappbase.h）；位置是推测的
 
-EffectSystem* gEffectSystem = nullptr;  //[0x6A9EB8]
+EffectSystem* gEffectSystem = NULL;  //[0x6A9EB8]
 
-//0x445330
-void EffectSystem::EffectSystemInitialize()
+EffectSystem::EffectSystem()  // 原为 EffectSystem.h 里的 inline（初始化列表）：测试版 530780 的行号是每个成员一行
+{
+	mParticleHolder = NULL;
+	mTrailHolder = NULL;
+	mReanimationHolder = NULL;
+	mAttachmentHolder = NULL;
+}
+
+EffectSystem::~EffectSystem()
+{
+}
+
+void EffectSystem::EffectSystemInitialize()  //0x445330
 {
 	TOD_ASSERT(!gEffectSystem);
 	TOD_ASSERT(!mParticleHolder && !mTrailHolder && !mReanimationHolder && !mAttachmentHolder);
+
 
 	gEffectSystem = this;
 	mParticleHolder = new TodParticleHolder();
@@ -31,46 +44,46 @@ void EffectSystem::EffectSystemInitialize()
 	mAttachmentHolder->InitializeHolder();
 }
 
-//0x445490
-void EffectSystem::EffectSystemDispose()
+void EffectSystem::EffectSystemDispose()  //0x445490
 {
 	if (mParticleHolder)
 	{
 		mParticleHolder->DisposeHolder();
 		delete mParticleHolder;
-		mParticleHolder = nullptr;
+		mParticleHolder = NULL;
 	}
+
 	if (mTrailHolder)
 	{
 		mTrailHolder->DisposeHolder();
 		delete mTrailHolder;
-		mTrailHolder = nullptr;
+		mTrailHolder = NULL;
 	}
+
 	if (mReanimationHolder)
 	{
 		mReanimationHolder->DisposeHolder();
 		delete mReanimationHolder;
-		mReanimationHolder = nullptr;
+		mReanimationHolder = NULL;
 	}
+
 	if (mAttachmentHolder)
 	{
 		mAttachmentHolder->DisposeHolder();
 		delete mAttachmentHolder;
-		mAttachmentHolder = nullptr;
+		mAttachmentHolder = NULL;
 	}
 
-	gEffectSystem = nullptr;
+	gEffectSystem = NULL;
 }
 
-//0x4455E0
-void EffectSystem::EffectSystemFreeAll()
+void EffectSystem::EffectSystemFreeAll()  //0x4455E0
 {
 	mParticleHolder->mParticleSystems.DataArrayFreeAll();
 	mParticleHolder->mEmitters.DataArrayFreeAll();
 	mParticleHolder->mParticles.DataArrayFreeAll();
+	mParticleHolder->mParticleListNodeAllocator.FreeAll();  // [1051] 原版 445609 先释放 [+54h]（粒子链表节点）、445631 再释放 [+68h]（发射器链表节点）
 	mParticleHolder->mEmitterListNodeAllocator.FreeAll();
-	mParticleHolder->mParticleListNodeAllocator.FreeAll();
-
 	mTrailHolder->mTrails.DataArrayFreeAll();
 	mReanimationHolder->mReanimations.DataArrayFreeAll();
 	mAttachmentHolder->mAttachments.DataArrayFreeAll();
@@ -79,53 +92,77 @@ void EffectSystem::EffectSystemFreeAll()
 //0x445680
 void EffectSystem::ProcessDeleteQueue()
 {
-	TodParticleSystem* aParticle = nullptr;
-	while (mParticleHolder->mParticleSystems.IterateNext(aParticle))
-		if (aParticle->mDead)
-			mParticleHolder->mParticleSystems.DataArrayFree(aParticle);
+	for (TodParticleSystem* aParticle = NULL; mParticleHolder->mParticleSystems.IterateNext(aParticle); )
+	{
+		if (!aParticle->mDead)
+		{
+			continue;
+		}
 
-	Trail* aTrail = nullptr;
-	while (mTrailHolder->mTrails.IterateNext(aTrail))
-		if (aTrail->mDead)
-			mTrailHolder->mTrails.DataArrayFree(aTrail);
+		mParticleHolder->mParticleSystems.DataArrayFree(aParticle);
+	}
 
-	Reanimation* aReanim = nullptr;
-	while (mReanimationHolder->mReanimations.IterateNext(aReanim))
-		if (aReanim->mDead)
-			mReanimationHolder->mReanimations.DataArrayFree(aReanim);
+	for (Reanimation* aReanim = NULL; mReanimationHolder->mReanimations.IterateNext(aReanim); )  // [1051] 原版的顺序是 粒子 → 动画 → 轨迹 → 附着物（原为 粒子 → 轨迹 → 动画）
+	{
+		if (!aReanim->mDead)
+		{
+			continue;
+		}
 
-	Attachment* aAttachment = nullptr;
-	while (mAttachmentHolder->mAttachments.IterateNext(aAttachment))
-		if (aAttachment->mDead)
-			mAttachmentHolder->mAttachments.DataArrayFree(aAttachment);
+		mReanimationHolder->mReanimations.DataArrayFree(aReanim);
+	}
+
+	for (Trail* aTrail = NULL; mTrailHolder->mTrails.IterateNext(aTrail); )
+	{
+		if (!aTrail->mDead)
+		{
+			continue;
+		}
+
+		mTrailHolder->mTrails.DataArrayFree(aTrail);
+	}
+
+	for (Attachment* aAttachment = NULL; mAttachmentHolder->mAttachments.IterateNext(aAttachment); )
+	{
+		if (!aAttachment->mDead)
+		{
+			continue;
+		}
+
+		mAttachmentHolder->mAttachments.DataArrayFree(aAttachment);
+	}
 }
-
-//0x445890
-void EffectSystem::Update()
+// 成段的空行让断言和大部分语句落在测试版行号表的行上：TOD_ASSERT 把 __LINE__ 推进 TodAssertFailed 的参数，行号是测试版机器码的一部分。删掉这些空行不影响 1051。
+void EffectSystem::Update()  //0x445890
 {
-	TodParticleSystem* aParticle = nullptr;
-	while (mParticleHolder->mParticleSystems.IterateNext(aParticle))
+	for (TodParticleSystem* aParticle = NULL; mParticleHolder->mParticleSystems.IterateNext(aParticle); )
+	{
 		if (!aParticle->mIsAttachment)
+		{
 			aParticle->Update();
+		}
+	}
 
-	Trail* aTrail = nullptr;
-	while (mTrailHolder->mTrails.IterateNext(aTrail))
-		if (!aTrail->mIsAttachment)
-			aTrail->Update();
-
-	Reanimation* aReanim = nullptr;
-	while (mReanimationHolder->mReanimations.IterateNext(aReanim))
+	for (Reanimation* aReanim = NULL; mReanimationHolder->mReanimations.IterateNext(aReanim); )  // [1051] 原版的顺序是 粒子 → 动画 → 轨迹（原为 粒子 → 轨迹 → 动画）
+	{
 		if (!aReanim->mIsAttachment)
+		{
 			aReanim->Update();
+		}
+	}
+
+	for (Trail* aTrail = NULL; mTrailHolder->mTrails.IterateNext(aTrail); )
+	{
+		if (!aTrail->mIsAttachment)
+
+			aTrail->Update();
+	}
+
+
+
 }
-
-// #################################################################################################### //
-// #################################################################################################### //
-// #################################################################################################### //
-
-static TriVertex		gTodVertexReservoir[64];
-static unsigned int		gTodVertexReservoirUsed = 0;
-
+static TriVertex		gTodVertexReservoir[64];   
+static unsigned int		gTodVertexReservoirUsed = 0;  //[0x6A9EBC]  1051 的位址：Tod_leClip／reClip／teClip／beClip／clipShape（445D00 起）读写 [6A9EBC]，紧接在 gEffectSystem（6A9EB8）之后；测试版 6B0514（gEffectSystem 6B0510 之后）
 static int FixedFloor(int x)
 {
 	if (x > 0)
@@ -133,9 +170,7 @@ static int FixedFloor(int x)
 	else
 		return (x & 0xFFFF0000) - 0x10000;
 }
-
-//0x4459B0
-static inline void Tod_Tod_lClip(TriVertex& dst, const TriVertex& on, const TriVertex& off, const float edge)
+static inline void Tod_Tod_lClip(TriVertex& dst, const TriVertex& on, const TriVertex& off, const float edge)  //0x4459B0
 {
 	float delta = (edge - off.x) / (on.x - off.x);
 	dst.x = off.x + (on.x - off.x) * delta;
@@ -161,9 +196,7 @@ static inline void rClip(TriVertex& dst, const TriVertex& on, const TriVertex& o
 		((int)((off.color >>  8 & 0xff) + ((on.color >>  8 & 0xff) - (off.color >>  8 & 0xff)) * delta) << 8) |
 		((int)((off.color       & 0xff) + ((on.color       & 0xff) - (off.color       & 0xff)) * delta));
 }
-
-//0x445B50
-static inline void Tod_tClip(TriVertex& dst, const TriVertex& on, const TriVertex& off, const float edge)
+static inline void Tod_tClip(TriVertex& dst, const TriVertex& on, const TriVertex& off, const float edge)  //0x445B50
 {
 	float delta = (edge - off.y) / (on.y - off.y);
 	dst.x = off.x + (on.x - off.x) * delta;
@@ -189,9 +222,7 @@ static inline void Tod_bClip(TriVertex& dst, const TriVertex& on, const TriVerte
 		((int)((off.color >>  8 & 0xff) + ((on.color >>  8 & 0xff) - (off.color >>  8  & 0xff)) * delta) <<  8) |
 		((int)((off.color       & 0xff) + ((on.color       & 0xff) - (off.color        & 0xff)) * delta));
 }
-
-//0x445D00
-static inline unsigned int Tod_leClip(TriVertex** src, TriVertex** dst, const float edge)
+static inline unsigned int Tod_leClip(TriVertex** src, TriVertex** dst, const float edge)  //0x445D00
 {
 	TriVertex** _dst = dst;
 
@@ -229,9 +260,7 @@ static inline unsigned int Tod_leClip(TriVertex** src, TriVertex** dst, const fl
 	*dst = 0;
 	return static_cast<int>(dst - _dst);
 }
-
-//0x445E00
-static inline unsigned int Tod_reClip(TriVertex** src, TriVertex** dst, const float edge)
+static inline unsigned int Tod_reClip(TriVertex** src, TriVertex** dst, const float edge)  //0x445E00
 {
 	TriVertex** _dst = dst;
 
@@ -269,9 +298,7 @@ static inline unsigned int Tod_reClip(TriVertex** src, TriVertex** dst, const fl
 	*dst = 0;
 	return static_cast<int>(dst - _dst);
 }
-
-//0x445F00
-static inline unsigned int Tod_teClip(TriVertex** src, TriVertex** dst, const float edge)
+static inline unsigned int Tod_teClip(TriVertex** src, TriVertex** dst, const float edge)  //0x445F00
 {
 	TriVertex** _dst = dst;
 
@@ -309,9 +336,7 @@ static inline unsigned int Tod_teClip(TriVertex** src, TriVertex** dst, const fl
 	*dst = 0;
 	return static_cast<int>(dst - _dst);
 }
-
-//0x446000
-static inline unsigned int Tod_beClip(TriVertex** src, TriVertex** dst, const float edge)
+static inline unsigned int Tod_beClip(TriVertex** src, TriVertex** dst, const float edge)  //0x446000
 {
 	TriVertex** _dst = dst;
 
@@ -349,9 +374,7 @@ static inline unsigned int Tod_beClip(TriVertex** src, TriVertex** dst, const fl
 	*dst = 0;
 	return static_cast<int>(dst - _dst);
 }
-
-//0x446100
-static inline int Tod_clipShape(TriVertex** dst, TriVertex* src, const float left, const float right, const float top, const float bottom)
+static inline int Tod_clipShape(TriVertex** dst, TriVertex* src, const float left, const float right, const float top, const float bottom)  //0x446100
 {
 	gTodVertexReservoirUsed = 0;
 
@@ -370,19 +393,9 @@ static inline int Tod_clipShape(TriVertex** dst, TriVertex* src, const float lef
 		return 0;
 	return Tod_beClip(buf, dst, bottom);
 }
-
-bool gTodTriangleDrawAdditive = false;
-
-#include "TodDrawTriangleInc.cpp"
-
-//0x4461B0
-TodTriangleGroup::TodTriangleGroup()
+TodTriangleGroup::TodTriangleGroup()  //0x4461B0
 {
-	for (int i = 0; i < 256; i++)
-		for (int j = 0; j < 3; j++)
-			mVertArray[i][j].color = 0UL;
-
-	mImage = nullptr;
+	mImage = NULL;  // 说明见档尾（TodTriangleGroup::TodTriangleGroup）
 	mTriangleCount = 0;
 	mDrawMode = Graphics::DRAWMODE_NORMAL;
 }
@@ -390,35 +403,61 @@ TodTriangleGroup::TodTriangleGroup()
 //0x4461F0
 void TodTriangleGroup::DrawGroup(Graphics* g)
 {
-	if (mImage && mTriangleCount)
+	// 原为 if (mImage && mTriangleCount) { … } 包住整个函数体。测试版 441FD0 的行号：405 左大括号、406 比 mImage、411 比 mTriangleCount、
+	//        416 Is3DAccelerated，最后一句 439 紧接着函数的右大括号 440——两个各自提早 return 的 if（各占 if／{／return／}／空行 五行）。逻辑相同
+	if (mImage == NULL)
 	{
-		if (!gSexyAppBase->Is3DAccelerated() && mDrawMode == Graphics::DRAWMODE_ADDITIVE)
-			gTodTriangleDrawAdditive = true;
-		TodSandImageIfNeeded(mImage);
-
-		if (DDImage::Check3D(g->mDestImage))
-		{
-			DDImage* anImage = (DDImage*)g->mDestImage;
-			mImage->mDrawn = true;
-			anImage->mDDInterface->mD3DInterface->DrawTrianglesTex(mVertArray, mTriangleCount, Color::White, mDrawMode, mImage, 0.0f, 0.0f, g->mLinearBlend);
-		}
-		else
-		{
-			g->mDestImage->BltTrianglesTex(mImage, mVertArray, mTriangleCount, Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT), Color::White, mDrawMode, 0.0f, 0.0f, g->mLinearBlend);
-		}
-
-		mTriangleCount = 0;
-		gTodTriangleDrawAdditive = false;
+		return;
 	}
+
+	if (mTriangleCount == 0)
+	{
+		return;
+	}
+
+	if (!gSexyAppBase->Is3DAccelerated() && mDrawMode == Graphics::DRAWMODE_ADDITIVE)
+		gTodTriangleDrawAdditive = true;
+	TodSandImageIfNeeded(mImage);
+
+	if (DDImage::Check3D(g->mDestImage))
+	{
+		DDImage* anImage = (DDImage*)g->mDestImage;
+		mImage->mDrawn = true;
+		anImage->mDDInterface->mD3DInterface->DrawTrianglesTex(mVertArray, mTriangleCount, Color::White, mDrawMode, mImage, 0.0f, 0.0f, g->mLinearBlend);
+	}
+	else
+	{
+		g->mDestImage->BltTrianglesTex(mImage, mVertArray, mTriangleCount, Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT), Color::White, mDrawMode, 0.0f, 0.0f, g->mLinearBlend);
+	}
+
+	mTriangleCount = 0;
+	gTodTriangleDrawAdditive = false;
 }
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x446300
 void TodTriangleGroup::AddTriangle(Graphics* g, Image* theImage, const SexyMatrix3& theMatrix, const Rect& theClipRect, const Color& theColor, int theDrawMode, const Rect& theSrcRect)
 {
-	TOD_ASSERT(theImage != nullptr);
+	TOD_ASSERT(theImage != NULL);
 
-	if (mTriangleCount > 0 && (mDrawMode != theDrawMode || mImage != theImage))
-		DrawGroup(g);
+	if (mTriangleCount > 0)
+	{
+		if (mDrawMode != theDrawMode || mImage != theImage)
+		{
+			DrawGroup(g);
+		}
+	}
 	mImage = theImage;
 	mDrawMode = theDrawMode;
 
@@ -434,6 +473,7 @@ void TodTriangleGroup::AddTriangle(Graphics* g, Image* theImage, const SexyMatri
 	p[3].x = x + theSrcRect.mWidth;
 	p[3].y = y + theSrcRect.mHeight;
 	SexyVector2 tp[4];
+
 	for (int i = 0; i < 4; i++)
 	{
 		tp[i] = theMatrix * p[i];
@@ -441,36 +481,55 @@ void TodTriangleGroup::AddTriangle(Graphics* g, Image* theImage, const SexyMatri
 		tp[i].y -= 0.5f;
 	}
 
-	TOD_ASSERT(theSrcRect.mX >= 0 && theSrcRect.mWidth >= 0 && theSrcRect.mX + theSrcRect.mWidth <= mImage->mWidth);
-	TOD_ASSERT(theSrcRect.mY >= 0 && theSrcRect.mHeight >= 0 && theSrcRect.mY + theSrcRect.mHeight <= mImage->mHeight);
+	TOD_ASSERT(theSrcRect.mX >= 0 && theSrcRect.mWidth >=0 && theSrcRect.mX + theSrcRect.mWidth <= mImage->mWidth);  // 断言原文照测试版 442090
+	TOD_ASSERT(theSrcRect.mY >= 0 && theSrcRect.mHeight >=0 && theSrcRect.mY + theSrcRect.mHeight <= mImage->mHeight);  // 断言原文照测试版 442090
 
 	float aOneOverWidth = 1.0f / mImage->mWidth;
 	float aOneOverHeight = 1.0f / mImage->mHeight;
 	float aTexX1 = aOneOverWidth * theSrcRect.mX;
+
 	float aTexY1 = aOneOverHeight * theSrcRect.mY;
 	float aTexX2 = aOneOverWidth * (theSrcRect.mX + theSrcRect.mWidth);
 	float aTexY2 = aOneOverHeight * (theSrcRect.mY + theSrcRect.mHeight);
+
+
+
+
+
+
+
+
+
 	unsigned int aTexColor = theColor.ToInt();
 
 	bool aNoClipping = false;
-	TriVertex aVertBuffer[2][3];
-	register TriVertex (*aTriRef)[3] = aVertBuffer;
-	if (mTriangleCount + 2 <= MAX_TRIANGLES)
+	// 原为 TriVertex aVertBuffer[2][3];（预设建构函式 color = 0，6 个顶点各一个存入）。测试版 PDB 442090 的 aVertBuffer 是型别 72CDh
+	TodTriVertex aVertBuffer[2][3];  //        （120 位元组，一维的 TodTriVertex[6]；写成 [2][3] 机器码相同。TodTriVertex 没有建构函式），1051 446300 起没有这 6 个存入。两个类别的成员与配置相同；6 个顶点都先写后读：结果相同
+	register TriVertex (*aTriRef)[3] = (TriVertex (*)[3])aVertBuffer;
+	if (mTriangleCount + 2 <= MAX_TRIANGLES_PER_DRAW)
 	{
-		if ((
-				theClipRect.mX == 0 && theClipRect.mY == 0 && theClipRect.mWidth == BOARD_WIDTH && theClipRect.mHeight == BOARD_HEIGHT && gSexyAppBase->Is3DAccelerated()
-			) || (
-				theClipRect.mX <= tp[0].x && theClipRect.mX + theClipRect.mWidth >= tp[0].x && 
-				theClipRect.mX <= tp[1].x && theClipRect.mX + theClipRect.mWidth >= tp[1].x &&
-				theClipRect.mX <= tp[2].x && theClipRect.mX + theClipRect.mWidth >= tp[2].x && 
-				theClipRect.mX <= tp[3].x && theClipRect.mX + theClipRect.mWidth >= tp[3].x &&
-				theClipRect.mY <= tp[0].y && theClipRect.mY + theClipRect.mHeight >= tp[0].y && 
-				theClipRect.mY <= tp[1].y && theClipRect.mY + theClipRect.mHeight >= tp[1].y &&
-				theClipRect.mY <= tp[2].y && theClipRect.mY + theClipRect.mHeight >= tp[2].y && 
-				theClipRect.mY <= tp[3].y && theClipRect.mY + theClipRect.mHeight >= tp[3].y
-			))
+		// 原为一个 if ((A) || (B)) { aNoClipping = true; aTriRef = …; mTriangleCount += 2; }，B 里的比较写成 theClipRect.mX <= tp[i].x …。
+		//        测试版 442090（行号 513／518／525／528／533／534）是 if (A) 设旗标、else if (B) 设旗标、之后 if (aNoClipping) 才取 aTriRef。
+		if (theClipRect.mX == 0 && theClipRect.mY == 0 && theClipRect.mWidth == BOARD_WIDTH && theClipRect.mHeight == BOARD_HEIGHT && gSexyAppBase->Is3DAccelerated())  // 说明见档尾（TodTriangleGroup::AddTriangle）
 		{
 			aNoClipping = true;
+		}
+
+		else if (tp[0].x >= theClipRect.mX && tp[0].x <= theClipRect.mX + theClipRect.mWidth &&
+				tp[1].x >= theClipRect.mX && tp[1].x <= theClipRect.mX + theClipRect.mWidth &&
+				tp[2].x >= theClipRect.mX && tp[2].x <= theClipRect.mX + theClipRect.mWidth && 
+				tp[3].x >= theClipRect.mX && tp[3].x <= theClipRect.mX + theClipRect.mWidth &&
+				tp[0].y >= theClipRect.mY && tp[0].y <= theClipRect.mY + theClipRect.mHeight && 
+				tp[1].y >= theClipRect.mY && tp[1].y <= theClipRect.mY + theClipRect.mHeight &&
+				tp[2].y >= theClipRect.mY && tp[2].y <= theClipRect.mY + theClipRect.mHeight && 
+				tp[3].y >= theClipRect.mY && tp[3].y <= theClipRect.mY + theClipRect.mHeight)
+		{
+
+			aNoClipping = true;
+		}
+
+		if (aNoClipping)
+		{
 			aTriRef = &mVertArray[mTriangleCount];
 			mTriangleCount += 2;
 		}
@@ -507,14 +566,21 @@ void TodTriangleGroup::AddTriangle(Graphics* g, Image* theImage, const SexyMatri
 	aTriRef[1][2].v = aTexY2;
 	aTriRef[1][2].color = aTexColor;
 
+
+
+
+
 	if (aNoClipping)
 	{
-		if (mTriangleCount == MAX_TRIANGLES)
+		if (mTriangleCount == MAX_TRIANGLES_PER_DRAW)
+
 			DrawGroup(g);
 	}
 	else
 	{
 		TriVertex* clipped[64];
+
+
 		float clipX0 = theClipRect.mX;
 		float clipY0 = theClipRect.mY;
 		float clipX1 = theClipRect.mX + theClipRect.mWidth;
@@ -522,29 +588,46 @@ void TodTriangleGroup::AddTriangle(Graphics* g, Image* theImage, const SexyMatri
 		
 		for (int i = 0; i < 2; i++)
 		{
+
+
 			int vCount = Tod_clipShape(clipped, aTriRef[i], clipX0, clipX1, clipY0, clipY1);
+
+
 			for (int j = 0; j < vCount - 2; j++)
 			{
-				TriVertex* pVert = mVertArray[mTriangleCount];
-				pVert[0].x = clipped[0]->x;
-				pVert[0].y = clipped[0]->y;
-				pVert[0].u = clipped[0]->u;
-				pVert[0].v = clipped[0]->v;
-				pVert[0].color = clipped[0]->color;
-				pVert[1].x = clipped[j + 1]->x;
-				pVert[1].y = clipped[j + 1]->y;
-				pVert[1].u = clipped[j + 1]->u;
-				pVert[1].v = clipped[j + 1]->v;
-				pVert[1].color = clipped[j + 1]->color;
-				pVert[2].x = clipped[j + 2]->x;
-				pVert[2].y = clipped[j + 2]->y;
-				pVert[2].u = clipped[j + 2]->u;
-				pVert[2].v = clipped[j + 2]->v;
-				pVert[2].color = clipped[j + 2]->color;
-				if (++mTriangleCount == MAX_TRIANGLES)
+				TriVertex* pVert = mVertArray[mTriangleCount];  // 说明见档尾（TodTriangleGroup::AddTriangle #2）
+				pVert[0] = *clipped[0];
+				pVert[1] = *clipped[j + 1];
+				pVert[2] = *clipped[j + 2];
+
+				mTriangleCount++;
+
+				if (mTriangleCount == MAX_TRIANGLES_PER_DRAW)
+
 					DrawGroup(g);
 			}
 		}
 	}
 }
+
+// ======== 档尾的说明 ========
+// 正文的行大多照测试版的行号表排，有些地方没有空行可放说明：那些说明写在这里，按函数分段，
+// 正文原处的行尾有记号。
+//
+// ---- TodTriangleGroup::TodTriangleGroup ----
+// [1051] 上游这里还有 for (i < 256) for (j < 3) mVertArray[i][j].color = 0UL;。原版只有编译器替 TriVertex mVertArray[256][3] 产生的建构循环
+//        （TriVertex() { color = 0; }：4461B0 mov edx,2FFh / lea ecx,[eax+14h] / 4461C0 mov dword ptr [ecx],0 / add ecx,14h / sub edx,1 / jns），
+//        接着就是下面三个赋值（4461CE mov dword ptr [eax],0 / mov [eax+3C04h],0 / mov [eax+3C08h],0）——那两层循环是多出来的第二遍清零。
+//
+// ---- TodTriangleGroup::AddTriangle ----
+//        每个比较都先载入 tp、后载入裁切矩形的值（fld tp / fld clip / fcom st(1) / test ah,41h）。原版 4464B1～446691 的比较序列与遮罩相同。
+//        逻辑不变（a <= b 与 b >= a 在无序时都是假；比较的先后与短路次序不变）
+//
+//
+// ---- TodTriangleGroup::AddTriangle #2 ----
+// 原为逐个成员复制（15 句 fld／fstp）、if (++mTriangleCount == MAX_TRIANGLES)。原版 446825～446882 每个顶点 5 组 mov 载入／存入
+//        （结构体整个复制）；测试版 442090：598 pVert、599／600／601 各一个顶点、603 mTriangleCount 加一、605 判断、607 DrawGroup
+//
+ 
+ 
 

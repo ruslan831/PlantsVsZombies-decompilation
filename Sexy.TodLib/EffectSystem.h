@@ -7,7 +7,7 @@
 #include "../SexyAppFramework/Graphics.h"
 using namespace Sexy;
 
-#define MAX_TRIANGLES 256
+#define MAX_TRIANGLES_PER_DRAW 256
 
 class TodTriVertex
 {
@@ -23,7 +23,7 @@ class TodTriangleGroup
 {
 public:
     Image*                      mImage;
-    TriVertex                   mVertArray[MAX_TRIANGLES][3];
+    TriVertex                   mVertArray[MAX_TRIANGLES_PER_DRAW][3];
     int                         mTriangleCount;
     int                         mDrawMode;
 
@@ -141,8 +141,8 @@ public:
     AttachmentHolder*           mAttachmentHolder;
 
 public:
-    EffectSystem() : mParticleHolder(nullptr), mTrailHolder(nullptr), mReanimationHolder(nullptr), mAttachmentHolder(nullptr) { }
-    ~EffectSystem() { }
+    EffectSystem();  // inline here in the upstream; the beta defines it in EffectSystem.cpp lines 18-23 (530780)
+    ~EffectSystem();  // inline here in the upstream; the beta defines it in EffectSystem.cpp lines 26-27 (empty, folded at 50F280)
 
     void                        EffectSystemInitialize();
     void                        EffectSystemDispose();

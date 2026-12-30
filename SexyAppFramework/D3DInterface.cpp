@@ -1,4 +1,4 @@
-#include "D3DInterface.h"
+﻿#include "D3DInterface.h"
 #include "DDInterface.h"
 #include "Graphics.h"
 #include "DirectXErrorString.h"
@@ -205,6 +205,7 @@ HRESULT CALLBACK D3DInterface::PixelFormatsCallback(LPDDPIXELFORMAT theFormat, L
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+//0x564960
 void D3DInterface::UpdateViewport()
 {
 	HRESULT hr;
@@ -216,13 +217,12 @@ void D3DInterface::UpdateViewport()
 	::ClientToScreen(mHWnd, &aTopLeft);
 	::ClientToScreen(mHWnd, &aBotRight);
 
-	RECT aScreenRect = {aTopLeft.x, aTopLeft.y, aBotRight.x, aBotRight.y};
-
 	D3DVIEWPORT7 &aD3DViewport = mD3DViewport;
 	aD3DViewport.dwX = 0;
 	aD3DViewport.dwY = 0;
-	aD3DViewport.dwWidth = aScreenRect.right - aScreenRect.left;
-	aD3DViewport.dwHeight = aScreenRect.bottom - aScreenRect.top;
+	// [1051] 5649C4～5649D2：宽高直接取 mWidth／mHeight（上游取客户区换成屏幕坐标之后的宽高）
+	aD3DViewport.dwWidth = mWidth;
+	aD3DViewport.dwHeight = mHeight;
 	aD3DViewport.dvMinZ = 0; //-2048.0f;
 	aD3DViewport.dvMaxZ = 1; //2048.0f;
 
@@ -1383,7 +1383,13 @@ void PointClipper<Pred>::ClipPoints(int n, float clipVal, VertexList &in, Vertex
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
-static void DrawPolyClipped(LPDIRECT3DDEVICE7 theDevice, const Rect *theClipRect, const VertexList &theList)
+// 上游没有这个 static 函数（名字照测试版的 map）；DrawPolyClipped 的行为和上游相同。
+// [1051] 原版 5667D0（0.9.9.1029 的 map：static 的 BuildClippedPrimitive(_D3DPRIMITIVETYPE, const TRect<int>*, const VertexList&, VertexList&)，
+//        参数名是推测）。上游把四次裁切写在 DrawPolyClipped 里；这个函数有两个呼叫者：DrawPolyClipped（push 6）、BltTriangles（push 4）。
+//        D3DPT_TRIANGLEFAN 把裁完的多边形整个复制出去（566580 VertexList::operator=，不内联）；D3DPT_TRIANGLELIST 拆成 (0,i+1,i+2) 三角形。
+//        顶点数是无符号的（56692B jb、56695B jbe）。扇形分支里的 aNumVertices >= 3 是多余的检查，生成的指令里没有它，
+//        整个建置里拿掉它也编成一样（对照建置）；operator= 两种写法都不内联（0.9.9.1029 575F84 同样不内联）
+static void BuildClippedPrimitive(D3DPRIMITIVETYPE thePrimType, const Rect *theClipRect, const VertexList &theList, VertexList &theOutList)
 {
 	VertexList l1, l2;
 	l1 = theList;
@@ -1400,10 +1406,38 @@ static void DrawPolyClipped(LPDIRECT3DDEVICE7 theDevice, const Rect *theClipRect
 	aLessClipper.ClipPoints(0,left,*in,*out); std::swap(in,out); out->clear();
 	aLessClipper.ClipPoints(1,top,*in,*out); std::swap(in,out); out->clear();
 	aGreaterClipper.ClipPoints(0,right,*in,*out); std::swap(in,out); out->clear();
-	aGreaterClipper.ClipPoints(1,bottom,*in,*out); 
+	aGreaterClipper.ClipPoints(1,bottom,*in,*out);
 
 	VertexList &aList = *out;
-	
+	DWORD aNumVertices = aList.size();
+
+	if (aNumVertices >= 3)
+	{
+		if (thePrimType == D3DPT_TRIANGLEFAN)
+		{
+			if (aNumVertices >= 3)
+				theOutList = aList;
+		}
+		else if (thePrimType == D3DPT_TRIANGLELIST)
+		{
+			for (DWORD i = 0; i < aNumVertices - 2; i++)
+			{
+				theOutList.push_back(aList[0]);
+				theOutList.push_back(aList[i+1]);
+				theOutList.push_back(aList[i+2]);
+			}
+		}
+	}
+}
+
+///////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////
+// [1051] 原版 566AA0：上游把四次裁切写在这里，原版在 BuildClippedPrimitive 里（566AF3 push 6）；画法与行为相同
+static void DrawPolyClipped(LPDIRECT3DDEVICE7 theDevice, const Rect *theClipRect, const VertexList &theList)
+{
+	VertexList aList;
+	BuildClippedPrimitive(D3DPT_TRIANGLEFAN, theClipRect, theList, aList);
+
 	if (aList.size() >= 3)
 		D3DInterface::CheckDXError(theDevice->DrawPrimitive(D3DPT_TRIANGLEFAN, gVertexType, &aList[0], aList.size(), 0),"DrawPrimitive (Tri) 2");
 }
@@ -1543,8 +1577,17 @@ void TextureData::BltTransformed(LPDIRECT3DDEVICE7 theDevice, const SexyMatrix3 
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
-void TextureData::BltTriangles(LPDIRECT3DDEVICE7 theDevice, const TriVertex theVertices[][3], int theNumTriangles, DWORD theColor, float tx, float ty)
-{	
+// 最后一个参数依 0.9.9.1029 的修饰名（名字是推测）。
+// [1051] 5671F0 用它（567384 cmp [ebp+20h],edi、56740E 交给 5667D0）。
+// [1051] 原版 5671F0：只有第一个分支（整张贴图在一块里）用 theClipRect——每个三角形先照常放进缓存，theClipRect 不是 NULL 时
+//        经 BuildClippedPrimitive 裁成三角形列表（56743B，push 4），取代缓存里的那一个；一个都不剩时原来的三角形留在缓存里照画
+//        （567458 je 跳过 aVertexCacheNum--）。第二个分支不裁（原版也没有用到 theClipRect）。
+//        【会改变行为】（照原版）：只在 3D 加速模式、经 DDImage::BltTrianglesTex（5859F0）带着裁切矩形画的三角形——Graphics::DrawTrianglesTex
+//        （PoolEffect.cpp 的泳池底、阴影、水纹，Trail.cpp）与 CreditScreen.cpp 的 DrawDisco（矩形是整个画面）——部分在矩形外的会被裁掉；完全在里面或完全在外的不变。
+//        小型实验：本函数 809 条、BuildClippedPrimitive 180 条、TodTriangleGroup::DrawGroup 79 条都和 1051 逐条相同；
+//        （DrawGroup 4461F0 在 44628C 直接呼叫 568E30，裁切矩形传 NULL：446263 push 0）
+void TextureData::BltTriangles(LPDIRECT3DDEVICE7 theDevice, const TriVertex theVertices[][3], int theNumTriangles, DWORD theColor, float tx, float ty, const Rect* theClipRect)
+{
 	if ((mMaxTotalU <= 1.0) && (mMaxTotalV <= 1.0))
 	{
 		D3DInterface::CheckDXError(theDevice->SetTexture(0, mTextures[0].mTexture),"SetTexture gTexture");
@@ -1583,7 +1626,37 @@ void TextureData::BltTriangles(LPDIRECT3DDEVICE7 theDevice, const TriVertex theV
 			aD3DVertex[2].specular = 0;
 			aD3DVertex[2].tu = aTriVerts[2].u * mMaxTotalU;
 			aD3DVertex[2].tv = aTriVerts[2].v * mMaxTotalV;
-			
+
+			if (theClipRect != NULL)	// [1051] 原版 567384～567552（两个列表在放顶点之前就都建好：5673E4 EH 状态 1）
+			{
+				VertexList aList, aClippedList;
+				aList.push_back(aD3DVertex[0]);
+				aList.push_back(aD3DVertex[1]);
+				aList.push_back(aD3DVertex[2]);
+
+				BuildClippedPrimitive(D3DPT_TRIANGLELIST, theClipRect, aList, aClippedList);
+
+				int aNumClippedTriangles = aClippedList.size() / 3;
+				if (aNumClippedTriangles != 0)
+				{
+					aVertexCacheNum--;
+					D3DTLVERTEX* aClippedVerts = &aClippedList[0];	// [1051] 原版循环前只读一次 mVerts（56746B），循环里不再读
+					for (int i = 0; i < aNumClippedTriangles; i++)
+					{
+						D3DTLVERTEX* aClippedVertex = (D3DTLVERTEX*) aVertexCache[aVertexCacheNum++];
+						aClippedVertex[0] = aClippedVerts[i*3];
+						aClippedVertex[1] = aClippedVerts[i*3+1];
+						aClippedVertex[2] = aClippedVerts[i*3+2];
+
+						if (aVertexCacheNum == 100)
+						{
+							D3DInterface::CheckDXError(theDevice->DrawPrimitive(D3DPT_TRIANGLELIST, gVertexType, aVertexCache, aVertexCacheNum*3, 0),"DrawPrimitive (TriList clipped)");	// [1051] 字串 671AEC
+							aVertexCacheNum = 0;
+						}
+					}
+				}
+			}
+
 			if ((aVertexCacheNum == 100) || (aTriangleNum == theNumTriangles - 1))
 			{
 				// Flush the triangles now
@@ -2153,7 +2226,8 @@ void D3DInterface::DrawTriangleTex(const TriVertex &p1, const TriVertex &p2, con
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
-void D3DInterface::DrawTrianglesTex(const TriVertex theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, Image *theTexture, float tx, float ty, bool blend)
+// 最后一个参数依 0.9.9.1029 的修饰名（名字是推测）；[1051] 568E30 把它推给 5671F0（568E9B push edx）
+void D3DInterface::DrawTrianglesTex(const TriVertex theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, Image *theTexture, float tx, float ty, bool blend, const Rect* theClipRect)
 {
 	if (!PreDraw())
 		return;
@@ -2164,13 +2238,13 @@ void D3DInterface::DrawTrianglesTex(const TriVertex theVertices[][3], int theNum
 		return;
 
 	SetupDrawMode(theDrawMode, theColor, theTexture);
-	DWORD aColor = RGBA_MAKE(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha);			
-	
+	DWORD aColor = RGBA_MAKE(theColor.mRed, theColor.mGreen, theColor.mBlue, theColor.mAlpha);
+
 	TextureData *aData = (TextureData*)aSrcMemoryImage->mD3DData;
 
 	SetLinearFilter(mD3DDevice, blend);	
 
-	aData->BltTriangles(mD3DDevice, theVertices, theNumTriangles, aColor, tx, ty);
+	aData->BltTriangles(mD3DDevice, theVertices, theNumTriangles, aColor, tx, ty, theClipRect);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -1,4 +1,4 @@
-#ifndef __TODPARTICLE_H__
+ï»¿#ifndef __TODPARTICLE_H__
 #define __TODPARTICLE_H__
 
 #include "TodList.h"
@@ -16,72 +16,72 @@ using namespace Sexy;
 #define MAX_PARTICLE_FIELDS 4
 
 // ######################################################################################################################################################
-// ############################################################# ÒÔÏÂÎªÁ£×ÓÏµÍ³¶¨ÒåÏà¹ØÄÚÈİ #############################################################
+// ############################################################# ä»¥ä¸‹ä¸ºç²’å­ç³»ç»Ÿå®šä¹‰ç›¸å…³å†…å®¹ #############################################################
 // ######################################################################################################################################################
 
 enum ParticleFlags
 {
-    PARTICLE_RANDOM_LAUNCH_SPIN,        // Ëæ»ú·¢ÉäĞı×ª£¬Ö¸¶¨Á£×ÓÔÚ·¢ÉäÊ±Ê¹ÓÃ [0, 2¦Ğ] ÄÚËæ»úµÄ³õÊ¼Ğı×ª½Ç¶È
-    PARTICLE_ALIGN_LAUNCH_SPIN,         // ¶ÔÆë·¢Éä½Ç¶È£¬Ö¸¶¨Á£×ÓÔÚ·¢ÉäÊ±µÄ³õÊ¼Ğı×ª½Ç¶ÈÓë·¢Éä·½ÏòÒ»ÖÂ£¨ÓÅÏÈ¼¶µÍÓÚËæ»ú·¢ÉäĞı×ª£©
-    PARTICLE_ALIGN_TO_PIXELS,           // ¶ÔÆëÖÁÏñËØ£¬Ö¸¶¨Á£×ÓäÖÈ¾Ê±µÄ×ø±êËÄÉáÎåÈëµØ¶ÔÆëÖÁÕûÊıÏñËØÖµ
-    PARTICLE_SYSTEM_LOOPS,              // ÏµÍ³Ñ­»·£¬Ö¸¶¨·¢ÉäÆ÷ÔÚÉúÃüÖÜÆÚ½áÊøºóÁ¢¼´»Øµ½ÖÜÆÚÆğÊ¼µÄÊ±¿Ì
-    PARTICLE_PARTICLE_LOOPS,            // Á£×ÓÑ­»·£¬Ö¸¶¨Á£×ÓÔÚÉúÃüÖÜÆÚ½áÊøºóÁ¢¼´»Øµ½ÖÜÆÚÆğÊ¼µÄÊ±¿Ì
-    PARTICLE_PARTICLES_DONT_FOLLOW,     // Á£×Ó²»¸úËæ£¬Ö¸¶¨µ±Á£×Ó·¢ÉäÆ÷µÄÎ»ÖÃÒÆ¶¯Ê±£¬ÒÑ·¢ÉäµÄÁ£×Ó²»ËæÖ®ÒÆ¶¯
-    PARTICLE_RANDOM_START_TIME,         // Ëæ»ú³õÊ¼Ê±¿Ì£¬Ö¸¶¨Á£×Ó³õÊ¼Ê±µÄ´æÔÚÊ±¼äÎª 0 ÖÁ×î´ó³ÖĞøÊ±¼äÖ®¼äµÄËæ»úÖµ
-    PARTICLE_DIE_IF_OVERLOADED,         // ¹ıÔØÏŞÖÆ£¬Ö¸¶¨ÔÚÁ£×ÓÊıÁ¿¹ı¶àÊ±£¬¸Ã·¢ÉäÆ÷ËùÊôµÄÁ£×ÓÏµÍ³ÎŞ·¨±»´´½¨
-    PARTICLE_ADDITIVE,                  // µş¼ÓÄ£Ê½£¬Ö¸¶¨Á£×ÓäÖÈ¾Ê±¹Ì¶¨Ê¹ÓÃµş¼Ó£¨Additive£©Ä£Ê½
-    PARTICLE_FULLSCREEN,                // È«ÆÁÄ£Ê½£¬Ö¸¶¨Á£×ÓÔÚäÖÈ¾Ê±¸ÄÎªÌî³äÒ»¸öÆÁÄ»´óĞ¡µÄ¾ØĞÎ
-    PARTICLE_SOFTWARE_ONLY,             // ½öÈí¼şäÖÈ¾£¬Ö¸¶¨Á£×Ó½öÔÚÎ´¿ªÆô 3D ¼ÓËÙÊ±¿É±»äÖÈ¾
-    PARTICLE_HARDWARE_ONLY              // ½öÓ²¼şäÖÈ¾£¬Ö¸¶¨Á£×Ó½öÔÚÒÑ¿ªÆô 3D ¼ÓËÙÊ±¿É±»äÖÈ¾
+    PARTICLE_RANDOM_LAUNCH_SPIN,        // éšæœºå‘å°„æ—‹è½¬ï¼ŒæŒ‡å®šç²’å­åœ¨å‘å°„æ—¶ä½¿ç”¨ [0, 2Ï€] å†…éšæœºçš„åˆå§‹æ—‹è½¬è§’åº¦
+    PARTICLE_ALIGN_LAUNCH_SPIN,         // å¯¹é½å‘å°„è§’åº¦ï¼ŒæŒ‡å®šç²’å­åœ¨å‘å°„æ—¶çš„åˆå§‹æ—‹è½¬è§’åº¦ä¸å‘å°„æ–¹å‘ä¸€è‡´ï¼ˆä¼˜å…ˆçº§ä½äºéšæœºå‘å°„æ—‹è½¬ï¼‰
+    PARTICLE_ALIGN_TO_PIXELS,           // å¯¹é½è‡³åƒç´ ï¼ŒæŒ‡å®šç²’å­æ¸²æŸ“æ—¶çš„åæ ‡å››èˆäº”å…¥åœ°å¯¹é½è‡³æ•´æ•°åƒç´ å€¼
+    PARTICLE_SYSTEM_LOOPS,              // ç³»ç»Ÿå¾ªç¯ï¼ŒæŒ‡å®šå‘å°„å™¨åœ¨ç”Ÿå‘½å‘¨æœŸç»“æŸåç«‹å³å›åˆ°å‘¨æœŸèµ·å§‹çš„æ—¶åˆ»
+    PARTICLE_PARTICLE_LOOPS,            // ç²’å­å¾ªç¯ï¼ŒæŒ‡å®šç²’å­åœ¨ç”Ÿå‘½å‘¨æœŸç»“æŸåç«‹å³å›åˆ°å‘¨æœŸèµ·å§‹çš„æ—¶åˆ»
+    PARTICLE_PARTICLES_DONT_FOLLOW,     // ç²’å­ä¸è·Ÿéšï¼ŒæŒ‡å®šå½“ç²’å­å‘å°„å™¨çš„ä½ç½®ç§»åŠ¨æ—¶ï¼Œå·²å‘å°„çš„ç²’å­ä¸éšä¹‹ç§»åŠ¨
+    PARTICLE_RANDOM_START_TIME,         // éšæœºåˆå§‹æ—¶åˆ»ï¼ŒæŒ‡å®šç²’å­åˆå§‹æ—¶çš„å­˜åœ¨æ—¶é—´ä¸º 0 è‡³æœ€å¤§æŒç»­æ—¶é—´ä¹‹é—´çš„éšæœºå€¼
+    PARTICLE_DIE_IF_OVERLOADED,         // è¿‡è½½é™åˆ¶ï¼ŒæŒ‡å®šåœ¨ç²’å­æ•°é‡è¿‡å¤šæ—¶ï¼Œè¯¥å‘å°„å™¨æ‰€å±çš„ç²’å­ç³»ç»Ÿæ— æ³•è¢«åˆ›å»º
+    PARTICLE_ADDITIVE,                  // å åŠ æ¨¡å¼ï¼ŒæŒ‡å®šç²’å­æ¸²æŸ“æ—¶å›ºå®šä½¿ç”¨å åŠ ï¼ˆAdditiveï¼‰æ¨¡å¼
+    PARTICLE_FULLSCREEN,                // å…¨å±æ¨¡å¼ï¼ŒæŒ‡å®šç²’å­åœ¨æ¸²æŸ“æ—¶æ”¹ä¸ºå¡«å……ä¸€ä¸ªå±å¹•å¤§å°çš„çŸ©å½¢
+    PARTICLE_SOFTWARE_ONLY,             // ä»…è½¯ä»¶æ¸²æŸ“ï¼ŒæŒ‡å®šç²’å­ä»…åœ¨æœªå¼€å¯ 3D åŠ é€Ÿæ—¶å¯è¢«æ¸²æŸ“
+    PARTICLE_HARDWARE_ONLY              // ä»…ç¡¬ä»¶æ¸²æŸ“ï¼ŒæŒ‡å®šç²’å­ä»…åœ¨å·²å¼€å¯ 3D åŠ é€Ÿæ—¶å¯è¢«æ¸²æŸ“
 };
 
 enum ParticleFieldType
 {
     FIELD_INVALID,
-    FIELD_FRICTION,                     // Ä¦²ÁÁ¦³¡£º¸Ã³¡ÄÚÁ£×ÓµÄËÙ¶È°´Ò»¶¨±ÈÀı²»¶ÏË¥¼õ
-    FIELD_ACCELERATION,                 // ¼ÓËÙ¶È³¡£º¸Ã³¡ÄÚÁ£×ÓÒÔÒ»¶¨¼ÓËÙ¶È×ö¼ÓËÙÔË¶¯
-    FIELD_ATTRACTOR,                    // µ¯ĞÔÁ¦³¡£º¸Ã³¡ÄÚÁ£×Ó¼ÓËÙ¶ÈµÄ´óĞ¡ºÍ·½Ïò¾ùÊÜµ½Á£×ÓÓë·¢ÉäÆ÷Ö®¼ä¾àÀë´óĞ¡µÄÓ°Ïì
-    FIELD_MAX_VELOCITY,                 // ÏŞËÙ³¡£º¸Ã³¡ÄÚÁ£×ÓËÙ¶ÈµÄ´óĞ¡²»ÄÜ³¬¹ıÒ»¶¨µÄÉÏÏŞÖµ
-    FIELD_VELOCITY,                     // ÔÈËÙ³¡£º¸Ã³¡ÄÚÁ£×ÓËÙ¶ÈµÄ´óĞ¡×ÜÊÇÎªÒ»¸ø¶¨Öµ
-    FIELD_POSITION,                     // ¶¨Î»³¡£º¸Ã³¡ÄÚÁ£×ÓµÄÎ»ÖÃ×ÜÊÇÎªÒ»¸ø¶¨Öµ
-    FIELD_SYSTEM_POSITION,              // ÏµÍ³¶¨Î»³¡£º½ö·¢ÉäÆ÷¿ÉÓÃ£¬¸Ã³¡ÄÚ·¢ÉäÆ÷µÄÎ»ÖÃ×ÜÊÇÎªÒ»¸ø¶¨Öµ
-    FIELD_GROUND_CONSTRAINT,            // µØÃæÏŞÖÆ£ºÁ£×ÓµÄ×İÏòÎ»ÖÃ²»ÄÜµÍÓÚµØÃæ£¬ÇÒ½Ó´¥µØÃæÊ±»á´¥·¢µ¯ÆğĞ§¹û
-    FIELD_SHAKE,                        // Õğ¶¯£ºÁ£×ÓµÄ×ø±ê»áÓĞËæ»ú -1.0 µ½ +1.0 µÄÆ«ÒÆ£¬Ã¿Ö¡¶ÀÁ¢¼ÆËã
-    FIELD_CIRCLE,                       // ÒıÁ¦³¡£º¸Ã³¡ÄÚÁ£×ÓÎ§ÈÆ·¢ÉäÆ÷ÖĞĞÄ×öÔ²ÖÜÔË¶¯£¨¿¼ÂÇÎó²î£¬ÊµÎªÂİÏßÔË¶¯£©
-    FIELD_AWAY,                         // ³âÁ¦³¡£º¸Ã³¡ÄÚÁ£×ÓÑØ¾¶Ïò²»¶ÏÔ¶Àë·¢ÉäÆ÷ÖĞĞÄ
+    FIELD_FRICTION,                     // æ‘©æ“¦åŠ›åœºï¼šè¯¥åœºå†…ç²’å­çš„é€Ÿåº¦æŒ‰ä¸€å®šæ¯”ä¾‹ä¸æ–­è¡°å‡
+    FIELD_ACCELERATION,                 // åŠ é€Ÿåº¦åœºï¼šè¯¥åœºå†…ç²’å­ä»¥ä¸€å®šåŠ é€Ÿåº¦åšåŠ é€Ÿè¿åŠ¨
+    FIELD_ATTRACTOR,                    // å¼¹æ€§åŠ›åœºï¼šè¯¥åœºå†…ç²’å­åŠ é€Ÿåº¦çš„å¤§å°å’Œæ–¹å‘å‡å—åˆ°ç²’å­ä¸å‘å°„å™¨ä¹‹é—´è·ç¦»å¤§å°çš„å½±å“
+    FIELD_MAX_VELOCITY,                 // é™é€Ÿåœºï¼šè¯¥åœºå†…ç²’å­é€Ÿåº¦çš„å¤§å°ä¸èƒ½è¶…è¿‡ä¸€å®šçš„ä¸Šé™å€¼
+    FIELD_VELOCITY,                     // åŒ€é€Ÿåœºï¼šè¯¥åœºå†…ç²’å­é€Ÿåº¦çš„å¤§å°æ€»æ˜¯ä¸ºä¸€ç»™å®šå€¼
+    FIELD_POSITION,                     // å®šä½åœºï¼šè¯¥åœºå†…ç²’å­çš„ä½ç½®æ€»æ˜¯ä¸ºä¸€ç»™å®šå€¼
+    FIELD_SYSTEM_POSITION,              // ç³»ç»Ÿå®šä½åœºï¼šä»…å‘å°„å™¨å¯ç”¨ï¼Œè¯¥åœºå†…å‘å°„å™¨çš„ä½ç½®æ€»æ˜¯ä¸ºä¸€ç»™å®šå€¼
+    FIELD_GROUND_CONSTRAINT,            // åœ°é¢é™åˆ¶ï¼šç²’å­çš„çºµå‘ä½ç½®ä¸èƒ½ä½äºåœ°é¢ï¼Œä¸”æ¥è§¦åœ°é¢æ—¶ä¼šè§¦å‘å¼¹èµ·æ•ˆæœ
+    FIELD_SHAKE,                        // éœ‡åŠ¨ï¼šç²’å­çš„åæ ‡ä¼šæœ‰éšæœº -1.0 åˆ° +1.0 çš„åç§»ï¼Œæ¯å¸§ç‹¬ç«‹è®¡ç®—
+    FIELD_CIRCLE,                       // å¼•åŠ›åœºï¼šè¯¥åœºå†…ç²’å­å›´ç»•å‘å°„å™¨ä¸­å¿ƒåšåœ†å‘¨è¿åŠ¨ï¼ˆè€ƒè™‘è¯¯å·®ï¼Œå®ä¸ºèºçº¿è¿åŠ¨ï¼‰
+    FIELD_AWAY,                         // æ–¥åŠ›åœºï¼šè¯¥åœºå†…ç²’å­æ²¿å¾„å‘ä¸æ–­è¿œç¦»å‘å°„å™¨ä¸­å¿ƒ
     PARTICLE_FIELD_COUNT
-};  // Á£×Ó³¡Ïà¹ØÄÚÈİÏê¼û TodParticleEmitter::UpdateParticleField() º¯Êı£¨ÏµÍ³¶¨Î»³¡Îª TodParticleEmitter::UpdateSystemField() º¯Êı£©
+};  // ç²’å­åœºç›¸å…³å†…å®¹è¯¦è§ TodParticleEmitter::UpdateParticleField() å‡½æ•°ï¼ˆç³»ç»Ÿå®šä½åœºä¸º TodParticleEmitter::UpdateSystemField() å‡½æ•°ï¼‰
 
 // ################################################################################
-// ¡ø ÒÔÏÂÁ£×ÓÏµÍ³¶¨ÒåÏà¹ØµÄ¸÷ÀàĞÍµÄÊµÀıÓë XML ÖĞµÄ¸ñÊ½µÄ¶ÔÓ¦¹ØÏµÊ¾Àı¼òÍ¼
+// â–² ä»¥ä¸‹ç²’å­ç³»ç»Ÿå®šä¹‰ç›¸å…³çš„å„ç±»å‹çš„å®ä¾‹ä¸ XML ä¸­çš„æ ¼å¼çš„å¯¹åº”å…³ç³»ç¤ºä¾‹ç®€å›¾
 // ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-// <Emitter>                                                         ¡ª
-//                       ¡ı¡ûNode¡ú¡ı                                ¡ü
+// <Emitter>                                                         â€”
+//                       â†“â†Nodeâ†’â†“                                â†‘
 //     <SpawnRate>[.5 2] [2.5 4.5],40 [5 10]</SpawnRate>    TodEmitterDefinition
-//     ¡ü¡û      FloatParameterTrack::mNodes        ¡ú¡ü             ¡ı
-// </Emitter>                                                        ¡ª
+//     â†‘â†      FloatParameterTrack::mNodes        â†’â†‘             â†“
+// </Emitter>                                                        â€”
 // ################################################################################
-// ¡¾!¡¿XML ÖĞÃ»ÓĞ¸ø³öµÄ¶¨ÒåÏî£¬½«»áÔÚ¶ÁÈ¡½áÊøºó±»¸³Óè¸ÃÏîµÄÄ¬ÈÏÖµ
+// ã€!ã€‘XML ä¸­æ²¡æœ‰ç»™å‡ºçš„å®šä¹‰é¡¹ï¼Œå°†ä¼šåœ¨è¯»å–ç»“æŸåè¢«èµ‹äºˆè¯¥é¡¹çš„é»˜è®¤å€¼
 
 // ====================================================================================================
-// ¡ï ¡¾¸¡µã²ÎÊı¹ìµÀ½Úµã¡¿
+// â˜… ã€æµ®ç‚¹å‚æ•°è½¨é“èŠ‚ç‚¹ã€‘
 // ----------------------------------------------------------------------------------------------------
-// Ã¿¸ö½ÚµãÃèÊöÊôĞÔÊıÖµËæÊ±¼ä±ä»¯µÄÒ»¸ö½×¶Î¡£
+// æ¯ä¸ªèŠ‚ç‚¹æè¿°å±æ€§æ•°å€¼éšæ—¶é—´å˜åŒ–çš„ä¸€ä¸ªé˜¶æ®µã€‚
 // ====================================================================================================
 class FloatParameterTrackNode
 {
 public:
-    float                       mTime;                          // ½×¶ÎµÄÆğÊ¼Ê±¼ä
-    float                       mLowValue;                      // ½×¶ÎÄÚÊı¾İÔÊĞíµÄ×îĞ¡Öµ
-    float                       mHighValue;                     // ½×¶ÎÄÚÊı¾İÔÊĞíµÄ×î´óÖµ
-    TodCurves                   mCurveType;                     // ´Óµ±Ç°½×¶Î¹ı¶ÉÖÁÏÂÒ»½×¶ÎµÄ»º¶¯Ğ§¹ûÇúÏß
-    TodCurves                   mDistribution;                  // ½×¶ÎÄÚÊı¾İÔÚ×îĞ¡ÖµºÍ×î´óÖµÖ®¼äµÄ¸ÅÂÊ·Ö²¼ÇúÏß
+    float                       mTime;                          // é˜¶æ®µçš„èµ·å§‹æ—¶é—´
+    float                       mLowValue;                      // é˜¶æ®µå†…æ•°æ®å…è®¸çš„æœ€å°å€¼
+    float                       mHighValue;                     // é˜¶æ®µå†…æ•°æ®å…è®¸çš„æœ€å¤§å€¼
+    TodCurves                   mCurveType;                     // ä»å½“å‰é˜¶æ®µè¿‡æ¸¡è‡³ä¸‹ä¸€é˜¶æ®µçš„ç¼“åŠ¨æ•ˆæœæ›²çº¿
+    TodCurves                   mDistribution;                  // é˜¶æ®µå†…æ•°æ®åœ¨æœ€å°å€¼å’Œæœ€å¤§å€¼ä¹‹é—´çš„æ¦‚ç‡åˆ†å¸ƒæ›²çº¿
 };
 
 // ====================================================================================================
-// ¡ï ¡¾¸¡µã²ÎÊı¹ìµÀ¡¿
+// â˜… ã€æµ®ç‚¹å‚æ•°è½¨é“ã€‘
 // ----------------------------------------------------------------------------------------------------
-// Ã¿Ìõ¹ìµÀÃèÊö·¢ÉäÆ÷µÄÒ»ÖÖÊôĞÔµÄÊıÖµËæÊ±¼äµÄ±ä»¯¹æÂÉºÍÈ¡Öµ·¶Î§¡£
+// æ¯æ¡è½¨é“æè¿°å‘å°„å™¨çš„ä¸€ç§å±æ€§çš„æ•°å€¼éšæ—¶é—´çš„å˜åŒ–è§„å¾‹å’Œå–å€¼èŒƒå›´ã€‚
 // ====================================================================================================
 class FloatParameterTrack
 {
@@ -91,26 +91,29 @@ public:
 };
 
 // ====================================================================================================
-// ¡ï ¡¾Á£×Ó³¡¡¿
+// â˜… ã€ç²’å­åœºã€‘
 // ----------------------------------------------------------------------------------------------------
-// ·¢ÉäÆ÷ÖĞÁ£×ÓÔË¶¯µÄÎïÀí»·¾³¡£¶à¸öÁ£×Ó³¡¿ÉÒÔµş¼Ó´æÔÚ£¬×î¶àµş¼Ó 4 ¸ö¡£
+// å‘å°„å™¨ä¸­ç²’å­è¿åŠ¨çš„ç‰©ç†ç¯å¢ƒã€‚å¤šä¸ªç²’å­åœºå¯ä»¥å åŠ å­˜åœ¨ï¼Œæœ€å¤šå åŠ  4 ä¸ªã€‚
 // ====================================================================================================
 class ParticleField
 {
 public:
-    ParticleFieldType           mFieldType;                     // ³¡µÄÀàĞÍ£¬¾ö¶¨ÁË³¡¶ÔÁ£×ÓÔË¶¯µÄÓ°Ïì·½Ê½
-    FloatParameterTrack         mX;                             // ³¡ÔÚË®Æ½·½Ïò£¨ºáÏò£©ÉÏ¶ÔÁ£×ÓµÄÓ°Ïì
-    FloatParameterTrack         mY;                             // ³¡ÔÚÊúÖ±·½Ïò£¨×İÏò£©ÉÏ¶ÔÁ£×ÓµÄÓ°Ïì
+    ParticleField();  // ç…§æµ‹è¯•ç‰ˆ PDB çš„å£°æ˜ï¼ˆParticleField 0x1FD6 ç¬¬ 1 é¡¹ï¼Œpublicï¼Œä¸æ˜¯ç¼–è¯‘å™¨äº§ç”Ÿçš„ï¼‰ï¼Œä¸Šæ¸¸æ²¡æœ‰ï¼›æ²¡æœ‰å•ç‹¬çš„å‡½æ•°ï¼Œå¾ˆå¯èƒ½å†…è”åœ¨ ParticleFieldConstructor é‡Œï¼ˆæµ‹è¯•ç‰ˆé‚£é‡Œåªæœ‰ç¬¬ 112 è¡Œä¸€å¥ï¼‰
+    ParticleFieldType           mFieldType;                     // åœºçš„ç±»å‹ï¼Œå†³å®šäº†åœºå¯¹ç²’å­è¿åŠ¨çš„å½±å“æ–¹å¼
+    FloatParameterTrack         mX;                             // åœºåœ¨æ°´å¹³æ–¹å‘ï¼ˆæ¨ªå‘ï¼‰ä¸Šå¯¹ç²’å­çš„å½±å“
+    FloatParameterTrack         mY;                             // åœºåœ¨ç«–ç›´æ–¹å‘ï¼ˆçºµå‘ï¼‰ä¸Šå¯¹ç²’å­çš„å½±å“
 };
 
 // ====================================================================================================
-// ¡ï ¡¾·¢ÉäÆ÷¶¨Òå¡¿
+// â˜… ã€å‘å°„å™¨å®šä¹‰ã€‘
 // ----------------------------------------------------------------------------------------------------
-// Á£×Ó·¢ÉäÆ÷µÄ¶¨ÒåÊı¾İÃèÊöÁËÆä¸÷ÖÖĞĞÎªµÄ²ÎÊıµÄ±ä»¯¹æÂÉºÍ·¶Î§¡£
+// ç²’å­å‘å°„å™¨çš„å®šä¹‰æ•°æ®æè¿°äº†å…¶å„ç§è¡Œä¸ºçš„å‚æ•°çš„å˜åŒ–è§„å¾‹å’ŒèŒƒå›´ã€‚
 // ====================================================================================================
 class TodEmitterDefinition
 {
 public:
+    TodEmitterDefinition();  // ç…§æµ‹è¯•ç‰ˆ PDB çš„å£°æ˜ï¼ˆTodEmitterDefinition 0x1FDD ç¬¬ 1 é¡¹ï¼Œpublicï¼‰ï¼Œä¸Šæ¸¸æ²¡æœ‰ï¼›æ²¡æœ‰å•ç‹¬çš„å‡½æ•°ï¼Œå¾ˆå¯èƒ½å†…è”åœ¨ TodEmitterDefinitionConstructor é‡Œï¼ˆæµ‹è¯•ç‰ˆé‚£é‡Œåªæœ‰ç¬¬ 178 è¡Œä¸€å¥ï¼‰
+    ~TodEmitterDefinition();  // åŒä¸Šï¼ˆç¬¬ 2 é¡¹ï¼šè§£æ„å¼ï¼Œpublicï¼Œéè™šå‡½æ•°ï¼‰
     Image*                      mImage;
     int                         mImageCol;
     int                         mImageRow;
@@ -118,8 +121,8 @@ public:
     int                         mAnimated;
     int                         mParticleFlags;
     EmitterType                 mEmitterType;
-    const char*                 mName;
-    const char*                 mOnDuration;
+    char*                       mName;    // è¿™ä¸€ä¸ªä¸ä¸‹ä¸€ä¸ªæˆå‘˜çš„å‹åˆ«ç…§æµ‹è¯•ç‰ˆ PDB æ˜¯ char*ï¼ˆä¸Šæ¸¸æ˜¯ const char*ï¼‰
+    char*                       mOnDuration;
     FloatParameterTrack         mSystemDuration;
     FloatParameterTrack         mCrossFadeDuration;
     FloatParameterTrack         mSpawnRate;
@@ -165,24 +168,28 @@ public:
 };
 
 // ====================================================================================================
-// ¡ï ¡¾Á£×ÓÏµÍ³¶¨Òå¡¿
+// â˜… ã€ç²’å­ç³»ç»Ÿå®šä¹‰ã€‘
 // ----------------------------------------------------------------------------------------------------
-// Á£×ÓÏµÍ³µÄ¶¨ÒåÊı¾İ£¬ÊÇÁ£×ÓÏµÍ³ÖĞ¸÷¸öÁ£×Ó·¢ÉäÆ÷µÄ¶¨ÒåÊı¾İµÄ¼¯ºÏ¡£
+// ç²’å­ç³»ç»Ÿçš„å®šä¹‰æ•°æ®ï¼Œæ˜¯ç²’å­ç³»ç»Ÿä¸­å„ä¸ªç²’å­å‘å°„å™¨çš„å®šä¹‰æ•°æ®çš„é›†åˆã€‚
 // ====================================================================================================
 class TodParticleDefinition
 {
 public:
     TodEmitterDefinition*       mEmitterDefs;
     int                         mEmitterDefCount;
+
+    // [1051] ä¸Šæ¸¸æ²¡æœ‰å»ºæ„å‡½æ•°ã€‚åŸç‰ˆ TodParticleLoadDefinitions çš„ new[] ä¹‹åæœ‰å»ºæ„å¾ªç¯ï¼ˆ515D60 mov dword ptr [ecx],0 / mov dword ptr [ecx+4],0 /
+    //        add ecx,8 / sub edx,1 / jnsï¼‰ï¼Œå’Œ ReanimatorDefinition çš„å†™æ³•ç›¸åŒ
+    TodParticleDefinition();  // å®šä¹‰åœ¨ TodParticle.cppï¼ˆæµ‹è¯•ç‰ˆ todparticle.cpp 50ï½53 è¡Œï¼‰
 };
 
 extern int gParticleDefCount;                       // [0x6A9F08]
-extern TodParticleDefinition* gParticleDefArray;    // [0x6A9F0C]¡£ÓÚ LawnApp::LoadingThreadProc() º¯ÊıÖĞ¶ÁÈ¡²¢¸³Öµ
+extern TodParticleDefinition* gParticleDefArray;    // [0x6A9F0C]ã€‚ç”± TodParticleLoadDefinitionsï¼ˆ515CE0ï¼ŒLawnApp::LoadingThreadProc åœ¨ 452BAA è°ƒç”¨ï¼‰åˆ†é…å¹¶å¡«å†™
 
 // ====================================================================================================
-// ¡ï ¡¾Á£×Ó²ÎÊı¡¿
+// â˜… ã€ç²’å­å‚æ•°ã€‘
 // ----------------------------------------------------------------------------------------------------
-// ÓÃÓÚÃèÊöÒ»ÖÖÁ£×ÓÏµÍ³ÀàĞÍÓë¸ÃÁ£×ÓÏµÍ³µÄÊı¾İÎÄ¼şµÄÎÄ¼şÃûÖ®¼äµÄ¶ÔÓ¦¹ØÏµ¡£
+// ç”¨äºæè¿°ä¸€ç§ç²’å­ç³»ç»Ÿç±»å‹ä¸è¯¥ç²’å­ç³»ç»Ÿçš„æ•°æ®æ–‡ä»¶çš„æ–‡ä»¶åä¹‹é—´çš„å¯¹åº”å…³ç³»ã€‚
 // ====================================================================================================
 class ParticleParams
 {
@@ -200,7 +207,7 @@ void                            TodParticleFreeDefinitions();
 extern ParticleParams gLawnParticleArray[(int)ParticleEffect::NUM_PARTICLES];  // 0x6A0FF0
 
 // ######################################################################################################################################################
-// ############################################################ ÒÔÏÂÕıÊ½¿ªÊ¼Á£×ÓÏµÍ³Ïà¹ØÉùÃ÷ ############################################################
+// ############################################################ ä»¥ä¸‹æ­£å¼å¼€å§‹ç²’å­ç³»ç»Ÿç›¸å…³å£°æ˜ ############################################################
 // ######################################################################################################################################################
 
 enum ParticleSystemTracks
@@ -242,24 +249,7 @@ enum ParticleTracks
 class TodParticleSystem;
 class TodParticleEmitter;
 class TodParticle;
-class TodParticleHolder
-{
-public:
-	DataArray<TodParticleSystem>	mParticleSystems;
-	DataArray<TodParticleEmitter>	mEmitters;
-	DataArray<TodParticle>			mParticles;
-	TodAllocator					mParticleListNodeAllocator;
-	TodAllocator					mEmitterListNodeAllocator;
-
-public:
-    ~TodParticleHolder();
-
-    void							InitializeHolder();
-    void							DisposeHolder();
-    TodParticleSystem*				AllocParticleSystemFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect);
-    TodParticleSystem*				AllocParticleSystem(float theX, float theY, int theRenderOrder, ParticleEffect theParticleEffect);
-    /*inline*/ bool					IsOverLoaded();
-};
+class TodParticleHolder;  // ç±»åˆ«å®šä¹‰åœ¨æœ¬æ¡£æœ€åï¼ˆTodParticleSystem ä¹‹åï¼›ä¸Šæ¸¸å°±å®šä¹‰åœ¨è¿™é‡Œï¼‰ï¼š1051 TodParticle.obj æœ«å°¾ TodList çš„æˆå‘˜åœ¨ DataArray çš„æˆå‘˜ä¹‹å‰
 
 class ParticleRenderParams
 {
@@ -345,12 +335,13 @@ public:
 	void							UpdateParticleField(TodParticle* theParticle, ParticleField* theParticleField, float theParticleTimeValue, int theFieldIndex);
 	void							UpdateSystemField(ParticleField* theParticleField, float theParticleTimeValue, int theFieldIndex);
     /*inline*/ float				SystemTrackEvaluate(FloatParameterTrack& theTrack, ParticleSystemTracks theSystemTrack);
-	static /*inline*/ float			ParticleTrackEvaluate(FloatParameterTrack& theTrack, TodParticle* theParticle, ParticleTracks theParticleTrack);
+	/*inline*/ float					ParticleTrackEvaluate(FloatParameterTrack& theTrack, TodParticle* theParticle, ParticleTracks theParticleTrack);	// ç…§æµ‹è¯•ç‰ˆ PDB æ˜¯ä¸€èˆ¬çš„æˆå‘˜å‡½æ•°ï¼ˆä¸Šæ¸¸æ˜¯ staticï¼›RenderParticle é‡Œçš„å››å¤„å‘¼å«ç»ç”± aEmitterï¼‰
 	void							DeleteParticle(TodParticle* theParticle);
 	void							DeleteNonCrossFading();
 };
 /*inline*/ float                    CrossFadeLerp(float theFrom, float theTo, bool theFromIsSet, bool theToIsSet, float theFraction);
-void								RenderParticle(Graphics* g, TodParticle* theParticle, const Color& theColor, ParticleRenderParams* theParams, TodTriangleGroup* theTriangleGroup);
+// ä¸Šæ¸¸åœ¨è¿™é‡Œå®£å‘Š RenderParticleï¼ˆä¸‹ä¸€è¡Œï¼‰ï¼›æµ‹è¯•ç‰ˆ 511340 æ˜¯ TodParticle.obj çš„ static å‡½æ•°ï¼Œæ‰€ä»¥è¿™é‡Œåªå†™åœ¨ TodParticle.cpp é‡Œ
+//void								RenderParticle(Graphics* g, TodParticle* theParticle, const Color& theColor, ParticleRenderParams* theParams, TodTriangleGroup* theTriangleGroup);
 
 class TodParticleSystem
 {
@@ -378,9 +369,30 @@ public:
     void							OverrideImage(const char* theEmitterName, Image* theImage);
     void							OverrideFrame(const char* theEmitterName, int theFrame);
     void							OverrideScale(const char* theEmitterName, float theScale);
-    void							CrossFade(const char* theEmitterName);
+    void							CrossFade(const char* theCrossFadeEmitter);
     TodParticleEmitter*				FindEmitterByName(const char* theEmitterName);
     TodEmitterDefinition*			FindEmitterDefByName(const char* theEmitterName);
+};
+
+// ä¸Šæ¸¸å®šä¹‰åœ¨ ParticleRenderParams ä¹‹å‰ï¼ˆTodParticle çš„å‰ç½®å®£å‘Šä¹‹åï¼‰
+class TodParticleHolder
+{
+public:
+	DataArray<TodParticleSystem>	mParticleSystems;
+	DataArray<TodParticleEmitter>	mEmitters;
+	DataArray<TodParticle>			mParticles;
+	TodAllocator					mParticleListNodeAllocator;
+	TodAllocator					mEmitterListNodeAllocator;
+
+public:
+	TodParticleHolder();  // åŸä¸ºæ²¡æœ‰å®£å‘Šï¼ˆç¼–è¯‘å™¨äº§ç”Ÿï¼‰ï¼šæµ‹è¯•ç‰ˆå®šä¹‰åœ¨ TodParticle.cpp ç¬¬ 1736ï½1737 è¡Œï¼ˆ5148D0ï¼‰
+	~TodParticleHolder();
+
+	void							InitializeHolder();
+	void							DisposeHolder();
+	TodParticleSystem*				AllocParticleSystemFromDef(float theX, float theY, int theRenderOrder, TodParticleDefinition* theDefinition, ParticleEffect theParticleEffect);
+	TodParticleSystem*				AllocParticleSystem(float theX, float theY, int theRenderOrder, ParticleEffect theParticleEffect);
+	/*inline*/ bool					IsOverLoaded();
 };
 
 #endif

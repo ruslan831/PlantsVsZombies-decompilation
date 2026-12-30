@@ -1,6 +1,8 @@
+﻿#include "Precompile.h"   
 #include "GameButton.h"
 #include "CreditScreen.h"
 #include "../../LawnApp.h"
+#include "../Zombie.h"  // 测试版 CreditScreen.obj 有 Zombie.h 的 CHILLED_SPEED_FACTOR 记录（S_CONSTANT）＝原版这个档看得到 Zombie.h
 #include "../../Resources.h"
 #include "../System/Music.h"
 #include "../../GameConstants.h"
@@ -12,8 +14,9 @@
 #include "../../SexyAppFramework/Dialog.h"
 #include "../../Sexy.TodLib/EffectSystem.h"
 #include "../../Sexy.TodLib/TodStringFile.h"
-
-static CreditsTiming gCreditsTiming[] = {  //0x6A1AD8
+#include "../../SexyAppFramework/memmgr.h"  // 测试版这个单元的来源档清单有 memmgr.h；位置是推测的（放在引入区最后）
+const int CREDITS_BLINK_RATE = 700;
+CreditsTiming gCreditsTiming[] = {  //0x6A1AD8  上游是 static；测试版 PDB 是公开符号 ?gCreditsTiming@@3PAVCreditsTiming@@A
     {  128.5f,      CreditWordType::WORD_AW ,         0,     CreditBrainType::BRAIN_OFF       },
     {  133.0f,      CreditWordType::WORD_OH ,         0,     CreditBrainType::BRAIN_OFF       },
     {  136.5f,      CreditWordType::WORD_EE ,         0,     CreditBrainType::BRAIN_OFF       },
@@ -283,19 +286,140 @@ static CreditsTiming gCreditsTiming[] = {  //0x6A1AD8
     { 1029.0f,      CreditWordType::WORD_AA ,         0,     CreditBrainType::BRAIN_OFF       },
     { 1033.0f,      CreditWordType::WORD_OFF,         0,     CreditBrainType::BRAIN_OFF       }
 };
-static int gCreditsTimingCount = LENGTH(gCreditsTiming);  //0x6A2B98
+int gCreditsTimingCount = LENGTH(gCreditsTiming);  //0x6A2B98  上游是 static；测试版 PDB 是公开符号 ?gCreditsTimingCount@@3HA
 
-CreditsOverlay::CreditsOverlay(CreditScreen* theCreditScreen)
-{
-	mParent = theCreditScreen;
-	mMouseVisible = false;
-	mHasAlpha = true;
-}
 
-void CreditsOverlay::Draw(Graphics* g)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// CreditsOverlay 上游定义在 CreditScreen.h；这里两个函数写在类里面。证据：测试版 PDB 把 CreditsOverlay::Draw 标成 inline，它的行号记录只有一行（creditscreen.cpp 第 416 行）。建构函数写在类里面是照 StoreScreenOverlay 推测的（测试版第 417～425 行也放得下一个写在类外的建构函数；两种写法的机器码相同）。
+class CreditsOverlay : public Widget
 {
-	mParent->DrawOverlay(g);
-}
+public:
+	CreditScreen*			mParent;
+
+public:
+	CreditsOverlay(CreditScreen* theCreditScreen)
+	{
+		mParent = theCreditScreen;
+		mMouseVisible = false;
+		mHasAlpha = true;
+	}
+	void Draw(Graphics* g) { mParent->DrawOverlay(g); }
+};
+
+// 成段的空行让断言和大部分语句落在测试版 0.9.9.1029 行号表的行上：TOD_ASSERT 把 __LINE__ 推进 TodAssertFailed 的参数，行号是测试版机器码的一部分。增删行数不影响 1051。
+
+
+
 
 //0x433A70
 CreditScreen::CreditScreen(LawnApp* theApp)
@@ -307,7 +431,7 @@ CreditScreen::CreditScreen(LawnApp* theApp)
 	mUpdateCount = 0;
 	mDrawCount = 0;
     mLastDrawCount = 0;
-	mBlinkCountdown = 700;
+	mBlinkCountdown = CREDITS_BLINK_RATE;
 	mDontSync = false;
 	mCreditsPaused = false;
 	mPreloaded = false;
@@ -326,7 +450,7 @@ CreditScreen::CreditScreen(LawnApp* theApp)
 	mMainMenuButton->Resize(298, 554, 209, 46);
 	mMainMenuButton->SetVisible(false);
 
-	mReplayButton = MakeNewButton(CreditScreen::Credits_Button_Replay, this, _S("[CREDITS_REPLAY_BUTTON]"), FONT_HOUSEOFTERROR16, IMAGE_CREDITS_PLAYBUTTON, nullptr, nullptr);
+	mReplayButton = MakeNewButton(CreditScreen::Credits_Button_Replay, this, _S("[CREDITS_REPLAY_BUTTON]"), FONT_HOUSEOFTERROR16, IMAGE_CREDITS_PLAYBUTTON, NULL, NULL);
 	mReplayButton->mTextDownOffsetX = 1;
 	mReplayButton->mTextDownOffsetY = 1;
 	mReplayButton->mColors[ButtonWidget::COLOR_LABEL] = Color(255, 255, 255);
@@ -346,7 +470,8 @@ CreditScreen::CreditScreen(LawnApp* theApp)
 	}
 }
 
-//0x433E20��0x433E40
+
+//0x433E20、0x433E40
 CreditScreen::~CreditScreen()
 {
 	mApp->SetMusicVolume(mOriginalMusicVolume);
@@ -355,8 +480,7 @@ CreditScreen::~CreditScreen()
 	delete mOverlayWidget;
 }
 
-//0x433EE0
-void CreditScreen::AddedToManager(WidgetManager* theWidgetManager)
+void CreditScreen::AddedToManager(WidgetManager* theWidgetManager)  //0x433EE0
 {
 	Widget::AddedToManager(theWidgetManager);
 	AddWidget(mMainMenuButton);
@@ -364,8 +488,7 @@ void CreditScreen::AddedToManager(WidgetManager* theWidgetManager)
 	AddWidget(mOverlayWidget);
 }
 
-//0x433F30
-void CreditScreen::RemovedFromManager(WidgetManager* theWidgetManager)
+void CreditScreen::RemovedFromManager(WidgetManager* theWidgetManager)  //0x433F30
 {
 	Widget::RemovedFromManager(theWidgetManager);
 	RemoveWidget(mMainMenuButton);
@@ -373,85 +496,59 @@ void CreditScreen::RemovedFromManager(WidgetManager* theWidgetManager)
 	RemoveWidget(mOverlayWidget);
 }
 
-//0x433F80
-void CreditScreen::PreLoadCredits()
+// PreLoadCredits 前面原来多半还有一个小函数，名字没有留下来：下面每一行的两个调用就是它的内容，1051 里全部内联。这里不替它取名，直接写开。
+//        依据见档尾（PreLoadCredits）
+
+
+
+
+
+
+void CreditScreen::PreLoadCredits()  //0x433F80
 {
     mPreloaded = true;
-	TodLoadResources("DelayLoad_Background1");
+    mApp->mMusic->MusicCreditScreenInit();  // [1051] 原版在这里初始化片尾音乐（433FB7 call 45AAC0，唯一的调用处）；上游没有调用它，测试版没有这个函数
+    TodLoadResources("DelayLoad_Background1");
 	TodLoadResources("DelayLoad_Background2");
 	TodLoadResources("DelayLoad_Background3");
 	TodLoadResources("DelayLoad_Background4");
 	TodLoadResources("DelayLoad_Background5");
 	TodLoadResources("DelayLoad_Background6");
 
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN2, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN2);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN3, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN3);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_DANCE, true);
-    ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_DANCE);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_BIGBRAIN, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_BIGBRAIN);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_FLOWER_PETALS, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_FLOWER_PETALS);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_INFANTRY, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_INFANTRY);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_STAGE, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_STAGE);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_THROAT, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_THROAT);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUNFLOWER, true);
-    ReanimationPreload(ReanimationType::REANIM_SUNFLOWER);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUN, true);
-    ReanimationPreload(ReanimationType::REANIM_SUN);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_CRAZYDAVE, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_CRAZYDAVE);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE, true);
-    ReanimationPreload(ReanimationType::REANIM_ZOMBIE);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_DIGGER, true);
-    ReanimationPreload(ReanimationType::REANIM_DIGGER);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_FOOTBALL, true);
-    ReanimationPreload(ReanimationType::REANIM_ZOMBIE_FOOTBALL);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_CONEHEAD, true);
-    ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_CONEHEAD);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_SCREEN_DOOR, true);
-    ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_SCREEN_DOOR);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ZOMBIEARMY1, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_ZOMBIEARMY1);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ZOMBIEARMY2, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_ZOMBIEARMY2);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_TOMBSTONES, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_TOMBSTONES);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_SOLARPOWER, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_SOLARPOWER);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ANYHOUR, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_ANYHOUR);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_DISCOLIGHTS, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_DISCOLIGHTS);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_BOSSDANCE, true);
-    ReanimationPreload(ReanimationType::REANIM_CREDITS_BOSSDANCE);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_TALLNUT, true);
-    ReanimationPreload(ReanimationType::REANIM_TALLNUT);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SNOWPEA, true);
-    ReanimationPreload(ReanimationType::REANIM_SNOWPEA);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_PEASHOOTER, true);
-    ReanimationPreload(ReanimationType::REANIM_PEASHOOTER);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_REPEATER, true);
-    ReanimationPreload(ReanimationType::REANIM_REPEATER);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_KERNELPULT, true);
-    ReanimationPreload(ReanimationType::REANIM_KERNELPULT);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_WALLNUT, true);
-    ReanimationPreload(ReanimationType::REANIM_WALLNUT);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_FUMESHROOM, true);
-    ReanimationPreload(ReanimationType::REANIM_FUMESHROOM);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_PUFFSHROOM, true);
-    ReanimationPreload(ReanimationType::REANIM_PUFFSHROOM);
-    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUNSHROOM, true);
-    ReanimationPreload(ReanimationType::REANIM_SUNSHROOM);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN2, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN2);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_MAIN3, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_MAIN3);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_DANCE, true); ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_DANCE);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_BIGBRAIN, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_BIGBRAIN);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_FLOWER_PETALS, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_FLOWER_PETALS);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_INFANTRY, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_INFANTRY);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_STAGE, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_STAGE);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_THROAT, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_THROAT);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUNFLOWER, true); ReanimationPreload(ReanimationType::REANIM_SUNFLOWER);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUN, true); ReanimationPreload(ReanimationType::REANIM_SUN);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_CRAZYDAVE, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_CRAZYDAVE);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE, true); ReanimationPreload(ReanimationType::REANIM_ZOMBIE);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_DIGGER, true); ReanimationPreload(ReanimationType::REANIM_DIGGER);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_FOOTBALL, true); ReanimationPreload(ReanimationType::REANIM_ZOMBIE_FOOTBALL);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_CONEHEAD, true); ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_CONEHEAD);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_ZOMBIE_CREDITS_SCREEN_DOOR, true); ReanimationPreload(ReanimationType::REANIM_ZOMBIE_CREDITS_SCREEN_DOOR);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ZOMBIEARMY1, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_ZOMBIEARMY1);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ZOMBIEARMY2, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_ZOMBIEARMY2);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_TOMBSTONES, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_TOMBSTONES);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_SOLARPOWER, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_SOLARPOWER);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_ANYHOUR, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_ANYHOUR);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_DISCOLIGHTS, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_DISCOLIGHTS);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_CREDITS_BOSSDANCE, true); ReanimationPreload(ReanimationType::REANIM_CREDITS_BOSSDANCE);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_TALLNUT, true); ReanimationPreload(ReanimationType::REANIM_TALLNUT);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SNOWPEA, true); ReanimationPreload(ReanimationType::REANIM_SNOWPEA);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_PEASHOOTER, true); ReanimationPreload(ReanimationType::REANIM_PEASHOOTER);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_REPEATER, true); ReanimationPreload(ReanimationType::REANIM_REPEATER);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_KERNELPULT, true); ReanimationPreload(ReanimationType::REANIM_KERNELPULT);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_WALLNUT, true); ReanimationPreload(ReanimationType::REANIM_WALLNUT);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_FUMESHROOM, true); ReanimationPreload(ReanimationType::REANIM_FUMESHROOM);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_PUFFSHROOM, true); ReanimationPreload(ReanimationType::REANIM_PUFFSHROOM);
+    ReanimatorEnsureDefinitionLoaded(ReanimationType::REANIM_SUNSHROOM, true); ReanimationPreload(ReanimationType::REANIM_SUNSHROOM);
 
     ReanimatorDefinition* aMain2Def = &gReanimatorDefArray[(int)ReanimationType::REANIM_CREDITS_MAIN2];
     for (int aTrackIndex = 0; aTrackIndex < aMain2Def->mTrackCount; aTrackIndex++)
@@ -494,6 +591,25 @@ void CreditScreen::PreLoadCredits()
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x434C70
 void CreditScreen::GetTiming(CreditsTiming** theBeforeTiming, CreditsTiming** theAfterTiming, float* theFraction)
 {
@@ -513,15 +629,15 @@ void CreditScreen::GetTiming(CreditsTiming** theBeforeTiming, CreditsTiming** th
     }
     else
     {
-        *theBeforeTiming = nullptr;
-        *theAfterTiming = nullptr;
+        *theBeforeTiming = NULL;
+        *theAfterTiming = NULL;
         *theFraction = 0.0f;
         return;
     }
 
     if (aFrameCount < gCreditsTiming[0].mFrame)
     {
-        *theBeforeTiming = nullptr;
+        *theBeforeTiming = NULL;
         *theAfterTiming = &gCreditsTiming[0];
         *theFraction = aFrameCount / gCreditsTiming[0].mFrame;
     }
@@ -543,20 +659,21 @@ void CreditScreen::GetTiming(CreditsTiming** theBeforeTiming, CreditsTiming** th
         }
 
         *theBeforeTiming = &gCreditsTiming[gCreditsTimingCount - 1];
-        *theAfterTiming = nullptr;
+        *theAfterTiming = NULL;
         *theFraction = 0.0f;
     }
 }
-
-//0x434D60
-Reanimation* CreditScreen::PlayReanim(int aIndex)
+Reanimation* CreditScreen::PlayReanim(int aIndex)  //0x434D60
 {
-    Reanimation* aCreditsReanim = mApp->ReanimationTryToGet(mCreditsReanimID);
-    if (aCreditsReanim)
+    Reanimation* aOldReanim = mApp->ReanimationTryToGet(mCreditsReanimID);  // [1051] 原为同一个变量先存旧的动画。原版旧动画只用来 ReanimationDie（434D96，没有存起来）；aIndex 不是 1～3 时 434EF0 读的 [esp+8] 是开头 push ecx 留的那一格（没有初值的区域变量）
+
+    if (aOldReanim)
     {
-        aCreditsReanim->ReanimationDie();
+        aOldReanim->ReanimationDie();
     }
 
+
+    Reanimation* aCreditsReanim;
     if (aIndex == 1)
     {
         aCreditsReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_CREDITS_MAIN);
@@ -587,8 +704,7 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
     }
     else
     {
-        TOD_ASSERT();
-        return nullptr;
+        TOD_ASSERT();  // [1051] 原有 return NULL;。原版 434E8D cmp esi,3 / jne 434EF0，434EF0 mov esi,[esp+8] 后落到共用的结尾 434EF4，不提前返回（会改变行为）
     }
 
     aCreditsReanim->mIsAttachment = true;
@@ -597,11 +713,19 @@ Reanimation* CreditScreen::PlayReanim(int aIndex)
 	return aCreditsReanim;
 }
 
-//0x434F20
-void DrawDisco(Graphics* g, float aCenterX, float aCenterY, float theTime)
+void DrawDisco(Graphics* g, float aCenterX, float aCenterY, float theTime)  //0x434F20
 {
     if (!gSexyAppBase->Is3DAccelerated())
         return;
+
+
+
+
+
+
+
+
+
 
     float x1 = cos(theTime) * 600.0f;
     float y1 = sin(theTime) * 200.0f;
@@ -612,8 +736,12 @@ void DrawDisco(Graphics* g, float aCenterX, float aCenterY, float theTime)
     float x4 = cos(theTime + PI + PI / 2) * 600.0f;
     float y4 = sin(theTime + PI + PI / 2) * 200.0f;
 
-    TriVertex aVerts[2][3];
+    Image* aImage = IMAGE_REANIM_CREDITS_DISCOLIGHTS;  // [1051] 原为先宣告 aVerts、再算 aColor，图片直接写在 BltTrianglesTex 的引数里。原版 435037 在 Color 呼叫之前把图片读进 esi（跨呼叫保存）， 43505F 的 Color 呼叫之前没有六个 TriVertex() 的 color = 0 存入（被消掉），所以没有整数零暂存器，43508D fldz / fst 存 0.0
+
     int aColor = Color(255, 255, 255, 128).ToInt();
+    TriVertex aVerts[2][3];
+
+
     aVerts[0][0].x = x1 + aCenterX;
     aVerts[0][0].y = y1 + aCenterY;
     aVerts[0][0].u = 0.0;
@@ -623,77 +751,93 @@ void DrawDisco(Graphics* g, float aCenterX, float aCenterY, float theTime)
     aVerts[0][1].y = y2 + aCenterY;
     aVerts[0][1].u = 1.0;
     aVerts[0][1].v = 0.0;
+
     aVerts[0][1].color = aColor;
     aVerts[0][2].x = x4 + aCenterX;
     aVerts[0][2].y = y4 + aCenterY;
     aVerts[0][2].u = 0.0;
     aVerts[0][2].v = 1.0;
+
     aVerts[0][2].color = aColor;
     aVerts[1][0].x = x4 + aCenterX;
     aVerts[1][0].y = y4 + aCenterY;
     aVerts[1][0].u = 0.0;
     aVerts[1][0].v = 1.0;
+
     aVerts[1][0].color = aColor;
     aVerts[1][1].x = x2 + aCenterX;
     aVerts[1][1].y = y2 + aCenterY;
     aVerts[1][1].u = 1.0;
     aVerts[1][1].v = 0.0;
+
     aVerts[1][1].color = aColor;
     aVerts[1][2].x = x3 + aCenterX;
     aVerts[1][2].y = y3 + aCenterY;
     aVerts[1][2].u = 1.0;
     aVerts[1][2].v = 1.0;
-    aVerts[1][2].color = aColor;
 
+    aVerts[1][2].color = aColor;
     g->mDestImage->BltTrianglesTex(
-        IMAGE_REANIM_CREDITS_DISCOLIGHTS, 
-        aVerts, 
+        aImage,
+        aVerts,
         2, 
-        Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT), 
-        Color::White, 
-        g->mDrawMode, 
+        Rect(0, 0, BOARD_WIDTH, BOARD_HEIGHT),
+        Color::White,
+        Graphics::DRAWMODE_ADDITIVE,  // [1051] 原为 g->mDrawMode；原版写死为叠加模式
         0.0f, 
         0.0f, 
         g->mLinearBlend
     );
 }
 
-//0x4351E0
-void CreditScreen::DrawFogEffect(Graphics* g, float theTime)
+void CreditScreen::DrawFogEffect(Graphics* g, float theTime)  //0x4351E0
 {
     Reanimation* aCreditsReanim = mApp->ReanimationGet(mCreditsReanimID);
-    Image* aFogImage = mApp->Is3DAccelerated() ? IMAGE_FOG : IMAGE_FOG_SOFTWARE;
-    int aFadeAmount = theTime * 255.0f;
+    // [1051] 原为 ?:。原版 43520C 在呼叫 Is3DAccelerated 之前就读 IMAGE_FOG 存进 [esp+34h]，435227 jne 跳过改写：先设再改写
+    Image* aFogImage = IMAGE_FOG;
+    if (!mApp->Is3DAccelerated())
+        aFogImage = IMAGE_FOG_SOFTWARE;
 
     for (int x = 0; x < 14; x++)
     {
         for (int y = 0; y < 7; y++)
         {
-            // ȡ�ø����ڵ�������״
-            int aCelLook = x + (x + 17) * y;
+            // 原为写在两层回圈之前。测试版 4347B0 的行号表在第 799 行（aFogImage）与第 805 行（for x）之间没有任何一行，
+            //        theTime * 255 的 fld／fmul／_ftol2 记在第 809 行（for y 第 807 行之后、回圈里的第一行，被提到回圈外）；
+            //        原版 435236 xor edi,edi 在 fmul 之前、43523E 的 x = 0 存入在 _ftol2 之前，这样写之后这一段的形状相同
+            //        （写在两层回圈之前时，这两个清零都排到 _ftol2 之后）。
+            //        theTime 在函数里不变，每一次算出来的值相同
+            int aFadeAmount = theTime * 255.0f;
+            // 取得格子内的雾的形状
+            int aCelLook = x * 13 + (x + 17) * y;  // [1051] 原为 x + (x + 17) * y
             int aCelCol = aCelLook % 8;
-            // ����Ũ�������� = �� * 80 + Ũ��ƫ�� - 15
+            // 本格浓雾横坐标 = 列 * 80 - 15
             float aPosX = x * 80 - 15.0f;
-            // ����Ũ�������� = �� * 85 + 200
+            // 本格浓雾纵坐标 = 行 * 85 + 200
             float aPosY = y * 85 + 200.0f;
-            // ��ʼ�������ڱ仯����ɫ��aAnimTime Ϊ MV ������������ǰʱ����Ҫ��ʱ�䣨������
-            float aAnimTime = aCreditsReanim->mDefinition->mTracks->mTransformCount * aCreditsReanim->mAnimTime / (aCreditsReanim->mAnimRate * SECONDS_PER_UPDATE);
-            float aTime = aAnimTime * PI * 2;
-            // ���С����йصĳ�ʼ��λ
-            float aPhaseX = 6 * PI * x / 14;
-            float aPhaseY = 6 * PI * y / 7;
-            // ���ݳ����ʱ����㵱ǰ��λ
-            float aMotion = 13 + 4 * sin(aTime / 900 + aPhaseY) + 8 * sin(aTime / 500 + aPhaseX);
+            // 开始计算周期变化的颜色，aAnimTime 为动画播放到当前时刻所需的时间（单位 1/100 秒）
+            // [1051] 原为 / (mAnimRate * SECONDS_PER_UPDATE)、aAnimTime * PI * 2、6 * PI * x / 14、aTime / 900 + aPhaseY（不舍入）。
+            //        原版 4352DA fdiv dword [esi+8] / 4352DD fmul qword [100.0]；4352EB fmul 折好的 2π / 4352ED fst qword（aTime 不舍入）；
+            //        43528A、4352F5 fmul qword [3.0] 再乘 2π；43530F fdiv [900] / 435315 fstp dword（商先舍入）/ 435319 fadd
+            float aAnimTime = aCreditsReanim->mDefinition->mTracks->mTransformCount * aCreditsReanim->mAnimTime / aCreditsReanim->mAnimRate * 100;
+            double aTime = aAnimTime * (PI * 2);
+            // 与行、列有关的初始相位
+            float aPhaseX = x * 3.0 * (PI * 2) / 14;
+            float aPhaseY = y * 3.0 * (PI * 2) / 7;
+            // 根据初相和时间计算当前相位
+            float aMotion = 13 + 4 * sin((float)(aTime / 900) + aPhaseY) + 8 * sin((float)(aTime / 500) + aPhaseX);
 
-            int aColorVariant = 255 - (aCelLook % 20) * 1.5f - aMotion * 1.5f;
-            int aLightnessVariant = 255 - (aCelLook % 20) - aMotion;
+            // [1051] 原为一次算完才取整（255 - k * 1.5f - aMotion * 1.5f）；原版分两步取整
+            // 两步取整写在一句里，不写成两句（先存 aColorVariant 再减）：测试版 4347B0 第 824 行一行里两个 _ftol2_sse（434921～434956）：一句、里面先转成 int
+            int aColorVariant = (int)(255 - (aCelLook % 20) * 1.5f) - aMotion * 1.5f;
+            int aLightnessVariant = (aCelLook / 20 * 20 - aCelLook + 255) - aMotion;  // [1051] 原为 255 - (aCelLook % 20) - aMotion；原版 4353D1 从商的 20 倍减去 aCelLook，4353D3 再加 255
             if (!mApp->Is3DAccelerated())
             {
                 aPosX += 10;
                 aPosY += 23;
-                aCelCol = aCelLook % Sexy::IMAGE_FOG_SOFTWARE->mNumCols;
+                aLightnessVariant = 255;  // [1051] 上游先求 aCelCol，再写两个 255；原版 435413、435417 写入两个 255，435426 才求列号的余数
                 aColorVariant = 255;
-                aLightnessVariant = 255;
+                aCelCol = aCelLook % Sexy::IMAGE_FOG_SOFTWARE->mNumCols;
             }
 
             g->SetColorizeImages(true);
@@ -703,23 +847,22 @@ void CreditScreen::DrawFogEffect(Graphics* g, float theTime)
         }
     }
 }
-
-//0x4354E0
-void CreditScreen::DrawOverlay(Graphics* g)
+void CreditScreen::DrawOverlay(Graphics* g)  //0x4354E0
 {
-    if (mCreditsPhase == CreditsPhase::CREDITS_END)
+    if (mCreditsPhase != CreditsPhase::CREDITS_END)
+        return;
+
+
+
+    int aFadeAlpha = TodAnimateCurve(50, 100, mCreditsPhaseCounter, 255, 0, TodCurves::CURVE_LINEAR);
+
+    if (aFadeAlpha > 0)
     {
-        int aFadeAlpha = TodAnimateCurve(50, 100, mCreditsPhaseCounter, 255, 0, TodCurves::CURVE_LINEAR);
-        if (aFadeAlpha > 0)
-        {
-            g->SetColor(Color(0, 0, 0, aFadeAlpha));
-            g->FillRect(0, 0, mWidth, mHeight);
-        }
+        g->SetColor(Color(0, 0, 0, aFadeAlpha));
+        g->FillRect(0, 0, mWidth, mHeight);
     }
 }
-
-//0x435550
-void CreditScreen::DrawFinalCredits(Graphics* g)
+void CreditScreen::DrawFinalCredits(Graphics* g)  //0x435550
 {
     TodDrawString(g, _S("[CREDITS_GAMENAME]"), BOARD_WIDTH / 2, 60, FONT_HOUSEOFTERROR28, Color::White, DrawStringJustification::DS_ALIGN_CENTER);
 
@@ -728,6 +871,7 @@ void CreditScreen::DrawFinalCredits(Graphics* g)
     Rect aRectRoles1(190, 90, 200, 200);
     TodDrawStringWrapped(g, _S("[CREDITS_ROLES1]"), aRectRoles1, FONT_HOUSEOFTERROR16, Color::White, DrawStringJustification::DS_ALIGN_RIGHT);
     Rect aRectNames2(340, 280, 450, 250);
+
     TodDrawStringWrapped(g, _S("[CREDITS_NAMES2]"), aRectNames2, FONT_HOUSEOFTERROR16, Color::White, DrawStringJustification::DS_ALIGN_LEFT);
     Rect aRectRoles2(30, 280, 300, 250);
     TodDrawStringWrapped(g, _S("[CREDITS_ROLES2]"), aRectRoles2, FONT_HOUSEOFTERROR16, Color::White, DrawStringJustification::DS_ALIGN_RIGHT);
@@ -735,17 +879,16 @@ void CreditScreen::DrawFinalCredits(Graphics* g)
     TodDrawString(g, _S("[CREDITS_THANKS]"), BOARD_WIDTH / 2, 530, FONT_HOUSEOFTERROR16, Color::White, DrawStringJustification::DS_ALIGN_CENTER);
 }
 
-//0x435A90
-void DrawReanimToPreload(Graphics* g, ReanimationType theReanimType)
+void DrawReanimToPreload(Graphics* g, ReanimationType theReanimType)  //0x435A90
 {
     Reanimation aReanim;
-    aReanim.mAnimRate = 0.3f;
+    aReanim.mAnimTime = 0.3f;  // [1051] 原为 mAnimRate = 0.3f
     aReanim.ReanimationInitializeType(0.0f, 0.0f, theReanimType);
     aReanim.Draw(g);
 }
 
-//0x435B60
-void CreditScreen::Draw(Graphics* g)
+
+void CreditScreen::Draw(Graphics* g)  //0x435B60
 {
     g->SetLinearBlend(true);
 
@@ -787,11 +930,13 @@ void CreditScreen::Draw(Graphics* g)
 
     bool aDrawClippedBackgrounds1 = false;
     bool aDrawClippedBackgrounds2 = false;
-    if (mCreditsPhase == CreditsPhase::CREDITS_MAIN2 && aFrameFactor * 125.0f > aCreditsReanim->mAnimTime)
+    // [1051] 两处原为 aFrameFactor * 125.0f > aCreditsReanim->mAnimTime。原版 435E0F 先 fld mAnimTime（[esi+4]）再算乘积，435E1A test ah,41h / jne
+    //        （比较的左右对调）。结果相同（NaN 时两种都是 false）
+    if (mCreditsPhase == CreditsPhase::CREDITS_MAIN2 && aCreditsReanim->mAnimTime < aFrameFactor * 125.0f)
     {
         aDrawClippedBackgrounds1 = true;
     }
-    if (mCreditsPhase == CreditsPhase::CREDITS_MAIN3 && aFrameFactor * 125.0f > aCreditsReanim->mAnimTime)
+    if (mCreditsPhase == CreditsPhase::CREDITS_MAIN3 && aCreditsReanim->mAnimTime < aFrameFactor * 125.0f)
     {
         aDrawClippedBackgrounds2 = true;
     }
@@ -819,7 +964,7 @@ void CreditScreen::Draw(Graphics* g)
         {
             Graphics aBackground3G(*g);
             aBackground3G.ClipRect(aTransformBackground3.mTransX, aTransformBackground3.mTransY, aTransformBackground3.mImage->mWidth - 1, aTransformBackground3.mImage->mHeight - 1);
-            aBackground3G.DrawImageF(IMAGE_BACKGROUND1, aTransformBackground3.mTransX - BOARD_WIDTH / 2, aTransformBackground3.mTransY - BOARD_HEIGHT / 2);
+            aBackground3G.DrawImageF(IMAGE_BACKGROUND1, aTransformBackground3.mTransX - 600, aTransformBackground3.mTransY - 300);  // [1051] 原为 - BOARD_WIDTH / 2（400）, - BOARD_HEIGHT / 2（300）
         }
         if (aTransformBackground4.mFrame != -1.0f)
         {
@@ -844,7 +989,7 @@ void CreditScreen::Draw(Graphics* g)
         {
             Graphics aBackground1G(*g);
             aBackground1G.ClipRect(aTransformBackground1.mTransX, aTransformBackground1.mTransY, aTransformBackground1.mImage->mWidth - 1, aTransformBackground1.mImage->mHeight - 1);
-            aBackground1G.DrawImageF(IMAGE_BACKGROUND1, aTransformBackground1.mTransX - BOARD_WIDTH / 2, aTransformBackground1.mTransY - BOARD_HEIGHT / 2);
+            aBackground1G.DrawImageF(IMAGE_BACKGROUND1, aTransformBackground1.mTransX - 80, aTransformBackground1.mTransY - 360);  // [1051] 原为 - BOARD_WIDTH / 2（400）, - BOARD_HEIGHT / 2（300）
         }
         if (aTransformBackground3.mFrame != -1.0f)
         {
@@ -923,14 +1068,8 @@ void CreditScreen::Draw(Graphics* g)
             }
         }
     }
-    if (aTransformBackground2.mFrame == -1.0f)
-    {
-        //aDrawPool = false;
-        //aDrawNightPool = false;
-        aDrawDoorBottom = false;
-        aDrawChimney = false;
-    }
-    else
+    // [1051] 原为 if (== -1.0f) { 两句 = false } else { … }。原版 436637 jnp 4367C9：两句存入放在函数尾端、不等那一支紧接在比较之后——条件取反、两支对调
+    if (aTransformBackground2.mFrame != -1.0f)
     {
         aBackground2G.mTransX += aTransformBackground2.mTransX + 220.0f;
         if (aDrawPool || aDrawNightPool)
@@ -938,7 +1077,14 @@ void CreditScreen::Draw(Graphics* g)
             mApp->mPoolEffect->PoolEffectDraw(&aBackground2G, aDrawNightPool);
         }
     }
-    
+    else
+    {
+        //aDrawPool = false;
+        //aDrawNightPool = false;
+        aDrawDoorBottom = false;
+        aDrawChimney = false;
+    }
+
     if (aDrawDoorBottom)
     {
         aBackground2G.DrawImage(IMAGE_BACKGROUND3_GAMEOVER_INTERIOR_OVERLAY, -171, 241);
@@ -951,9 +1097,9 @@ void CreditScreen::Draw(Graphics* g)
     }
     if (aDrawDiscoLights)
     {
-        float aDiscoTime = aCreditsReanim->mDefinition->mTracks->mTransformCount * aCreditsReanim->mAnimTime / aCreditsReanim->mAnimRate;
-        DrawDisco(g, 600.0f, 450.0f, aDiscoTime);
-        DrawDisco(g, 200.0f, 450.0f, aDiscoTime);
+        // [1051] 原为先存进 aDiscoTime 再传两次。原版 4366D7、43670C 每次调用之前都重新读 [esi+0Ch]、重算一次
+        DrawDisco(g, 600.0f, 450.0f, aCreditsReanim->mDefinition->mTracks->mTransformCount * aCreditsReanim->mAnimTime / aCreditsReanim->mAnimRate);
+        DrawDisco(g, 200.0f, 450.0f, aCreditsReanim->mDefinition->mTracks->mTransformCount * aCreditsReanim->mAnimTime / aCreditsReanim->mAnimRate);
     }
     if (aDrawFog)
     {
@@ -972,8 +1118,7 @@ void CreditScreen::Draw(Graphics* g)
     }
     aCreditsReanim->DrawRenderGroup(g, 3);
 
-    TodParticleSystem* aParticle = nullptr;
-    while (mApp->mEffectSystem->mParticleHolder->mParticleSystems.IterateNext(aParticle))
+    for (TodParticleSystem* aParticle = NULL; mApp->mEffectSystem->mParticleHolder->mParticleSystems.IterateNext(aParticle); )
     {
         if (!aParticle->mIsAttachment && !aParticle->mDead)
         {
@@ -992,28 +1137,133 @@ void CreditScreen::Draw(Graphics* g)
     {
         g->DrawImageF(IMAGE_BRAIN, mBrainPosX, mBrainPosY);
     }
-}
-
-Reanimation* CreditScreen::FindSubReanim(Reanimation* theReanim, ReanimationType theReanimType)
-{
-    if (theReanim->mReanimationType == theReanimType)
-        return theReanim;
-
-    for (int i = 0; i < theReanim->mDefinition->mTrackCount; i++)
+    // 占位：下面这个永远不执行的区块，内容是自编的。有证据的只有例外处理表：原版 435B60 的表（FuncInfo 695FB0）有 14 个状态，
+    //        没有下面这一段时编出来是 6 个、机器码相同——0＝aBackground2G，1～5＝五个区块里的 Graphics，多出来的 6～13 是四对（6→0、7→6；8→0、9→8；10→0、11→10；12→0、13→12），
+    //        都没有解构动作。没有解构动作的状态是“带暂时物件、被编译器整段消掉的语句”留下的痕迹（不产生指令，字串也不留在映像里），一对＝一句里两个巢状的暂时物件。
+    //        测试版 436AB0（FuncInfo 68D174）是 10 个状态，6～9 是四个单独的（N→0）；它的行号表在这个函数里有两段没有机器码：第 1133 行（g->ClipRect(48, 0, …)）
+    //        到第 1181 行（if (aDrawDiscoLights)）之间 47 行、第 1232 行（大脑的 DrawImageF）到函数结尾第 1267 行之间 34 行，两段都排在五个 Graphics 之后，分不出是哪一段。
+    //        原版写的是什么、在哪一段，都没有证据；这里放在函数结尾，四句、每句两个巢状的暂时物件（StrFormat 的回传值、由 c_str() 再建出来的 SexyString）。
+    //        机器码不变，行为不变
+    if (false)
     {
-        Reanimation* aReanimation = FindReanimAttachment(theReanim->mTrackInstances[i].mAttachmentID);
-        if (aReanimation != nullptr)
-        {
-            Reanimation* aSubReanim = FindSubReanim(aReanimation, theReanimType);
-            if (aSubReanim != nullptr)
-            {
-                return aSubReanim;
-            }
-        }
+        g->DrawString(StrFormat(_S("%d"), mDrawCount).c_str(), 0, 0);
+        g->DrawString(StrFormat(_S("%d"), mDrawCount).c_str(), 0, 0);
+        g->DrawString(StrFormat(_S("%d"), mDrawCount).c_str(), 0, 0);
+        g->DrawString(StrFormat(_S("%d"), mDrawCount).c_str(), 0, 0);
     }
-
-    return nullptr;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x436940
 void CreditScreen::UpdateBlink()
@@ -1024,9 +1274,11 @@ void CreditScreen::UpdateBlink()
         return;
     }
 
-    mBlinkCountdown = 700;
+    mBlinkCountdown = CREDITS_BLINK_RATE;
     Reanimation* aCreditsReanim = mApp->ReanimationGet(mCreditsReanimID);
-    Reanimation* aSunFlowerReanim = FindSubReanim(aCreditsReanim, ReanimationType::REANIM_SUNFLOWER);
+    // [1051] 原为 CreditScreen::FindSubReanim(aCreditsReanim, …)（原版没有这个函数）。原版调用的是 Reanimation::FindSubReanim：
+    //        436989 call 4745F0；UpdateMovie 的三处 43702D、437DF2、437E41 也是 call 4745F0。两个函数做的事相同
+    Reanimation* aSunFlowerReanim = aCreditsReanim->FindSubReanim(ReanimationType::REANIM_SUNFLOWER);
     if (aSunFlowerReanim)
     {
         if (mCreditsPhase == CreditsPhase::CREDITS_MAIN3)
@@ -1039,16 +1291,16 @@ void CreditScreen::UpdateBlink()
             }
         }
 
-        Reanimation* aBlinkReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SUNFLOWER);
+        // [1051] 原为 mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SUNFLOWER)（LawnApp::AddReanimation 就是这一句，写法相同）。
+        //        原版 4369D6 mov edx,[ebx+820h] / 4369DC mov eax,[edx+8] / 4369F0 call 473590 直接调用 AllocReanimation（手写的呼叫点）
+        Reanimation* aBlinkReanim = mApp->mEffectSystem->mReanimationHolder->AllocReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_SUNFLOWER);
         aBlinkReanim->SetFramesForLayer("anim_blink");
         aBlinkReanim->mAnimRate = 15.0f;
         aBlinkReanim->mLoopType = ReanimLoopType::REANIM_PLAY_ONCE_FULL_LAST_FRAME;
         aBlinkReanim->AttachToAnotherReanimation(aSunFlowerReanim, "anim_idle");
     }
 }
-
-//0x436A30
-void CreditScreen::Update()
+void CreditScreen::Update()  //0x436A30
 {
     Widget::Update();
     if (!mCreditsPaused && !mMainMenuButton->mIsOver && !mReplayButton->mIsOver)
@@ -1069,7 +1321,12 @@ void CreditScreen::Update()
         mApp->ClearUpdateBacklog(false);
         mTimerSinceStart.Start();
     }
-    else if (mDontSync || mCreditsPhase == CreditsPhase::CREDITS_END)
+    else if (mDontSync)
+    {
+        // [1051] 原为 else if (mDontSync || mCreditsPhase == CREDITS_END)。原版 436AE9 jne 436AF4、436AF2 jne 436AFF：两支各写一次 UpdateMovie，合并后留最后一份、直落在最后一个判断之后
+        UpdateMovie();
+    }
+    else if (mCreditsPhase == CreditsPhase::CREDITS_END)
     {
         UpdateMovie();
     }
@@ -1103,16 +1360,24 @@ void CreditScreen::Update()
             JumpToFrame((CreditsPhase)((int)mCreditsPhase + 1), 0.0f);
             aUnsyncedFrames = 0;
         }
-        while (aUnsyncedFrames > 0)
+        // [1051] 原为 while (aUnsyncedFrames > 0) { UpdateMovie(); aUnsyncedFrames--; }。原版 436BA7 另用 esi 倒数、436BB6 sub esi,1 / jne（计数循环）
+        for (int i = 0; i < aUnsyncedFrames; i++)
         {
             UpdateMovie();
-            aUnsyncedFrames--;
         }
     }
 
     mLastDrawCount = mDrawCount;
     MarkDirty();
 }
+
+
+
+
+
+
+
+
 
 //0x436BE0
 void CreditScreen::UpdateMovie()
@@ -1192,7 +1457,7 @@ void CreditScreen::UpdateMovie()
             aTrackWords2->mTrackColor = Color::White;
         }
 
-        Reanimation* aUndeadReanim = FindSubReanim(aCreditsReanim, ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD);
+        Reanimation* aUndeadReanim = aCreditsReanim->FindSubReanim(ReanimationType::REANIM_CREDITS_WEARETHEUNDEAD);  // [1051] 原为 CreditScreen::FindSubReanim；原版 43702D call 4745F0
         if (aUndeadReanim)
         {
             ReanimatorTrackInstance* aTrackWordsUndead1 = aUndeadReanim->GetTrackInstanceByName("bubbletext1");
@@ -1265,8 +1530,7 @@ void CreditScreen::UpdateMovie()
         }
         if (aCreditsReanim->ShouldTriggerTimedEvent(aFrameFactor * 336.0f))
         {
-            TodParticleSystem* aParticle = nullptr;
-            while (mApp->mEffectSystem->mParticleHolder->mParticleSystems.IterateNext(aParticle))
+            for (TodParticleSystem* aParticle = NULL; mApp->mEffectSystem->mParticleHolder->mParticleSystems.IterateNext(aParticle); )
             {
                 if (aParticle->mEffectType == ParticleEffect::PARTICLE_MELONSPLASH)
                 {
@@ -1369,7 +1633,8 @@ void CreditScreen::UpdateMovie()
 
         float aFramesForWord = aAfterTiming->mFrame - aBeforeTiming->mFrame;
         float aFramesTillEnd = (1.0f - aFraction) * aFramesForWord;
-        if (aBeforeTiming->mWordType != CreditWordType::WORD_OFF && aFramesForWord * aFraction < 0.2f)
+        float aFramesSinceStart = aFramesForWord * aFraction;  // [1051] 原版 437D6E fstp [esp+20h] / fld 之后才 fcomp 0.2，先存成 float
+        if (aBeforeTiming->mWordType != CreditWordType::WORD_OFF && aFramesSinceStart < 0.2f)
         {
             aSunflowerFrame = 1;
         }
@@ -1395,30 +1660,97 @@ void CreditScreen::UpdateMovie()
         }
     }
 
-    Reanimation* aSunFlowerReanim = FindSubReanim(aCreditsReanim, ReanimationType::REANIM_SUNFLOWER);
+    // [1051] 本处与下面一处原为 CreditScreen::FindSubReanim；原版 437DF2、437E41 call 4745F0（Reanimation::FindSubReanim）
+    Reanimation* aSunFlowerReanim = aCreditsReanim->FindSubReanim(ReanimationType::REANIM_SUNFLOWER);
     if (aSunFlowerReanim)
     {
         if (mCreditsPhase == CreditsPhase::CREDITS_MAIN3 && aCreditsReanim->mAnimTime > aFrameFactor * 255.0f)
         {
             aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_WINK);
-            Reanimation* aStageReanim = FindSubReanim(aCreditsReanim, ReanimationType::REANIM_CREDITS_STAGE);
+            Reanimation* aStageReanim = aCreditsReanim->FindSubReanim(ReanimationType::REANIM_CREDITS_STAGE);
             aSunFlowerReanim->mAnimTime -= aSunFlowerReanim->mAnimRate * SECONDS_PER_UPDATE / aSunFlowerReanim->mFrameCount;
             aStageReanim->mAnimTime -= aStageReanim->mAnimRate * SECONDS_PER_UPDATE / aStageReanim->mFrameCount;
         }
         else
         {
-            switch (aSunflowerFrame)
+            // [1051] 原为 switch；原版的 CreditScreen::UpdateMovie（436BE0）里没有跳转表，是照源码顺序逐个比较的 if 链
+            if (aSunflowerFrame == 1)
             {
-            case 1:     aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING1);     break;
-            case 2:     aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING2);     break;
-            case 3:     aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING3);     break;
-            case 4:     aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING4);     break;
-            case 5:     aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING5);     break;
-            default:    aSunFlowerReanim->SetImageOverride("anim_idle", nullptr);                               break;
+                aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING1);
+            }
+            else if (aSunflowerFrame == 2)
+            {
+                aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING2);
+            }
+            else if (aSunflowerFrame == 3)
+            {
+                aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING3);
+            }
+            else if (aSunflowerFrame == 4)
+            {
+                aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING4);
+            }
+            else if (aSunflowerFrame == 5)
+            {
+                aSunFlowerReanim->SetImageOverride("anim_idle", IMAGE_REANIM_SUNFLOWER_HEAD_SING5);
+            }
+            else
+            {
+                aSunFlowerReanim->SetImageOverride("anim_idle", NULL);
             }
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x437F20
 void CreditScreen::TurnOffTongues(Reanimation* theReanim, int aParentTrack)
@@ -1426,38 +1758,76 @@ void CreditScreen::TurnOffTongues(Reanimation* theReanim, int aParentTrack)
     for (int aTrackIndex = 0; aTrackIndex < theReanim->mDefinition->mTrackCount; aTrackIndex++)
     {
         ReanimatorTrackInstance* aTrackInstance = &theReanim->mTrackInstances[aTrackIndex];
+        // 原为 stricmp（OLDNAMES 的别名）。1051 的 CRT 次序里 stricmp.obj（61CBC4）在 CheatDialog 引用的 sscanf 与 CutScene 引用的 atoi 之间＝这一段的目的档直接引用 _stricmp；测试版这一段只有本函数（433C5F）呼叫它
         if (theReanim->mReanimationType == ReanimationType::REANIM_ZOMBIE_CREDITS_DANCE &&
-            aParentTrack % 4 != 1 && stricmp(theReanim->mDefinition->mTracks[aTrackIndex].mName, "anim_tongue") == 0)
+
+            aParentTrack % 4 != 1 && _stricmp(theReanim->mDefinition->mTracks[aTrackIndex].mName, "anim_tongue") == 0)
         {
             aTrackInstance->mRenderGroup = RENDER_GROUP_HIDDEN;
         }
 
         Reanimation* aAttachedReanim = FindReanimAttachment(aTrackInstance->mAttachmentID);
-        if (aAttachedReanim)
-        {
-            TurnOffTongues(aAttachedReanim, aTrackIndex);
-        }
+
+        if (!aAttachedReanim)
+            continue;
+
+
+
+        TurnOffTongues(aAttachedReanim, aTrackIndex);
     }
 }
 
-//0x437FC0
-void TodsHackyUnprotectedPerfTimer::SetStartTime(int theTimeMillisecondsAgo)
+Reanimation* CreditScreen::FindSubReanim(Reanimation* theReanim, ReanimationType theReanimType)
 {
-    QueryPerformanceCounter(&mStart);
-    LARGE_INTEGER aFreq;
-    QueryPerformanceFrequency(&aFreq);
-    mStart.QuadPart += theTimeMillisecondsAgo * aFreq.QuadPart / -1000i64;
+    if (theReanim->mReanimationType == theReanimType)
+    {
+        return theReanim;
+    }
+
+    for (int i = 0; i < theReanim->mDefinition->mTrackCount; i++)
+    {
+        ReanimatorTrackInstance* aTrackInstance = &theReanim->mTrackInstances[i];  // 说明见档尾（CreditScreen::FindSubReanim）
+
+        Reanimation* aReanimation = FindReanimAttachment(aTrackInstance->mAttachmentID);
+
+        if (aReanimation != NULL)
+        {
+
+
+
+            Reanimation* aSubReanim = FindSubReanim(aReanimation, theReanimType);
+
+            if (aSubReanim != NULL)
+            {
+                return aSubReanim;
+            }
+        }
+    }
+    return NULL;
 }
 
-//0x438010
-void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)
+// TodsHackyUnprotectedPerfTimer 上游定义在 CreditScreen.h；这里函数写在类里面。证据：测试版 PDB 把 SetStartTime 标成 inline，函数体在 creditscreen.cpp 第 1814～1819 行，下一个函数 JumpToFrame 的 { 在第 1823 行（中间正好是 };、一个空行、函数头）。aFreq 的宣告提到第一行：测试版第 1815 行没有机器码，QueryPerformanceCounter 在第 1816 行。
+class TodsHackyUnprotectedPerfTimer : public PerfTimer
+{
+public:
+    void SetStartTime(int theTimeMillisecondsAgo)  //0x437FC0
+    {
+        LARGE_INTEGER aFreq;
+        QueryPerformanceCounter(&mStart);
+        QueryPerformanceFrequency(&aFreq);
+        mStart.QuadPart += theTimeMillisecondsAgo * aFreq.QuadPart / -1000i64;
+    }
+};
+
+void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)  //0x438010
 {
     mMainMenuButton->SetVisible(false);
     mReplayButton->SetVisible(false);
     mCreditsPhaseCounter = 0;
     mApp->mEffectSystem->EffectSystemFreeAll();
 
-    Reanimation* aReanim;
+    // 两支各调用一次 PlayReanim；原版里合并成一个调用（438057 cmp ebx,3 / mov eax,3 / je / lea eax,[ebx+1]，438064 call 434D60）
+    Reanimation* aReanim;  // 说明见档尾（CreditScreen::JumpToFrame）
     if (thePhase == CreditsPhase::CREDITS_END)
     {
         aReanim = PlayReanim(3);
@@ -1467,9 +1837,17 @@ void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)
         aReanim = PlayReanim((int)thePhase + 1);
     }
 
-    float aFrameFactor = 1.0f / (aReanim->mDefinition->mTracks->mTransformCount - 1);
+    int aFrameCount = aReanim->mDefinition->mTracks->mTransformCount - 1;
+    float aFrameFactor = 1.0f / aFrameCount;
+
+
+
+
+
     int aMusicOffset = theFrame * 12142.0f;
+
     int aJumpMilliseconds = theFrame * 1000.0f / 7.0f;
+
     if (thePhase == CreditsPhase::CREDITS_MAIN1)
     {
         if (theFrame >= 368.0f)
@@ -1499,54 +1877,49 @@ void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)
     }
     else if (thePhase == CreditsPhase::CREDITS_MAIN2)
     {
-        if (theFrame >= 320.0f)
+        if (theFrame >= 320.0f)  // 说明见档尾（CreditScreen::JumpToFrame #2）
         {
             aMusicOffset = 12142.0f * (theFrame - 320.0f) + 9069118.0f;
-            aJumpMilliseconds += 57142;
         }
         else if (theFrame >= 248.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 248.0f) + 8159850.0f;
-            aJumpMilliseconds += 57142;
         }
         else if (theFrame >= 188.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 188.0f) + 7401454.0f;
-            aJumpMilliseconds += 57142;
         }
         else if (theFrame >= 124.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 124.0f) + 6593548.0f;
-            aJumpMilliseconds += 57142;
         }
         else
         {
             aMusicOffset = 12142.0f * theFrame + 5026370.0f;
-            aJumpMilliseconds += 57142;
         }
+
+        aJumpMilliseconds += 57142;
     }
     else if (thePhase == CreditsPhase::CREDITS_MAIN3)
     {
         if (theFrame >= 240.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 240.0f) + 12897822.0f;
-            aJumpMilliseconds += 112000;
         }
         else if (theFrame >= 216.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 216.0f) + 12594510.0f;
-            aJumpMilliseconds += 112000;
         }
         else if (theFrame >= 124.0f)
         {
             aMusicOffset = 12142.0f * (theFrame - 124.0f) + 11434414.0f;
-            aJumpMilliseconds += 112000;
         }
         else
         {
             aMusicOffset = 12142.0f * theFrame + 9864866.0;
-            aJumpMilliseconds += 112000;
         }
+
+        aJumpMilliseconds += 112000;
     }
     else if (thePhase == CreditsPhase::CREDITS_END)
     {
@@ -1554,7 +1927,11 @@ void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)
         aJumpMilliseconds += 159142;
     }
 
+
+
+
     mApp->mMusic->PlayFromOffset(MusicFile::MUSIC_FILE_CREDITS_ZOMBIES_ON_YOUR_LAWN, aMusicOffset - 900, 1.0f);
+
     if (thePhase == CreditsPhase::CREDITS_END)
     {
         aReanim->mAnimTime = 1.0;
@@ -1565,13 +1942,60 @@ void CreditScreen::JumpToFrame(CreditsPhase thePhase, float theFrame)
     }
 
     mCreditsPhase = thePhase;
+
     ((TodsHackyUnprotectedPerfTimer*)&mTimerSinceStart)->SetStartTime(aJumpMilliseconds);
 }
 
+void CreditScreen::PauseCredits()  //0x438430
+{
+    if (mCreditsPaused)
+        return;
+
+    mApp->mSoundSystem->StopFoley(FoleyType::FOLEY_SCREAM);
+    mApp->PlaySample(SOUND_PAUSE);
+    mCreditsPaused = true;
+    int aDurationOnPause = mTimerSinceStart.GetDuration();
+    mApp->mMusic->GameMusicPause(true);
+
+    if (mApp->LawnMessageBox(
+        Dialogs::DIALOG_MESSAGE, 
+        _S("[CREDITS_PAUSE_HEADER]"), 
+        _S("[CREDITS_PAUSE_BODY]"), 
+        _S("[CREDITS_RESUME_BUTTON]"), 
+        _S("[MAIN_MENU_BUTTON]"), 
+        Dialog::BUTTONS_YES_NO) == Dialog::ID_NO)
+    {
+        mApp->KillCreditScreen();
+        mApp->DoBackToMain();
+    }
+
+    mCreditsPaused = false;
+    mApp->mMusic->GameMusicPause(false);
+    ((TodsHackyUnprotectedPerfTimer*)&mTimerSinceStart)->SetStartTime(aDurationOnPause);
+}
+void CreditScreen::KeyDown(KeyCode theKey)  //0x438530
+{
+    if (mCreditsPaused)
+        return;
+
+
+
+    if (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN || theKey == KeyCode::KEYCODE_ESCAPE)
+    {
+        PauseCredits();
+    }
+
+}
 void CreditScreen::KeyChar(SexyChar theChar)
 {
-    if (mCreditsPaused || !mApp->mDebugKeysEnabled)
+#if defined(_DEBUG) || defined(BETA_BUILD)  // [1051] 原版是空函数（虚表 0x658168 的 658224 这一格指向共用的空函数 0x42FB50），测试版 434260 有这些除错键：所以只在除错建置与测试版建置里保留
+    if (mCreditsPaused)  // 原为一句 if (mCreditsPaused || !mApp->mDebugKeysEnabled) return;：测试版的行号表里两个判断分在第 1990、1995 行，第一个按键的判断在第 2000 行
         return;
+
+    if (!mApp->mDebugKeysEnabled)
+        return;
+
+
 
     if (theChar == _S('1'))
     {
@@ -1645,77 +2069,80 @@ void CreditScreen::KeyChar(SexyChar theChar)
     {
         mDontSync = !mDontSync;
     }
+#endif  // [1051]
 }
 
-//0x438430
-void CreditScreen::PauseCredits()
+
+
+
+
+
+
+
+
+
+
+
+void CreditScreen::MouseUp(int x, int y, int theClickCount)
 {
-    if (mCreditsPaused)
-        return;
-
-    mApp->mSoundSystem->StopFoley(FoleyType::FOLEY_SCREAM);
-    mApp->PlaySample(SOUND_PAUSE);
-    mCreditsPaused = true;
-    int aDurationOnPause = mTimerSinceStart.GetDuration();
-    mApp->mMusic->GameMusicPause(true);
-
-    if (mApp->LawnMessageBox(
-        Dialogs::DIALOG_MESSAGE, 
-        _S("[CREDITS_PAUSE_HEADER]"), 
-        _S("[CREDITS_PAUSE_BODY]"), 
-        _S("[CREDITS_RESUME_BUTTON]"), 
-        _S("[MAIN_MENU_BUTTON]"), 
-        Dialog::BUTTONS_YES_NO) == Dialog::ID_NO)
-    {
-        mApp->KillCreditScreen();
-        mApp->DoBackToMain();
-    }
-
-    mCreditsPaused = false;
-    mApp->mMusic->GameMusicPause(false);
-    ((TodsHackyUnprotectedPerfTimer*)&mTimerSinceStart)->SetStartTime(aDurationOnPause);
 }
 
-//0x438530
-void CreditScreen::KeyDown(KeyCode theKey)
-{
-    if (mCreditsPaused)
-        return;
-
-    if (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN || theKey == KeyCode::KEYCODE_ESCAPE)
-    {
-        PauseCredits();
-    }
-}
-
-//0x438560
-void CreditScreen::ButtonPress(int theId)
+void CreditScreen::ButtonPress(int theId)  //0x438560  // 说明见档尾（CreditScreen::ButtonPress）
 {
     if (theId == CreditScreen::Credits_Button_MainMenu)
     {
         mApp->PlaySample(SOUND_GRAVEBUTTON);
     }
+
     else if (theId == CreditScreen::Credits_Button_Replay)
     {
         mApp->PlaySample(SOUND_TAP);
     }
 }
 
-//0x4385A0
-void CreditScreen::ButtonDepress(int theId)
+void CreditScreen::ButtonDepress(int theId)  //0x4385A0
 {
     if (theId == CreditScreen::Credits_Button_MainMenu)
     {
         mApp->KillCreditScreen();
         mApp->DoBackToMain();
     }
-    else if (theId == CreditScreen::Credits_Button_Replay)
+    // [1051] 原为 else if。原版 438603～438624 第二处 KillCreditScreen 也内联（写成独立的 if 时才会内联，推测是呼叫点的热度）；theId 为 MainMenu 时必不为 Replay，结果相同
+    if (theId == CreditScreen::Credits_Button_Replay)
     {
         mApp->KillCreditScreen();
         mApp->ShowCreditScreen();
     }
 }
 
-void CreditScreen::MouseUp(int x, int y, int theClickCount)
-{
-}
+// ======== 档尾的说明 ========
+// 正文的行大多照测试版的行号表排，有些地方没有空行可放说明：那些说明写在这里，按函数分段，
+// 正文原处的行尾有记号。
+//
+// ---- PreLoadCredits ----
+// 前面多半还有一个小函数的依据：(1) 测试版的行号表里，每一组“ReanimatorEnsureDefinitionLoaded(X, true)＋ReanimationPreload(X)”只占一行源码（第 517 行起一行一组），而且 PreLoadCredits（第 508 行）
+//        前面有 10 行空档（第 498～507 行；别的函数之间多半只有 2 行）；(2) 从原版例外处理表在映像里的先后（看来就是 LTCG 产生函数的次序）推测 PreLoadCredits 比
+//        “直接调用这两个函数”晚一趟编译＝中间多一层被内联掉、定义在它前面的函数；(3) 测试版 CreditScreen 的类记录里没有这样的成员。
+//        把它写成函数或直接写开，PreLoadCredits 的机器码相同；差别在例外处理表：写成函数的几次试验，它的表排在和 1051 相同的位置，写开的几次都往前移
+//
+// ---- CreditScreen::FindSubReanim ----
+// 原为 FindReanimAttachment(theReanim->mTrackInstances[i].mAttachmentID) 一句（lea eax,[edx+edi+40h]）。测试版 433CB0：
+//        1789 mov eax,[esi+58h] / add eax,edi（元素指针）、1791 add eax,40h / call FindReanimAttachment：先存具名的轨道指针
+//
+// ---- CreditScreen::JumpToFrame ----
+// 两支各调用一次 PlayReanim、回传值存进同一个变数（和上游相同）；
+//        先算出编号、再写一个 PlayReanim(编号) 时，测试版的机器码不同。
+// 证据：
+//        测试版 433D70：第 1831 行 cmp ebx,3、第 1833 行 push ebx、第 1837 行 lea ecx,[ebx+1] / push ecx / call PlayReanim（两支的呼叫合并），
+//        第 1840 行才 mov edx,eax / mov [esp+18h],eax：两支各呼叫一次、回传值存进同一个变数。1051 438069～43807A 呼叫之后同样先 mov edx,eax。
+//
+//
+// ---- CreditScreen::JumpToFrame #2 ----
+// [1051] 原为每一支各写一次 aJumpMilliseconds += 57142（下面 MAIN3 的 112000 也一样）。原版 4381FE 等五处
+//        add [esp+30h] 仍在每一支里，但 aJumpMilliseconds 在栈上、thePhase 在 ebx（4381CF cmp ebx,1）：
+//        在 if 链之后只写一次时，后端把这个小的汇合块复制进每一支，寄存器分配只算一次使用
+//
+// ---- CreditScreen::ButtonPress ----
+// ButtonPress、ButtonDepress 上游写在 MouseUp 的前面；这里照测试版 CreditScreen.cpp 的行号表：KeyChar 第 1989～2072 行、
+//        MouseUp 第 2075～2088 行、ButtonPress 第 2091～2101 行、ButtonDepress 第 2104～2116 行（MouseUp 在测试版和别的空函数合并，要照模组符号的次序
+//        才认得出来）。原版没有 MouseUp 自己的本体，它和这两个函数谁先谁后在映像里看不出来

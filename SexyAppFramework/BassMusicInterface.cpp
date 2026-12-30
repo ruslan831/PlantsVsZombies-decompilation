@@ -1,4 +1,4 @@
-#include "BassMusicInterface.h"
+﻿#include "BassMusicInterface.h"
 #include "BassLoader.h"
 #include "..\PakLib\PakInterface.h"
 
@@ -83,6 +83,7 @@ BassMusicInterface::~BassMusicInterface()
 	FreeBassDLL();
 }
 
+//0x5C8A10
 bool BassMusicInterface::LoadMusic(int theSongId, const std::string& theFileName)
 {
 	HMUSIC aHMusic = NULL;
@@ -109,12 +110,13 @@ bool BassMusicInterface::LoadMusic(int theSongId, const std::string& theFileName
 		p_fread(aData, 1, aSize, aFP);
 		p_fclose(aFP);
 
+		// [1051] 5C8C0E～5C8C3D：从读进来的内存加载（mem = TRUE、aData），标志用 mMusicLoadFlags（this+14h），之后 delete[]
 		if (gBass->mVersion2)
-			aHMusic = gBass->BASS_MusicLoad2(FALSE, (void*) theFileName.c_str(), 0, 0, BASS_MUSIC_LOOP | BASS2_MUSIC_RAMP, 0);
+			aHMusic = gBass->BASS_MusicLoad2(TRUE, aData, 0, 0, mMusicLoadFlags, 0);
 		else
-			aHMusic = gBass->BASS_MusicLoad(FALSE, (void*) theFileName.c_str(), 0, 0, BASS_MUSIC_LOOP);
+			aHMusic = gBass->BASS_MusicLoad(TRUE, aData, 0, 0, mMusicLoadFlags);
 
-		delete aData;
+		delete[] aData;
 	}
 
 	if (aHMusic==NULL && aStream==NULL)

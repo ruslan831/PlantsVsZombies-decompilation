@@ -1,4 +1,4 @@
-#include "PakInterface.h"
+ï»¿#include "PakInterface.h"
 #include <windows.h>
 #include <direct.h>
 
@@ -11,7 +11,10 @@ enum
 	FILEFLAGS_END = 0x80
 };
 
-PakInterface* gPakInterface = new PakInterface();
+// [1051] åŽŸä¸º PakInterface* gPakInterface = new PakInterface();ï¼ˆä¸ä¼šè§£æž„ï¼‰ã€‚åŽŸç‰ˆæ˜¯é™æ€ç‰©ä»¶ï¼ˆ0x75B410ï¼š650660 å»ºæž„ï¼Œ651000 åœ¨ç¨‹å¼ç»“æŸæ—¶è§£æž„ï¼‰åŠ ä¸€ä¸ªæŒ‡å‘å®ƒçš„æŒ‡æ ‡ï¼š
+// æµ‹è¯•ç‰ˆ map æœ‰ ?gPakInterface@@3PAVPakInterface@@Aï¼ˆ6AC500ï¼Œå€¼æ˜¯ç‰©ä»¶çš„ä½å€ 76599Cï¼‰ï¼Œ1051 çš„ 69CC24 å­˜ç€ 75B410
+static PakInterface gPakInterfaceStat;  // åå­—ç…§æµ‹è¯•ç‰ˆ map çš„ ??__EgPakInterfaceStat@@YAXXZï¼??__FgPakInterfaceStat@@YAXXZï¼ˆsexyappframework:PakInterface.objï¼›æ²¡æœ‰è¿™ä¸ªç‰©ä»¶çš„å…¬å¼€ç¬¦å·ï¼Œæ‰€ä»¥å†™æˆ staticï¼‰
+PakInterface* gPakInterface = &gPakInterfaceStat;
 
 static std::string StringToUpper(const std::string& theString)
 {
@@ -36,33 +39,58 @@ PakInterface::~PakInterface()
 bool PakInterface::AddPakFile(const std::string& theFileName)
 {
 	HANDLE aFileHandle = CreateFile(theFileName.c_str(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+	int aFileSize;
 
 	if (aFileHandle == INVALID_HANDLE_VALUE)
-		return false;
-
-	int aFileSize = GetFileSize(aFileHandle, 0);
-
-	HANDLE aFileMapping = CreateFileMapping(aFileHandle, NULL, PAGE_READONLY, 0, aFileSize, NULL);
-	if (aFileMapping == NULL)
 	{
-		CloseHandle(aFileHandle);
-		return false;
+		// [1051] åŽŸä¸ºç›´æŽ¥ return falseã€‚åŽŸç‰ˆ 0x5D7D90 æ‰“ä¸å¼€æ¡£æ¡ˆæ—¶ï¼Œæ”¹ä»Žæ‰§è¡Œæ¡£æœ¬èº«çš„ "PAK" èµ„æºè½½å…¥
+		HMODULE aModule = GetModuleHandle(NULL);
+		HRSRC aResInfo = FindResource(aModule, theFileName.c_str(), "PAK");
+		if (aResInfo == NULL)
+			return false;
+
+		aFileSize = SizeofResource(aModule, aResInfo);
+		HGLOBAL aResData = LoadResource(aModule, aResInfo);
+		if (aResData == NULL)
+			return false;
+
+		void* aResPtr = LockResource(aResData);
+		if (aResPtr == NULL)
+			return false;
+
+		mPakCollectionList.push_back(PakCollection());
+		PakCollection* aResCollection = &mPakCollectionList.back();
+		aResCollection->mFileHandle = NULL;
+		aResCollection->mMappingHandle = NULL;
+		aResCollection->mDataPtr = aResPtr;
+	}
+	else
+	{
+		aFileSize = GetFileSize(aFileHandle, 0);
+
+		HANDLE aFileMapping = CreateFileMapping(aFileHandle, NULL, PAGE_READONLY, 0, aFileSize, NULL);
+		if (aFileMapping == NULL)
+		{
+			CloseHandle(aFileHandle);
+			return false;
+		}
+
+		void* aPtr = MapViewOfFile(aFileMapping, FILE_MAP_READ, 0, 0, aFileSize);
+		if (aPtr == NULL)
+		{
+			CloseHandle(aFileMapping);
+			CloseHandle(aFileHandle);
+			return false;
+		}
+
+		mPakCollectionList.push_back(PakCollection());
+		PakCollection* aFileCollection = &mPakCollectionList.back();
+		aFileCollection->mFileHandle = aFileHandle;
+		aFileCollection->mMappingHandle = aFileMapping;
+		aFileCollection->mDataPtr = aPtr;
 	}
 
-	void* aPtr = MapViewOfFile(aFileMapping, FILE_MAP_READ, 0, 0, aFileSize);
-	if (aPtr == NULL)
-	{
-		CloseHandle(aFileMapping);
-		CloseHandle(aFileHandle);
-		return false;
-	}
-
-	mPakCollectionList.push_back(PakCollection());
-	PakCollection* aPakCollection = &mPakCollectionList.back();
-
-	aPakCollection->mFileHandle = aFileHandle;
-	aPakCollection->mMappingHandle = aFileMapping;
-	aPakCollection->mDataPtr = aPtr;
+	PakCollection* aPakCollection = &mPakCollectionList.back();  // [1051] ä¸¤æ¡è·¯ä¹‹åŽéƒ½é‡æ–°å–ä¸²åˆ—æœ€åŽä¸€é¡¹
 	
 	PakRecordMap::iterator aRecordItr = mPakRecordMap.insert(PakRecordMap::value_type(StringToUpper(theFileName), PakRecord())).first;
 	PakRecord* aPakRecord = &(aRecordItr->second);
@@ -142,18 +170,18 @@ bool PakInterface::AddPakFile(const std::string& theFileName)
 //0x5D84D0
 static void FixFileName(const char* theFileName, char* theUpperName)
 {
-	// ¼ì²âÂ·¾¶ÊÇ·ñÎª´ÓÅÌ·û¿ªÊ¼µÄ¾ø¶ÔÂ·¾¶
+	// æ£€æµ‹è·¯å¾„æ˜¯å¦ä¸ºä»Žç›˜ç¬¦å¼€å§‹çš„ç»å¯¹è·¯å¾„
 	if ((theFileName[0] != 0) && (theFileName[1] == ':'))
 	{
 		char aDir[256];
-		getcwd(aDir, 256);  // È¡µÃµ±Ç°¹¤×÷Â·¾¶
+		getcwd(aDir, 256);  // å–å¾—å½“å‰å·¥ä½œè·¯å¾„
 		int aLen = strlen(aDir);
 		aDir[aLen++] = '\\';
 		aDir[aLen] = 0;
 
-		// ÅÐ¶Ï theFileName ÎÄ¼þÊÇ·ñÎ»ÓÚµ±Ç°Ä¿Â¼ÏÂ
+		// åˆ¤æ–­ theFileName æ–‡ä»¶æ˜¯å¦ä½äºŽå½“å‰ç›®å½•ä¸‹
 		if (strnicmp(aDir, theFileName, aLen) == 0)
-			theFileName += aLen;  // ÈôÊÇ£¬ÔòÌø¹ý´ÓÅÌ·ûµ½µ±Ç°Ä¿Â¼µÄ²¿·Ö£¬×ª»¯ÎªÏà¶ÔÂ·¾¶
+			theFileName += aLen;  // è‹¥æ˜¯ï¼Œåˆ™è·³è¿‡ä»Žç›˜ç¬¦åˆ°å½“å‰ç›®å½•çš„éƒ¨åˆ†ï¼Œè½¬åŒ–ä¸ºç›¸å¯¹è·¯å¾„
 	}
 
 	bool lastSlash = false;
@@ -166,7 +194,7 @@ static void FixFileName(const char* theFileName, char* theUpperName)
 
 		if ((c == '\\') || (c == '/'))
 		{
-			// Í³Ò»×ªÎªÓÒÐ±¸Ü£¬ÇÒ¶à¸öÐ±¸ÜµÄÇé¿öÏÂÖ»±£ÁôÒ»¸ö
+			// ç»Ÿä¸€è½¬ä¸ºå³æ–œæ ï¼Œä¸”å¤šä¸ªæ–œæ çš„æƒ…å†µä¸‹åªä¿ç•™ä¸€ä¸ª
 			if (!lastSlash)
 				*(aDest++) = '\\';
 			lastSlash = true;
@@ -175,10 +203,10 @@ static void FixFileName(const char* theFileName, char* theUpperName)
 		{
 			// We have a '/..' on our hands
 			aDest--;
-			while ((aDest > theUpperName + 1) && (*(aDest-1) != '\\'))  // »ØÍËµ½ÉÏÒ»²ãÄ¿Â¼
+			while ((aDest > theUpperName + 1) && (*(aDest-1) != '\\'))  // å›žé€€åˆ°ä¸Šä¸€å±‚ç›®å½•
 				--aDest;
 			aSrc++;
-			// ´Ë´¦½«ÐÎÈç¡°a\b\..\c¡±µÄÂ·¾¶¼ò»¯Îª¡°a\c¡±
+			// æ­¤å¤„å°†å½¢å¦‚â€œa\b\..\câ€çš„è·¯å¾„ç®€åŒ–ä¸ºâ€œa\câ€
 		}
 		else
 		{
@@ -240,7 +268,7 @@ int PakInterface::FSeek(PFILE* theFile, long theOffset, int theOrigin)
 		else if (theOrigin == SEEK_CUR)
 			theFile->mPos += theOffset;
 
-		// µ±Ç°Ö¸ÕëÎ»ÖÃ²»ÄÜ³¬¹ýÕû¸öÎÄ¼þµÄ´óÐ¡£¬ÇÒ²»ÄÜÐ¡ÓÚ 0
+		// å½“å‰æŒ‡é’ˆä½ç½®ä¸èƒ½è¶…è¿‡æ•´ä¸ªæ–‡ä»¶çš„å¤§å°ï¼Œä¸”ä¸èƒ½å°äºŽ 0
 		theFile->mPos = max(min(theFile->mPos, theFile->mRecord->mSize), 0);
 		return 0;
 	}
@@ -262,16 +290,16 @@ size_t PakInterface::FRead(void* thePtr, int theElemSize, int theCount, PFILE* t
 {
 	if (theFile->mRecord != NULL)
 	{
-		// Êµ¼Ê¶ÁÈ¡µÄ×Ö½ÚÊý²»ÄÜ³¬¹ýµ±Ç°×ÊÔ´ÎÄ¼þÊ£Óà¿É¶ÁÈ¡µÄ×Ö½ÚÊý
+		// å®žé™…è¯»å–çš„å­—èŠ‚æ•°ä¸èƒ½è¶…è¿‡å½“å‰èµ„æºæ–‡ä»¶å‰©ä½™å¯è¯»å–çš„å­—èŠ‚æ•°
 		int aSizeBytes = min(theElemSize*theCount, theFile->mRecord->mSize - theFile->mPos);
 
-		// È¡µÃÔÚÕû¸ö pak ÖÐ¿ªÊ¼¶ÁÈ¡µÄÎ»ÖÃµÄÖ¸Õë
+		// å–å¾—åœ¨æ•´ä¸ª pak ä¸­å¼€å§‹è¯»å–çš„ä½ç½®çš„æŒ‡é’ˆ
 		uchar* src = (uchar*) theFile->mRecord->mCollection->mDataPtr + theFile->mRecord->mStartPos + theFile->mPos;
 		uchar* dest = (uchar*) thePtr;
 		for (int i = 0; i < aSizeBytes; i++)
 			*(dest++) = (*src++) ^ 0xF7; // 'Decrypt'
-		theFile->mPos += aSizeBytes;  // ¶ÁÈ¡Íê³Éºó£¬ÒÆ¶¯µ±Ç°¶ÁÈ¡Î»ÖÃµÄÖ¸Õë
-		return aSizeBytes / theElemSize;  // ·µ»ØÊµ¼Ê¶ÁÈ¡µÄÏîÊý
+		theFile->mPos += aSizeBytes;  // è¯»å–å®ŒæˆåŽï¼Œç§»åŠ¨å½“å‰è¯»å–ä½ç½®çš„æŒ‡é’ˆ
+		return aSizeBytes / theElemSize;  // è¿”å›žå®žé™…è¯»å–çš„é¡¹æ•°
 	}
 	
 	return fread(thePtr, theElemSize, theCount, theFile->mFP);	

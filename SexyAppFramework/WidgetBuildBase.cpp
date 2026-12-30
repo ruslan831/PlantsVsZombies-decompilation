@@ -1,3 +1,4 @@
+#include "WidgetContainer.cpp" // the last line in the upstream: in 1051, 536F00 WidgetContainer::WidgetContainer is the first function of WidgetBuildBase that is not inline
 #include "WidgetManager.cpp"
 #include "Widget.cpp"
 #include "TextWidget.cpp"
@@ -13,4 +14,4 @@
 #include "Dialog.cpp"
 #include "DialogButton.cpp"
 #include "FlashWidget.cpp"
-#include "WidgetContainer.cpp"
+// (WidgetContainer.cpp stands in line 1, the order of 1051)
