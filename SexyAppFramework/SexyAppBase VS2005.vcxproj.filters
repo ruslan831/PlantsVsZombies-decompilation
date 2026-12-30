@@ -19,6 +19,9 @@
     <Filter Include="PakLib">
       <UniqueIdentifier>{fb73b26e-0cb1-472b-b8a8-08d563b6ad9f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Crypt">
+      <UniqueIdentifier>{9699f889-da5e-5031-8c2a-91e7c75e22ec}</UniqueIdentifier>
+    </Filter>
     <Filter Include="TodLib">
       <UniqueIdentifier>{365641f6-2638-4dad-a5b9-37c0e187e759}</UniqueIdentifier>
     </Filter>
@@ -729,6 +732,48 @@
     <ClCompile Include="..\PakLib\PakInterface.cpp">
       <Filter>PakLib</Filter>
     </ClCompile>
+    <ClCompile Include="..\Lawn\CursorPreview.cpp">
+      <Filter>Lawn\Board\Board Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Lawn\System\DataReader.cpp">
+      <Filter>Lawn\System\System Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Lawn\System\DataWriter.cpp">
+      <Filter>Lawn\System\System Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Sexy.TodLib\Precompile.cpp">
+      <Filter>TodLib\Common\TodCommon Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Sexy.TodLib\Tod_SWTri.cpp">
+      <Filter>TodLib\Common\TodCommon Source</Filter>
+    </ClCompile>
+    <ClCompile Include="BetaSupport.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="CryptBuild.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="EncodingParser.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="InternetManager.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="SexyCache.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="WinInetHTTPTransfer.cpp">
+      <Filter>Sexy\Misc\Misc Source</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Crypt\BigInt.cpp">
+      <Filter>Crypt</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Crypt\RegKey.cpp">
+      <Filter>Crypt</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Crypt\md5.cpp">
+      <Filter>Crypt</Filter>
+    </ClCompile>
     <ClCompile Include="..\Lawn\Board.cpp">
       <Filter>Lawn\Board\Board Source</Filter>
     </ClCompile>
@@ -759,7 +804,6 @@
     <ClCompile Include="..\Lawn\SeedPacket.cpp">
       <Filter>Lawn\Board\Board Source</Filter>
     </ClCompile>
-    <ClCompile Include="..\main.cpp" />
     <ClCompile Include="..\Lawn\Widget\StoreScreen.cpp">
       <Filter>Lawn\Widget\Widget Source</Filter>
     </ClCompile>
@@ -767,9 +811,6 @@
       <Filter>Lawn\Widget\Widget Source</Filter>
     </ClCompile>
     <ClCompile Include="..\Lawn\Widget\SeedChooserScreen.cpp">
-      <Filter>Lawn\Widget\Widget Source</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Lawn\Widget\ImitaterDialog.cpp">
       <Filter>Lawn\Widget\Widget Source</Filter>
     </ClCompile>
     <ClCompile Include="..\Lawn\Widget\ChallengeScreen.cpp">
@@ -1255,6 +1296,33 @@
     <ClInclude Include="..\PakLib\PakInterface.h">
       <Filter>PakLib</Filter>
     </ClInclude>
+    <ClInclude Include="..\Sexy.TodLib\Precompile.h">
+      <Filter>TodLib\Common\TodCommon Include</Filter>
+    </ClInclude>
+    <ClInclude Include="BetaSupport.h">
+      <Filter>Sexy\Misc\Misc Include</Filter>
+    </ClInclude>
+    <ClInclude Include="EncodingParser.h">
+      <Filter>Sexy\Misc\Misc Include</Filter>
+    </ClInclude>
+    <ClInclude Include="InternetManager.h">
+      <Filter>Sexy\Misc\Misc Include</Filter>
+    </ClInclude>
+    <ClInclude Include="SexyCache.h">
+      <Filter>Sexy\Misc\Misc Include</Filter>
+    </ClInclude>
+    <ClInclude Include="WinInetHTTPTransfer.h">
+      <Filter>Sexy\Misc\Misc Include</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Crypt\BigInt.h">
+      <Filter>Crypt</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Crypt\RegKey.h">
+      <Filter>Crypt</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Crypt\md5.h">
+      <Filter>Crypt</Filter>
+    </ClInclude>
     <ClInclude Include="..\Sexy.TodLib\Attachment.h">
       <Filter>TodLib\Effect\Effect Include</Filter>
     </ClInclude>
@@ -1491,6 +1559,10 @@
       <Filter>Sexy\Graphics\Inc Routines</Filter>
     </None>
     <None Include="..\Cursor13.cur" />
+    <None Include="..\PlantsVsZombies.gdf" />
+    <None Include="..\PlantsVsZombies.ico" />
+    <None Include="..\PlantsVsZombies.manifest" />
+    <None Include="..\PlantsVsZombies_vista.ico" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="..\ImageLib\jpeg2000\jas_cm.h">

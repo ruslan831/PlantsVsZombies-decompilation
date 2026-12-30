@@ -1,3 +1,4 @@
+﻿#include "Precompile.h"  // 机器码与测试版 0.9.9.1029 相同的函数，函数内各句的行距照测试版行号表（整个函数可能平移）；成段的空行、并到行尾的说明都是为此。增删行数只影响测试版模式的比对，不影响 1051。
 #include "TitleScreen.h"
 #include "../../SexyAppFramework/HyperlinkWidget.h"
 #include "../../SexyAppFramework/WidgetManager.h"
@@ -7,10 +8,24 @@
 #include "../../SexyAppFramework/SexyMatrix.h"
 #include "../../Sexy.TodLib/TodStringFile.h"
 #include "../../Sexy.TodLib/EffectSystem.h"
-#include "../../Sexy.TodLib/TodDebug.h"
 #include "../../Sexy.TodLib/Reanimator.h"
 #include "../../GameConstants.h"
 #include "../System/Music.h"
+#include "../../SexyAppFramework/memmgr.h"  // 测试版这个单元的来源档清单有 memmgr.h；位置是推测的（放在引入区最后）
+const bool TESTING_LOAD_BAR = false;
+const int BAR_FADE_TIME = 8;
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x48D4B0
 TitleScreen::TitleScreen(LawnApp* theApp)
@@ -42,20 +57,21 @@ TitleScreen::TitleScreen(LawnApp* theApp)
 	mStartButton->mDisabled = true;
 	mStartButton->mVisible = false;
 }
-
-//0x48D6B0��0x48D6D0
-TitleScreen::~TitleScreen()
+TitleScreen::~TitleScreen()  //0x48D6B0、0x48D6D0
 {
-	if (mStartButton)
-	{
-		delete mStartButton;
-	}
+	if (mStartButton) delete mStartButton;
 }
 
 void TitleScreen::DrawToPreload(Graphics* g)
 {
 	g->DrawImageF(IMAGE_PLANTSHADOW, 1000.0f, 0.0f);
 }
+void TitleScreen::Resize(int theX, int theY, int theWidth, int theHeight)
+{
+	Widget::Resize(theX, theY, theWidth, theHeight);
+}
+
+
 
 //0x48D730
 void TitleScreen::Draw(Graphics* g)
@@ -70,7 +86,7 @@ void TitleScreen::Draw(Graphics* g)
 		if (!mDrawnYet)
 		{
 			TodTraceAndLog("First Draw Time: %d ms\n", GetTickCount() - mApp->mTimeLoaded);
-			TodHesitationTrace("TitleScreen First Draw");
+			//TodHesitationTrace("TitleScreen First Draw");  // [1051] 原版没有这个调用（字串不在 exe 里）
 			mDrawnYet = true;
 		}
 
@@ -83,16 +99,17 @@ void TitleScreen::Draw(Graphics* g)
 		g->FillRect(0, 0, mWidth, mHeight);
 
 		int anAlpha = 255;
-		if (mTitleStateCounter < mTitleStateDuration - 50)
+		// [1051] 原为 < 的那一支在前。原版 48D7F8 jl 跳到后面，落下来的是 TodAnimateCurve(mTitleStateDuration, …) 那一支
+		if (mTitleStateCounter >= mTitleStateDuration - 50)
+		{
+			anAlpha = TodAnimateCurve(mTitleStateDuration, mTitleStateDuration - 50, mTitleStateCounter, 0, 255, TodCurves::CURVE_LINEAR);
+		}
+		else
 		{
 			if (!mDisplayPartnerLogo)
 			{
 				anAlpha = TodAnimateCurve(50, 0, mTitleStateCounter, 255, 0, TodCurves::CURVE_LINEAR);
 			}
-		}
-		else
-		{
-			anAlpha = TodAnimateCurve(mTitleStateDuration, mTitleStateDuration - 50, mTitleStateCounter, 0, 255, TodCurves::CURVE_LINEAR);
 		}
 		g->SetColorizeImages(true);
 		g->SetColor(Color(255, 255, 255, anAlpha));
@@ -148,11 +165,12 @@ void TitleScreen::Draw(Graphics* g)
 	{
 		aLogoY = TodAnimateCurve(60, 50, mTitleStateCounter, 10, 15, CURVE_BOUNCE);
 	}
-	g->DrawImage(IMAGE_PVZ_LOGO, mWidth / 2 - IMAGE_PVZ_LOGO->mWidth / 2, aLogoY);
+	// [1051] 原为 mWidth / 2 - IMAGE_PVZ_LOGO->mWidth / 2、aGrassX = mStartButton->mX。原版 48DA43 push 32h、48DA66 push 0F4h／48DA92 push 0F0h 都是常数，只读 mStartButton->mY（48DA52）
+	g->DrawImage(IMAGE_PVZ_LOGO, 50, aLogoY);
 
-	int aGrassX = mStartButton->mX;
+	int aGrassX = 240;
 	int aGrassY = mStartButton->mY - 17;
-	g->DrawImage(IMAGE_LOADBAR_DIRT, aGrassX, aGrassY + 18);
+	g->DrawImage(IMAGE_LOADBAR_DIRT, aGrassX + 4, aGrassY + 18);  // [1051] 原为 aGrassX（240）；原版画在 244
 
 	if (mCurBarWidth >= mTotalBarWidth)
 	{
@@ -170,7 +188,7 @@ void TitleScreen::Draw(Graphics* g)
 		aClipG.DrawImage(IMAGE_LOADBAR_GRASS, aGrassX, aGrassY);
 
 		float aRollLen = mCurBarWidth * 0.94f;
-		float aRotation = -aRollLen / 180 * PI * 2;
+		float aRotation = -aRollLen / 180 * (2 * PI);  // [1051] 原为 / 180 * PI * 2（两次乘）。原版 48DB44 fmul qword [2π]（6794F0）一次
 		float aScale = TodAnimateCurveFloatTime(0, mTotalBarWidth, mCurBarWidth, 1, 0.5f, TodCurves::CURVE_LINEAR);
 		SexyTransform2D aTransform;
 		TodScaleRotateTransformMatrix(aTransform, aGrassX + 11.0f + aRollLen, aGrassY - 3.0f - 35.0f * aScale + 35.0f, aRotation, aScale, aScale);
@@ -178,15 +196,12 @@ void TitleScreen::Draw(Graphics* g)
 		TodBltMatrix(g, IMAGE_REANIM_SODROLLCAP, aTransform, g->mClipRect, Color::White, g->mDrawMode, aSrcRect);
 	}
 
-	Reanimation* aReanim = nullptr;
-	while (mApp->mEffectSystem->mReanimationHolder->mReanimations.IterateNext(aReanim))
+	for (Reanimation* aReanim = NULL; mApp->mEffectSystem->mReanimationHolder->mReanimations.IterateNext(aReanim); )
 	{
 		aReanim->Draw(g);
 	}
 }
-
-//0x48DCB0
-void TitleScreen::Update()
+void TitleScreen::Update()  //0x48DCB0
 {
 	Widget::Update();
 	if (mApp->mShutdown)
@@ -237,7 +252,7 @@ void TitleScreen::Update()
 		{
 			if (mDisplayPartnerLogo)
 			{
-				mTitleState = TitleState::TITLESTATE_SCREEN;
+				mTitleState = TitleState::TITLESTATE_PARTNER_LOGO;  // [1051] 原为 TITLESTATE_SCREEN
 				mTitleStateDuration = 200;
 				mTitleStateCounter = 200;
 			}
@@ -275,7 +290,7 @@ void TitleScreen::Update()
 
 		mStartButton->mLabel = TodStringTranslate(_S("[LOADING]"));
 		mStartButton->SetFont(FONT_BRIANNETOD16);
-		mStartButton->Resize(mWidth / 2 - IMAGE_LOADBAR_DIRT->mWidth / 2, 650, mTotalBarWidth, 50);
+		mStartButton->Resize(240, 650, mTotalBarWidth, 50);  // [1051] 原为 mWidth / 2 - IMAGE_LOADBAR_DIRT->mWidth / 2。原版 push 28Ah / push 0F0h（常数）
 		mStartButton->mVisible = true;
 
 		float aEstimatedTotalLoadTime;
@@ -409,7 +424,7 @@ void TitleScreen::Update()
 			mApp->KillGameSelector();
 			mApp->ShowCreditScreen();
 		}
-		else if (mApp->mTodCheatKeys && mApp->mPlayerInfo && mQuickLoadKey == (KeyCode)0x54)
+		else if (mApp->mTodCheatKeys && mApp->mPlayerInfo && mQuickLoadKey != (KeyCode)0x54)  // [1051] 原为 == 'T'（0x54）
 		{
 			mApp->FastLoad(GameMode::GAMEMODE_ADVENTURE);
 		}
@@ -424,12 +439,15 @@ void TitleScreen::Update()
 		mTotalBarWidth * 0.32f, 
 		mTotalBarWidth * 0.54f, 
 		mTotalBarWidth * 0.72f, 
-		mTotalBarWidth * 0.91f 
+		mTotalBarWidth * 0.906f  // [1051] 原为 0.91f
 	};
 
-	for (int i = 0; i < LENGTH(aTriggerPoint); i++)
+	// [1051] 原为 i < LENGTH(aTriggerPoint)（无符号，jb）、aPrevWidth < aTriggerPoint[i] && mCurBarWidth >= aTriggerPoint[i]。
+	//        原版 48E523 jl；48E461 先 fld aTriggerPoint[i] 再 fld 另一边（test ah,1 / je、test ah,5 / jnp）
+	for (int i = 0; i < 5; i++)
 	{
-		if (aPrevWidth < aTriggerPoint[i] && mCurBarWidth >= aTriggerPoint[i])
+		// [1051] 原版 48E46D test ah,1 / je、48E484 test ah,5 / jnp：两个比较都写成取反的才编成这样；写成 > 与 <= 时是 test ah,5 / jp、test ah,1 / jne
+		if (!(aTriggerPoint[i] <= aPrevWidth) && !(aTriggerPoint[i] > mCurBarWidth))
 		{
 			ReanimationType aReanimType = ReanimationType::REANIM_LOADBAR_SPROUT;
 			if (i == 4)
@@ -468,34 +486,26 @@ void TitleScreen::Update()
 		}
 	}
 }
-
-void TitleScreen::Resize(int theX, int theY, int theWidth, int theHeight)
-{
-	Widget::Resize(theX, theY, theWidth, theHeight);
-}
-
-//0x48E5A0
-void TitleScreen::AddedToManager(Sexy::WidgetManager* theWidgetManager)
+void TitleScreen::AddedToManager(Sexy::WidgetManager* theWidgetManager)  //0x48E5A0
 {
 	Widget::AddedToManager(theWidgetManager);
+
 	theWidgetManager->AddWidget(mStartButton);
 }
 
-//0x48E5D0
-void TitleScreen::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)
+void TitleScreen::RemovedFromManager(Sexy::WidgetManager* theWidgetManager)  //0x48E5D0
 {
 	Widget::RemovedFromManager(theWidgetManager);
+
 	theWidgetManager->RemoveWidget(mStartButton);
 }
 
-//0x48E600
-void TitleScreen::ButtonPress(int theId)
+void TitleScreen::ButtonPress(int theId)  //0x48E600
 {
 	mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 }
 
-//0x48E620
-void TitleScreen::ButtonDepress(int theId)
+void TitleScreen::ButtonDepress(int theId)  //0x48E620
 {
 	switch (theId)
 	{
@@ -509,8 +519,7 @@ void TitleScreen::ButtonDepress(int theId)
 	}
 }
 
-//0x48E650
-void TitleScreen::MouseDown(int x, int y, int theClickCount)
+void TitleScreen::MouseDown(int x, int y, int theClickCount)  //0x48E650
 {
 	if (mLoadingThreadComplete)
 	{
@@ -519,17 +528,16 @@ void TitleScreen::MouseDown(int x, int y, int theClickCount)
 	}
 }
 
-//0x48E690
-void TitleScreen::KeyDown(KeyCode theKey)
+void TitleScreen::KeyDown(KeyCode theKey)  //0x48E690
 {
 	if (mLoadingThreadComplete)
 	{
 		mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 		mApp->LoadingCompleted();
 	}
-
-	if (mApp->mTodCheatKeys && mApp->mPlayerInfo)
+	else if (mApp->mTodCheatKeys && mApp->mPlayerInfo)  // [1051] 上游没有 else，LoadingCompleted 之后还会写 mQuickLoadKey；原版做完就离开（48E6C3 pop esi / 48E6C4 ret 4）。写成 else if 是照测试版 489460 的行号（第 425、427 行，再来是第 431 行的 }）
 	{
 		mQuickLoadKey = theKey;
 	}
 }
+

@@ -1,4 +1,4 @@
-
+﻿
 #include "ResourceManager.h"
 #include "XMLParser.h"
 #include "SoundManager.h"
@@ -705,18 +705,36 @@ bool ResourceManager::LoadAlphaImage(ImageRes *theRes, DDImage *theImage)
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+// [1051] 原版 5B7030：比 1.30 多了 SexyCache 的读写（DDImage::ReadFromCache 586050、WriteToCache 586230；名字有测试版的公开符号为证）。
+//        先用 GetFullPath(theRes->mPath) 和类型 "ResMan" 向缓存要；要到就经 SetSharedImage（虚表 +108h）登记成共享图片、
+//        设给 theRes->mImage、呼叫 ResourceLoadedHook 后回传 true。
+//        没要到才照常 GetSharedImage，期间把 mWriteToSexyCache（+504h）暂时设成 false（免得 GetImage 再用 "GetImage" 写一次）；
+//        最后无条件经虚表 +C8h 用 "ResMan" 写进缓存（WriteToCache 自己检查有没有连上）
+//0x5B7030
 bool ResourceManager::DoLoadImage(ImageRes *theRes)
 {
 	bool lookForAlpha = theRes->mAlphaImage.empty() && theRes->mAlphaGridImage.empty() && theRes->mAutoFindAlpha;
-	
+
 	SEXY_PERF_BEGIN("ResourceManager:GetImage");
 
 	//ImageLib::Image *anImage = ImageLib::GetImage(theRes->mPath, lookForAlpha);
 	//SEXY_PERF_END("ResourceManager:GetImage");
 
+	DDImage* aCachedImage = DDImage::ReadFromCache(GetFullPath(theRes->mPath), "ResMan");
+	if (aCachedImage != NULL)
+	{
+		SharedImageRef aCachedImageRef = gSexyAppBase->SetSharedImage(theRes->mPath, theRes->mVariant, aCachedImage, NULL);
+		theRes->mImage = aCachedImageRef;
+		ResourceLoadedHook(theRes);
+		return true;
+	}
+
 	bool isNew;
 	ImageLib::gAlphaComposeColor = theRes->mAlphaColor;
+	bool aWriteToSexyCache = gSexyAppBase->mWriteToSexyCache;
+	gSexyAppBase->mWriteToSexyCache = false;
 	SharedImageRef aSharedImageRef = gSexyAppBase->GetSharedImage(theRes->mPath, theRes->mVariant, &isNew);
+	gSexyAppBase->mWriteToSexyCache = aWriteToSexyCache;
 	ImageLib::gAlphaComposeColor = 0xFFFFFF;
 
 	DDImage* aDDImage = (DDImage*) aSharedImageRef;
@@ -786,6 +804,8 @@ bool ResourceManager::DoLoadImage(ImageRes *theRes)
 	if (aDDImage->mPurgeBits)
 		aDDImage->PurgeBits();
 
+	aDDImage->WriteToCache(GetFullPath(theRes->mPath), "ResMan");
+
 	ResourceLoadedHook(theRes);
 	return true;
 }
@@ -847,6 +867,8 @@ bool ResourceManager::DoLoadSound(SoundRes* theRes)
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+// [1051] 原版 5B76B0：比 1.30 多了 ImageFont 的 SexyCache 读写（ReadFromCache 58EE30、WriteToCache 58F730；名字有测试版的公开符号为证），说明见下面
+//0x5B76B0
 bool ResourceManager::DoLoadFont(FontRes* theRes)
 {
 	Font *aFont = NULL;
@@ -878,7 +900,23 @@ bool ResourceManager::DoLoadFont(FontRes* theRes)
 			aFont = aRefFont->Duplicate();
 		}
 		else
-			aFont = new ImageFont(mApp, theRes->mPath);
+		{
+			// [1051] 原版 5B783C～5B78D0：先用 GetFullPath(theRes->mPath) 和类型 "ResMan" 向缓存要（ImageFont::ReadFromCache 58EE30）；
+			//        要到就设给 theRes->mFont、呼叫 ResourceLoadedHook 后回传 true（跳过后面的 dynamic_cast 与标签）。
+			//        没要到才 new ImageFont，接着无条件经虚表 +5Ch 用 "ResMan" 写进缓存（5B7907～5B794D；WriteToCache 自己检查有没有连上，
+			//        这里不看 mWriteToSexyCache 之类的旗标）
+			ImageFont* aCachedFont = ImageFont::ReadFromCache(GetFullPath(theRes->mPath), "ResMan");
+			if (aCachedFont != NULL)
+			{
+				theRes->mFont = aCachedFont;
+				ResourceLoadedHook(theRes);
+				return true;
+			}
+
+			ImageFont* aNewFont = new ImageFont(mApp, theRes->mPath);
+			aNewFont->WriteToCache(GetFullPath(theRes->mPath), "ResMan");
+			aFont = aNewFont;
+		}
 	}
 	else
 	{

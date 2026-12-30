@@ -1,81 +1,17 @@
-#include "ImageFont.h"
+﻿#include "ImageFont.h"
 #include "Graphics.h"
 #include "Image.h"
 #include "SexyAppBase.h"
 #include "MemoryImage.h"
+#include "DDImage.h"
 #include "..\SexyAppFramework\AutoCrit.h"
+#include "SexyCache.h"
 
 using namespace Sexy;
 
 ////
 
-DataElement::DataElement() :
-	mIsList(false)
-{
-}
-
-DataElement::~DataElement()
-{
-}
-
-SingleDataElement::SingleDataElement()
-{
-	mIsList = false;
-}
-
-SingleDataElement::SingleDataElement(const std::string theString) :
-	mString(theString)
-{
-	mIsList = false;
-}
-
-SingleDataElement::~SingleDataElement()
-{
-}
-
-DataElement* SingleDataElement::Duplicate()
-{
-	SingleDataElement* aSingleDataElement = new SingleDataElement(*this);
-	return aSingleDataElement;
-}
-
-ListDataElement::ListDataElement()
-{
-	mIsList = true;
-}
-
-ListDataElement::~ListDataElement()
-{
-	for (ulong i = 0; i < mElementVector.size(); i++)
-		delete mElementVector[i];
-}
-
-ListDataElement::ListDataElement(const ListDataElement& theListDataElement)
-{
-	mIsList = true;
-	for (ulong i = 0; i < theListDataElement.mElementVector.size(); i++)
-		mElementVector.push_back(theListDataElement.mElementVector[i]->Duplicate());
-}
-
-ListDataElement& ListDataElement::operator=(const ListDataElement& theListDataElement)
-{
-	ulong i;
-
-	for (i = 0; i < mElementVector.size(); i++)
-		delete mElementVector[i];
-	mElementVector.clear();
-
-	for (i = 0; i < theListDataElement.mElementVector.size(); i++)
-		mElementVector.push_back(theListDataElement.mElementVector[i]->Duplicate());
-
-	return *this;
-}
-
-DataElement* ListDataElement::Duplicate()
-{
-	ListDataElement* aListDataElement = new ListDataElement(*this);
-	return aListDataElement;
-}
+// DataElement、SingleDataElement、ListDataElement 的成员函数在 DescParser.cpp（上游与公开的 1.30 放在这里；1051 与测试版都编在 MiscBuild）
 
 ///
 
@@ -104,10 +40,17 @@ FontLayer::FontLayer(FontData* theFontData)
 	mColorAdd = Color(0, 0, 0, 0);
 	mLineSpacingOffset = 0;
 	mBaseOrder = 0;
+	mUseAlphaCorrection = true;  // [1051] 上游没有这一句（成员没有初始化）。原版 5890C3 mov byte ptr [esi+0D4h],1，在 mBaseOrder（5890BD）之后
 }
 
+// [1051] 原版 589100：按成员次序逐个复制——mExtendedInfo（59B6E0）、mLayerName（589154 403E20）、两个标签向量、
+//        mCharDataMap（59B8E0）、两个颜色、mImage（59A890）；+84h 的 mImageFileName 只建成空字符串（5891C8～5891D8），不复制；
+//        上游的初始化列缺 mExtendedInfo、mLayerName，函数体里另有逐个 insert 的循环（原版没有）
+//0x589100
 FontLayer::FontLayer(const FontLayer& theFontLayer) :
 	mFontData(theFontLayer.mFontData),
+	mExtendedInfo(theFontLayer.mExtendedInfo),
+	mLayerName(theFontLayer.mLayerName),
 	mRequiredTags(theFontLayer.mRequiredTags),
 	mExcludedTags(theFontLayer.mExcludedTags),
 	mImage(theFontLayer.mImage),
@@ -125,28 +68,26 @@ FontLayer::FontLayer(const FontLayer& theFontLayer) :
 	mColorAdd(theFontLayer.mColorAdd),
 	mLineSpacingOffset(theFontLayer.mLineSpacingOffset),
 	mBaseOrder(theFontLayer.mBaseOrder),
+	mUseAlphaCorrection(theFontLayer.mUseAlphaCorrection),  // [1051] 上游没有这一项（成员没有初始化）。原版 58927A mov al,[edi+0D4h] / 589280 mov [esi+0D4h],al，在 mBaseOrder（58926E）之后
 	mCharDataMap(theFontLayer.mCharDataMap)
 {
 	//ulong i;
 	//
 	//for (i = 0; i < 256; i++)
-	//	mCharData[i] = theFontLayer.mCharData[i];	
-
-	for (auto anItr = theFontLayer.mCharDataMap.begin(); anItr != theFontLayer.mCharDataMap.end(); anItr++)
-	{
-		mCharDataMap.insert(CharDataMap::value_type(anItr->first, anItr->second));
-	}
+	//	mCharData[i] = theFontLayer.mCharData[i];
 }
 
+// [1051] 原版 5892A0：找到就直接返回（5892FA～589314）；找不到才在一个完整表达式里建 CharData 临时对象（58931D）、
+//        建 pair（58936C 复制其中的 map）、insert（589391），返回结果迭代器指向的 second（5893B1～5893B8），
+//        两个临时对象在之后解构（5893C3、5893D7）
+//0x5892A0
 CharData* FontLayer::GetCharData(SexyChar theChar)
 {
-	auto anItr = mCharDataMap.find(theChar);
-	if (anItr == mCharDataMap.end())
-	{
-		anItr = mCharDataMap.insert(CharDataMap::value_type(theChar, CharData())).first;
-	}
+	CharDataMap::iterator anItr = mCharDataMap.find(theChar);
+	if (anItr != mCharDataMap.end())
+		return &anItr->second;
 
-	return &anItr->second;
+	return &mCharDataMap.insert(CharDataMap::value_type(theChar, CharData())).first->second;
 }
 
 FontData::FontData()
@@ -187,19 +128,19 @@ void FontData::DeRef()
 	}
 }
 
+// [1051] 原版 589760：开头没有 mApp 的检查（直接 5897B3 拼 mFontErrorHeader + theError）；
+//        结尾不是 mApp->Popup，而是 5898DB～5898E5 直接 MessageBoxA(NULL, 文字, "ERROR", 0)
+//0x589760
 bool FontData::Error(const std::string& theError)
 {
-	if (mApp != NULL)
+	std::string anErrorString = mFontErrorHeader + theError;
+
+	if (mCurrentLine.length() > 0)
 	{
-		std::string anErrorString = mFontErrorHeader + theError;
-
-		if (mCurrentLine.length() > 0)
-		{
-			anErrorString += " on Line " + StrFormat("%d:\r\n\r\n", mCurrentLineNum) + mCurrentLine;
-		}
-
-		mApp->Popup(anErrorString);
+		anErrorString += " on Line " + StrFormat("%d:\r\n\r\n", mCurrentLineNum) + WStringToString(mCurrentLine);	// [1051] 原版的 mCurrentLine 是宽字符串（上游是 std::string）：5897D8 先用 WStringToString（5AFBB0）转成窄字符串
 	}
+
+	MessageBoxA(NULL, anErrorString.c_str(), "ERROR", MB_OK);
 
 	return false;
 }
@@ -251,6 +192,17 @@ bool FontData::GetColorFromDataElement(DataElement* theElement, Color& theColor)
 }
 
 
+// 【会改变行为】这个函数照原版 589C60（11,257 字节）的机器码写。和上游不同的地方：
+//        1. CreateHorzSpanRectList：数字转字符串用 std::string 与 StrFormat（58A1CD、58A263、58A2F1、58A383），
+//           上游用 char aStr[256] 与 sprintf；结果相同；
+//        2. 四处直接用窄字符串的字节取字符；上游先用 UTF8StringToWString 转成宽字符再取
+//           （1051 没有 UTF8StringToWString 这个函数）；
+//        3. CreateLayer、CreateLayerFrom 多设 mLayerName 与 mBaseOrder；
+//        4. LayerSetImage：路径用 GetPathFrom(SexyStringToString(...), GetFileDir(mSourceFile))；取图前后暂时把
+//           gSexyAppBase->mWriteToSexyCache 设成 false；记下 aLayer->mImageFileName；新图在 Palletize() 之后
+//           调用 ((DDImage*)anImage)->WriteToCache(GetFullPath(aFileName), "GetImage")；
+//        5. kerning 用 insert（已有的键不覆盖；1051 调用 59B600）；上游用 mKerningOffsets[...] = ...（已有的键会被覆盖）。
+ 
 bool FontData::HandleCommand(const ListDataElement& theParams)
 {
 	std::string aCmd = ((SingleDataElement*)theParams.mElementVector[0])->mString;
@@ -332,18 +284,18 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 					ListDataElement* aRectElement = new ListDataElement();
 					aRectList->mElementVector.push_back(aRectElement);
 
-					char aStr[256];
+					std::string aStr;
 
-					sprintf(aStr, "%d", aRectIntVector[0] + aXPos);
+					aStr = StrFormat("%d", aRectIntVector[0] + aXPos);
 					aRectElement->mElementVector.push_back(new SingleDataElement(aStr));
 
-					sprintf(aStr, "%d", aRectIntVector[1]);
+					aStr = StrFormat("%d", aRectIntVector[1]);
 					aRectElement->mElementVector.push_back(new SingleDataElement(aStr));
 
-					sprintf(aStr, "%d", aWidthsVector[aWidthNum]);
+					aStr = StrFormat("%d", aWidthsVector[aWidthNum]);
 					aRectElement->mElementVector.push_back(new SingleDataElement(aStr));
 
-					sprintf(aStr, "%d", aRectIntVector[3]);
+					aStr = StrFormat("%d", aRectIntVector[3]);
 					aRectElement->mElementVector.push_back(new SingleDataElement(aStr));
 
 					aXPos += aWidthsVector[aWidthNum];
@@ -423,6 +375,8 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 
 				mFontLayerList.push_back(FontLayer(this));
 				FontLayer* aFontLayer = &mFontLayerList.back();
+				aFontLayer->mLayerName = aLayerName;
+				aFontLayer->mBaseOrder = mFontLayerList.size() - 1;
 
 				if (!mFontLayerMap.insert(FontLayerMap::value_type(aLayerName, aFontLayer)).second)
 				{
@@ -447,6 +401,8 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 
 				mFontLayerList.push_back(FontLayer(*aSourceLayer));
 				FontLayer* aFontLayer = &mFontLayerList.back();
+				aFontLayer->mLayerName = aLayerName;
+				aFontLayer->mBaseOrder = mFontLayerList.size() - 1;
 
 				if (!mFontLayerMap.insert(FontLayerMap::value_type(aLayerName, aFontLayer)).second)
 				{
@@ -578,15 +534,22 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 			if ((DataToLayer(theParams.mElementVector[1], &aLayer)) &&
 				(DataToString(theParams.mElementVector[2], &aFileNameString)))
 			{
-				std::string aFileName = GetPathFrom(aFileNameString, GetFileDir(mSourceFile));
+				std::string aFileName = GetPathFrom(SexyStringToString(aFileNameString), GetFileDir(mSourceFile));
 
 				bool isNew;
+				bool aWriteToSexyCache = gSexyAppBase->mWriteToSexyCache;
+				gSexyAppBase->mWriteToSexyCache = false;
 				SharedImageRef anImage = mApp->GetSharedImage(aFileName, "", &isNew);
+				aLayer->mImageFileName = aFileName;
+				gSexyAppBase->mWriteToSexyCache = aWriteToSexyCache;
 
 				if ((Image*)anImage != NULL)
 				{
 					if (isNew)
+					{
 						anImage->Palletize();
+						((DDImage*)anImage)->WriteToCache(GetFullPath(aFileName), "GetImage");
+					}
 					aLayer->mImage = anImage;
 				}
 				else
@@ -755,11 +718,10 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 				{
 					for (ulong i = 0; i < aCharsVector.size(); i++)
 					{
-						std::wstring aWString = UTF8StringToWString(aCharsVector[i]);
-						if (aWString.length() == 1)
+						if (aCharsVector[i].length() == 1)
 						{
 							//aLayer->mCharData[(uchar) aCharsVector[i][0]].mWidth = aCharWidthsVector[i];
-							aLayer->GetCharData(aWString[0])->mWidth = aCharWidthsVector[i];
+							aLayer->GetCharData(aCharsVector[i][0])->mWidth = aCharWidthsVector[i];
 						}
 						else
 							invalidParamFormat = true;
@@ -821,9 +783,8 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 						for (ulong i = 0; i < aCharsVector.size(); i++)
 						{
 							IntVector aRectElement;
-							std::wstring aWString = UTF8StringToWString(aCharsVector[i]);
 
-							if ((aWString.length() == 1) &&
+							if ((aCharsVector[i].length() == 1) &&
 								(DataToIntVector(aRectList.mElementVector[i], &aRectElement)) &&
 								(aRectElement.size() == 4))
 
@@ -838,7 +799,7 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 								}
 
 								//aLayer->mCharData[(uchar) aCharsVector[i][0]].mImageRect = aRect;;									
-								aLayer->GetCharData(aWString[0])->mImageRect = aRect;
+								aLayer->GetCharData(aCharsVector[i][0])->mImageRect = aRect;
 							}
 							else
 								invalidParamFormat = true;
@@ -848,7 +809,7 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 						//for (int aCharNum = 0; aCharNum < 256; aCharNum++)
 						//	if (aLayer->mCharData[aCharNum].mImageRect.mHeight + aLayer->mCharData[aCharNum].mOffset.mY > aLayer->mDefaultHeight)
 						//		aLayer->mDefaultHeight = aLayer->mCharData[aCharNum].mImageRect.mHeight + aLayer->mCharData[aCharNum].mOffset.mY;
-						for (auto anItr = aLayer->mCharDataMap.begin(); anItr != aLayer->mCharDataMap.end(); anItr++)
+						for (CharDataMap::iterator anItr = aLayer->mCharDataMap.begin(); anItr != aLayer->mCharDataMap.end(); anItr++)
 						{
 							CharData& aCharData = anItr->second;
 							if (aCharData.mImageRect.mHeight + aCharData.mOffset.mY > aLayer->mDefaultHeight)
@@ -889,14 +850,13 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 					for (ulong i = 0; i < aCharsVector.size(); i++)
 					{
 						IntVector aRectElement;
-						std::wstring aWString = UTF8StringToWString(aCharsVector[i]);
 
-						if ((aWString.length() == 1) &&
+						if ((aCharsVector[i].length() == 1) &&
 							(DataToIntVector(aRectList.mElementVector[i], &aRectElement)) &&
 							(aRectElement.size() == 2))
 						{
 							//aLayer->mCharData[(uchar) aCharsVector[i][0]].mOffset = Point(aRectElement[0], aRectElement[1]);
-							aLayer->GetCharData(aWString[0])->mOffset = Point(aRectElement[0], aRectElement[1]);
+							aLayer->GetCharData(aCharsVector[i][0])->mOffset = Point(aRectElement[0], aRectElement[1]);
 						}
 						else
 							invalidParamFormat = true;
@@ -927,11 +887,11 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 				{
 					for (ulong i = 0; i < aPairsVector.size(); i++)
 					{
-						std::wstring aWString = UTF8StringToWString(aPairsVector[i]);
-						if (aWString.length() == 2)
+						if (aPairsVector[i].length() == 2)
 						{
 							//aLayer->mCharData[(uchar) aPairsVector[i][0]].mKerningOffsets[(uchar) aPairsVector[i][1]] = anOffsetsVector[i];
-							aLayer->GetCharData(aWString[0])->mKerningOffsets[aWString[1]] = anOffsetsVector[i];
+							CharData* aCharData = aLayer->GetCharData(aPairsVector[i][0]);
+							aCharData->mKerningOffsets.insert(CharIntMap::value_type(aPairsVector[i][1], anOffsetsVector[i]));
 						}
 						else
 							invalidParamFormat = true;
@@ -1002,7 +962,60 @@ bool FontData::HandleCommand(const ListDataElement& theParams)
 		else
 			invalidNumParams = true;
 	}
-	else if (stricmp(aCmd.c_str(), "LayerSetExInfo") == 0) {}
+	else if (stricmp(aCmd.c_str(), "LayerSetExInfo") == 0)	// [1051] 原版 58C4CC～58C6A6。上游是空的 {}（不管参数直接略过），公开的 1.30 没有这个命令
+	{
+		// 【会改变行为】（照 1051 的机器码还原）：
+		//        字型描述档的 LayerSetExInfo <层> <键的列表> <值的列表>：1051 把成对的键值放进那一层的 mExtendedInfo（insert，同一个键已经有就不覆盖）；
+		//        参数个数不对、层或列表读不出来、两个列表长度不同时报错（字型载入失败），上游不会。这份源码里除了 FontLayer 的复制构造函数
+		//        没有人读 mExtendedInfo；1051 的 main.pak 里 20 个字型描述档都没有用这个命令。
+		//        原版的呼叫次序：541940 个数＝4、589930 DataToLayer、5B98F0 DataToStringVector 两次、51AE30 size 两次相比、
+		//        回圈里 51AE60 两次取 [i]、59BF90 pair、59B770 insert、4452E0 ~pair；回圈变量是无符号（58C630 jb）
+		if (theParams.mElementVector.size() == 4)
+		{
+			FontLayer* aLayer;
+			StringVector aKeys;
+			StringVector aValues;
+
+			if ((DataToLayer(theParams.mElementVector[1], &aLayer)) &&
+				(DataToStringVector(theParams.mElementVector[2], &aKeys)) &&
+				(DataToStringVector(theParams.mElementVector[3], &aValues)))
+			{
+				if (aKeys.size() == aValues.size())
+				{
+					for (ulong i = 0; i < aKeys.size(); i++)
+						aLayer->mExtendedInfo.insert(StringStringMap::value_type(aKeys[i], aValues[i]));
+				}
+				else
+					sizeMismatch = true;
+			}
+			else
+				invalidParamFormat = true;
+		}
+		else
+			invalidNumParams = true;
+	}
+	else if (stricmp(aCmd.c_str(), "LayerSetAlphaCorrection") == 0)	// [1051] 原版 58C6AB～58C743（DescParser::DataToInt 5B9800 唯一的呼叫者 58C717）。上游没有这个命令（报 "Unknown Command"）
+	{
+		// 【会改变行为】（照原版改）：字型描述档有 LayerSetAlphaCorrection <层> <整数> 时，
+		//        原版设定那一层的 mUseAlphaCorrection（0＝关，其他＝开；58C724～58C736）；上游与公开的 1.30 报 "Unknown Command"、那个字型载入失败。
+		//        1051 的 main.pak 里 20 个字型描述档都没有用这个命令。照原版的命令链放在 LayerSetExInfo 之后；
+		//        58C6DC 呼叫前先存 0（anAlphaCorrection 的初值）
+		 
+		if (theParams.mElementVector.size() == 3)
+		{
+			FontLayer* aLayer;
+			int anAlphaCorrection = 0;
+			if ((DataToLayer(theParams.mElementVector[1], &aLayer)) &&
+				(DataToInt(theParams.mElementVector[2], &anAlphaCorrection)))
+			{
+				aLayer->mUseAlphaCorrection = anAlphaCorrection != 0;
+			}
+			else
+				invalidParamFormat = true;
+		}
+		else
+			invalidNumParams = true;
+	}
 	else
 	{
 		Error("Unknown Command");
@@ -1044,7 +1057,7 @@ bool FontData::Load(SexyAppBase* theSexyApp, const std::string& theFontDescFileN
 	bool hasErrors = false;
 
 	mApp = theSexyApp;
-	mCurrentLine = "";
+	mCurrentLine = L"";	// [1051] 原版的 mCurrentLine 是宽字符串（上游与公开的 1.30 是 std::string）
 
 	mFontErrorHeader = "Font Descriptor Error in " + theFontDescFileName + "\r\n";
 
@@ -1055,6 +1068,7 @@ bool FontData::Load(SexyAppBase* theSexyApp, const std::string& theFontDescFileN
 	return !hasErrors;
 }
 
+//0x58CAB0
 bool FontData::LoadLegacy(Image* theFontImage, const std::string& theFontDescFileName)
 {
 	if (mInitialized)
@@ -1063,7 +1077,8 @@ bool FontData::LoadLegacy(Image* theFontImage, const std::string& theFontDescFil
 	mFontLayerList.push_back(FontLayer(this));
 	FontLayer* aFontLayer = &mFontLayerList.back();
 
-	FontLayerMap::iterator anItr = mFontLayerMap.insert(FontLayerMap::value_type("", aFontLayer)).first;
+	// [1051] 原版 58CB71～58CB93：层名是 "MAIN"（push 4 / push 67232C），不是空字串
+	FontLayerMap::iterator anItr = mFontLayerMap.insert(FontLayerMap::value_type("MAIN", aFontLayer)).first;
 	if (anItr == mFontLayerMap.end())
 		return false;
 
@@ -1106,13 +1121,14 @@ bool FontData::LoadLegacy(Image* theFontImage, const std::string& theFontDescFil
 
 	char c;
 
+	// [1051] 原版 58CDB7～58CE28：两个回圈里查宽度用的是 GetCharData（5892A0），不是 mCharDataMap[]
 	for (c = 'A'; c <= 'Z'; c++)
-		if ((aFontLayer->mCharDataMap[c].mWidth == 0) && (aFontLayer->mCharDataMap[c - 'A' + 'a'].mWidth != 0))
+		if ((aFontLayer->GetCharData(c)->mWidth == 0) && (aFontLayer->GetCharData(c - 'A' + 'a')->mWidth != 0))
 			//mCharMap[c] = c - 'A' + 'a';
 			mCharMap.insert(CharMap::value_type(c, c - 'A' + 'a'));
 
 	for (c = 'a'; c <= 'z'; c++)
-		if ((aFontLayer->mCharDataMap[c].mWidth == 0) && (aFontLayer->mCharDataMap[c - 'a' + 'A'].mWidth != 0))
+		if ((aFontLayer->GetCharData(c)->mWidth == 0) && (aFontLayer->GetCharData(c - 'a' + 'A')->mWidth != 0))
 			//mCharMap[c] = c - 'a' + 'A';
 			mCharMap.insert(CharMap::value_type(c, c - 'a' + 'A'));
 
@@ -1130,21 +1146,20 @@ ActiveFontLayer::ActiveFontLayer()
 	mOwnsImage = false;
 }
 
+// [1051] 原版 58CF10：+4、+8、+0Ch 之后在初始化阶段复制 mScaledCharImageRects（58CF59 59BDE0），然后才 CopyImage；
+//        上游在函数体里另有逐个 insert 的循环，原版没有
+//0x58CF10
 ActiveFontLayer::ActiveFontLayer(const ActiveFontLayer& theActiveFontLayer) :
 	mBaseFontLayer(theActiveFontLayer.mBaseFontLayer),
 	mScaledImage(theActiveFontLayer.mScaledImage),
-	mOwnsImage(theActiveFontLayer.mOwnsImage)
+	mOwnsImage(theActiveFontLayer.mOwnsImage),
+	mScaledCharImageRects(theActiveFontLayer.mScaledCharImageRects)
 {
 	if (mOwnsImage)
 		mScaledImage = mBaseFontLayer->mFontData->mApp->CopyImage(mScaledImage);
 
 	//for (int aCharNum = 0; aCharNum < 256; aCharNum++)
 	//	mScaledCharImageRects[aCharNum] = theActiveFontLayer.mScaledCharImageRects[aCharNum];
-	
-	for (auto anItr = theActiveFontLayer.mScaledCharImageRects.begin(); anItr != theActiveFontLayer.mScaledCharImageRects.end(); anItr++)
-	{
-		mScaledCharImageRects.insert(CharRectMap::value_type(anItr->first, anItr->second));
-	}
 }
 
 ActiveFontLayer::~ActiveFontLayer()
@@ -1155,6 +1170,18 @@ ActiveFontLayer::~ActiveFontLayer()
 
 ////
 
+// [1051] 原版 58D010（原版有、1.30 没有；唯一的呼叫点是 ReadFromCache 58EEF0）：只建成员、mScale = 1.0、
+//        new FontData 并 Ref；其余不设：mPointSize、mForceScaledImagesWhite、mActivateAllLayers 由 ReadFromCache 读进来，mActiveListValid 由它设成 false（58F6DB）
+//0x58D010
+ImageFont::ImageFont()
+{
+	mScale = 1.0;
+	mFontData = new FontData();
+	mFontData->Ref();
+}
+
+// [1051] 原版 58D0E0：mPointSize 之后先把新的 mActivateAllLayers（+2Ch）设成 false（58D192），再 GenerateActiveFontLayers
+//0x58D0E0
 ImageFont::ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFileName)
 {
 	mScale = 1.0;
@@ -1162,6 +1189,7 @@ ImageFont::ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFile
 	mFontData->Ref();
 	mFontData->Load(theSexyApp, theFontDescFileName);
 	mPointSize = mFontData->mDefaultPointSize;
+	mActivateAllLayers = false;
 	GenerateActiveFontLayers();
 	mActiveListValid = true;
 	mForceScaledImagesWhite = false;
@@ -1186,12 +1214,15 @@ ImageFont::ImageFont(Image* theFontImage)
 	aFontLayer->mAscent = aFontLayer->mImage->GetHeight();
 }
 
+// [1051] 原版 58D1C0：+2Ch（mActivateAllLayers）与 +2Dh（mActiveListValid）都复制（58D21B～58D224）
+//0x58D1C0
 ImageFont::ImageFont(const ImageFont& theImageFont) :
 	Font(theImageFont),
 	mScale(theImageFont.mScale),
 	mFontData(theImageFont.mFontData),
 	mPointSize(theImageFont.mPointSize),
 	mTagVector(theImageFont.mTagVector),
+	mActivateAllLayers(theImageFont.mActivateAllLayers),
 	mActiveListValid(theImageFont.mActiveListValid),
 	mForceScaledImagesWhite(theImageFont.mForceScaledImagesWhite)
 {
@@ -1201,6 +1232,8 @@ ImageFont::ImageFont(const ImageFont& theImageFont) :
 		mActiveLayerList = theImageFont.mActiveLayerList;
 }
 
+// [1051] 原版 58D280：和 58D0E0 一样在 GenerateActiveFontLayers 之前把 mActivateAllLayers 设成 false（58D330）
+//0x58D280
 ImageFont::ImageFont(Image* theFontImage, const std::string& theFontDescFileName)
 {
 
@@ -1209,6 +1242,7 @@ ImageFont::ImageFont(Image* theFontImage, const std::string& theFontDescFileName
 	mFontData->Ref();
 	mFontData->LoadLegacy(theFontImage, theFontDescFileName);
 	mPointSize = mFontData->mDefaultPointSize;
+	mActivateAllLayers = false;
 	GenerateActiveFontLayers();
 	mActiveListValid = true;
 }
@@ -1229,6 +1263,14 @@ ImageFont::~ImageFont()
 	}
 }*/
 
+// [1051] 原版的四舍五入（1.30 没有，宏名是推测的）：x >= 0 时加 0.501、否则减 0.501（常数在 679830）。
+//        参数会被求值两次——CharWidthKern 里每一支都呼叫 GetCharData 两次（比较一次、加或减的那一支一次）
+// 两边各自转成 int（七处调用都是存进 int，值相同）。写成 ((x) >= 0 ? (x) + 0.501 : (x) - 0.501)、由调用处转成 int 时，
+//        单独编译的 CharWidthKern 和测试版 595750 有 13 条指令的栈位置不同；照这里的写法就逐条相同
+#define FONT_ROUND(x) ((x) >= 0 ? (int)((x) + 0.501) : (int)((x) - 0.501))
+
+// [1051] 原版 58D410：缩放的那一支照原版写（见下面各段的注释），和上游、公开的 1.30 都不同
+//0x58D410
 void ImageFont::GenerateActiveFontLayers()
 {
 	if (!mFontData->mInitialized)
@@ -1267,6 +1309,8 @@ void ImageFont::GenerateActiveFontLayers()
 					mTagVector[i]) != aFontLayer->mExcludedTags.end())
 					active = false;
 
+			// [1051] 原版 58D735～58D73C：mov al,[esp+1Bh] / or al,[ebp+2Ch] / je——标签的旗标或上 mActivateAllLayers
+			active |= mActivateAllLayers;
 			if (active)
 			{
 				mActiveLayerList.push_back(ActiveFontLayer());
@@ -1287,7 +1331,7 @@ void ImageFont::GenerateActiveFontLayers()
 
 					//for (int aCharNum = 0; aCharNum < 256; aCharNum++)
 					//	anActiveFontLayer->mScaledCharImageRects[aCharNum] = aFontLayer->GetCharData(aCharNum)->mImageRect;aFontLayer->mCharData[aCharNum].mImageRect;
-					for (auto anItr = aFontLayer->mCharDataMap.begin(); anItr != aFontLayer->mCharDataMap.end(); anItr++)
+					for (CharDataMap::iterator anItr = aFontLayer->mCharDataMap.begin(); anItr != aFontLayer->mCharDataMap.end(); anItr++)
 					{
 						anActiveFontLayer->mScaledCharImageRects.insert(CharRectMap::value_type(anItr->first, anItr->second.mImageRect));
 					}
@@ -1301,18 +1345,82 @@ void ImageFont::GenerateActiveFontLayers()
 					}
 
 					// Resize font elements
-					int aCharNum;
-
 					MemoryImage* aMemoryImage = new MemoryImage(mFontData->mApp);
 
+					// [1051] 原版 58D8F8～58D9AC（1.30 没有）：先扫一遍字符，求最小的 mOffset.mY、最大的 mOffset.mY + 高、
+					//        非空字符的宽各加 2 的总宽；有任何一个字符的上缘或下缘和当时的最小值或最大值不同，就要重排（变量名是推测的）
+					// 装箱的总宽与下面缩放回圈的 aCurX 在同一个堆栈格（1051：[esp+20h]，58D908、58D997、58DB31、58DC93；测试版 594C90：[esp+54h]，595114、5951A9、595340），
+					//        所以写成同一个变量；分成两个变量（例如另设 int aPackedWidth）时，单独编译的本函数和测试版有 72 条指令的栈位置不同，
+					//        照这里的写法就逐条相同。缩放之前归零，值不受影响
 					int aCurX = 0;
+					int aMinY = 0;
+					int aMaxY = 0;
+					bool aIsUniform = true;
+					// [1051] 原版这四个循环（58D905、58DA3D、58DB2F、58DCED）共用同一个迭代器（都在 [esp+34h]），if 那一支的另有一个（[esp+64h]）
+					// 宣告时就初始化：先宣告 aCharItr、在第一个 for 里才赋值 begin()（做的事相同）时，
+					//        单独编译的本函数和测试版 594C90 在 59512A～59513E 的寄存器与次序不同；照这里的写法就逐条相同
+					CharDataMap::iterator aCharItr = aFontLayer->mCharDataMap.begin();
+					for (; aCharItr != aFontLayer->mCharDataMap.end(); aCharItr++)
+					{
+						CharData* aCharData = &aCharItr->second;
+
+						int aTop = aCharData->mOffset.mY;
+						int aBottom = aCharData->mOffset.mY + aCharData->mImageRect.mHeight;
+						if (aTop < aMinY)
+							aMinY = aTop;
+						if (aBottom > aMaxY)
+							aMaxY = aBottom;
+						if ((aMinY != aTop) || (aMaxY != aBottom))
+							aIsUniform = false;
+
+						if (aCharData->mImageRect.mWidth != 0)
+							aCurX += aCharData->mImageRect.mWidth + 2;
+					}
+
+					// [1051] 原版 58D9AE～58DB2A（1.30 没有）：把这个层的图重排成等高的一排（58D9BB new、58DA11 Create、58DA21 SetImageMode(true, true)），
+					//        每个字符画在 (aPackedX, mOffset.mY - aMinY)（58DAC1），然后改写这个字符的 mOffset 与 mImageRect（58DAC6～58DAE9），
+					//        最后层的 mImage 换成新图并拥有它（58DB0C operator=、58DB18 mOwnsUnshared = true）
+					if (!aIsUniform)
+					{
+						MemoryImage* aPackedImage = new MemoryImage(mFontData->mApp);
+						// 不设变数，用到的两处直接写 aMaxY - aMinY（中间两者都不变，值相同；1051 只算一次，58D9ED～58D9F1）。在 new 之前设 int aPackedHeight、或两处都用它时，单独编译的本函数和测试版 594C90 不同；在 new 之后设、只给矩形用时相同
+						aPackedImage->Create(aCurX, aMaxY - aMinY);
+						aPackedImage->SetImageMode(true, true);
+
+						Graphics aPackedG(aPackedImage);
+
+						int aPackedX = 0;
+						for (aCharItr = aFontLayer->mCharDataMap.begin(); aCharItr != aFontLayer->mCharDataMap.end(); aCharItr++)
+						{
+							CharData* aCharData = &aCharItr->second;
+
+							if ((Image*)aFontLayer->mImage != NULL)
+								aPackedG.DrawImage(aFontLayer->mImage, aPackedX, aCharData->mOffset.mY - aMinY, aCharData->mImageRect);
+
+							aCharData->mOffset.mY = aMinY;
+							aCharData->mOffset.mX--;
+							if (aCharData->mImageRect.mWidth != 0)
+							{
+								// 上面两句对调时，单独编译的本函数和测试版 594C90 有一条指令的位置不同（5952D8）；矩形的四个成员逐个赋值（而不是一个 Rect 暂时物件，宽度加 2）时，
+								//        mY 的 0 直接写进内存、不经寄存器（测试版 5952EB、1051 58DAD8 是 xor ecx,ecx），前面几段的寄存器也不同
+								aCharData->mImageRect = Rect(aPackedX, 0, aCharData->mImageRect.mWidth + 2, aMaxY - aMinY);
+							}
+
+							aPackedX += aCharData->mImageRect.mWidth;
+						}
+
+						aFontLayer->mImage = aPackedImage;
+						aFontLayer->mImage.mOwnsUnshared = true;
+					}
+
+					aCurX = 0;
 					int aMaxHeight = 0;
 
 					//for (aCharNum = 0; aCharNum < 256; aCharNum++)
 					//{
 					//	Rect* anOrigRect = &aFontLayer->mCharData[aCharNum].mImageRect;
 					//
-					//	Rect aScaledRect(aCurX, 0,  
+					//	Rect aScaledRect(aCurX, 0,
 					//		(int) ((anOrigRect->mWidth * aPointSize) / aLayerPointSize),
 					//		(int) ((anOrigRect->mHeight * aPointSize) / aLayerPointSize));
 					//
@@ -1323,20 +1431,26 @@ void ImageFont::GenerateActiveFontLayers()
 					//
 					//	aCurX += aScaledRect.mWidth;
 					//}
-					for (auto anItr = aFontLayer->mCharDataMap.begin(); anItr != aFontLayer->mCharDataMap.end(); anItr++)
+					// [1051] 原版 58DB2F～58DCAC：缩放后的宽高由 mOffset 与 mOffset + 宽（高）分别 floor、ceil 算出（58DB9C～58DC1F，
+					//        引数是 double：int * double / float），再减 1、小于 0 取 0（58DBD5～58DBEE、58DC24～58DC35）
+					for (aCharItr = aFontLayer->mCharDataMap.begin(); aCharItr != aFontLayer->mCharDataMap.end(); aCharItr++)
 					{
-						Rect* anOrigRect = &anItr->second.mImageRect;
+						CharData* aCharData = &aCharItr->second;
 
-						Rect aScaledRect(aCurX, 0,
-							(int)((anOrigRect->mWidth * aPointSize) / aLayerPointSize),
-							(int)((anOrigRect->mHeight * aPointSize) / aLayerPointSize));
+						int aLeft = (int)floor(aCharData->mOffset.mX * aPointSize / (float)aLayerPointSize);
+						int aRight = (int)ceil((aCharData->mOffset.mX + aCharData->mImageRect.mWidth) * aPointSize / (float)aLayerPointSize);
+						int aScaledWidth = max(0, aRight - aLeft - 1);
 
-						anActiveFontLayer->mScaledCharImageRects[aCharNum] = aScaledRect;
+						int aTop = (int)floor(aCharData->mOffset.mY * aPointSize / (float)aLayerPointSize);
+						int aBottom = (int)ceil((aCharData->mOffset.mY + aCharData->mImageRect.mHeight) * aPointSize / (float)aLayerPointSize);
+						int aScaledHeight = max(0, aBottom - aTop - 1);
 
-						if (aScaledRect.mHeight > aMaxHeight)
-							aMaxHeight = aScaledRect.mHeight;
+						if (aScaledHeight > aMaxHeight)
+							aMaxHeight = aScaledHeight;
 
-						aCurX += aScaledRect.mWidth;
+						anActiveFontLayer->mScaledCharImageRects.insert(CharRectMap::value_type(aCharItr->first, Rect(aCurX, 0, aScaledWidth, aScaledHeight)));
+
+						aCurX += aScaledWidth;
 					}
 
 					anActiveFontLayer->mScaledImage = aMemoryImage;
@@ -1351,14 +1465,15 @@ void ImageFont::GenerateActiveFontLayers()
 					//for (aCharNum = 0; aCharNum < 256; aCharNum++)
 					//{
 					//	if ((Image*) aFontLayer->mImage != NULL)
-					//		g.DrawImage(aFontLayer->mImage, anActiveFontLayer->mScaledCharImageRects[aCharNum], aFontLayer->mCharData[aCharNum].mImageRect);						
+					//		g.DrawImage(aFontLayer->mImage, anActiveFontLayer->mScaledCharImageRects[aCharNum], aFontLayer->mCharData[aCharNum].mImageRect);
 					//}
-					for (auto anItr = aFontLayer->mCharDataMap.begin(); anItr != aFontLayer->mCharDataMap.end(); anItr++)
+					// [1051] 原版 58DD00～58DD87：键直接用 aCharItr->first（58DD4F）；上游用的是没有初始化的 aCharNum
+					for (aCharItr = aFontLayer->mCharDataMap.begin(); aCharItr != aFontLayer->mCharDataMap.end(); aCharItr++)
 					{
+						CharData* aCharData = &aCharItr->second;
+
 						if ((Image*)aFontLayer->mImage != NULL)
-						{
-							g.DrawImage(aFontLayer->mImage, anActiveFontLayer->mScaledCharImageRects[aCharNum], anItr->second.mImageRect);
-						}
+							g.DrawImage(aFontLayer->mImage, anActiveFontLayer->mScaledCharImageRects[aCharItr->first], aCharData->mImageRect);
 					}
 
 
@@ -1374,28 +1489,30 @@ void ImageFont::GenerateActiveFontLayers()
 					aMemoryImage->Palletize();
 				}
 
-				int aLayerAscent = (aFontLayer->mAscent * aPointSize) / aLayerPointSize;
+				// [1051] 原版 58DDE1～58DEC1：四个量都是 FONT_ROUND(x * aPointSize / (float)aLayerPointSize)（58DDE5 把层点数转成 float，
+				//        58DE04～58DEB1 比较 0 后加或减 0.501），1.30 是直接截断
+				int aLayerAscent = FONT_ROUND(aFontLayer->mAscent * aPointSize / (float)aLayerPointSize);
 				if (aLayerAscent > mAscent)
 					mAscent = aLayerAscent;
 
 				if (aFontLayer->mHeight != 0)
 				{
-					int aLayerHeight = (aFontLayer->mHeight * aPointSize) / aLayerPointSize;
+					int aLayerHeight = FONT_ROUND(aFontLayer->mHeight * aPointSize / (float)aLayerPointSize);
 					if (aLayerHeight > mHeight)
 						mHeight = aLayerHeight;
 				}
 				else
 				{
-					int aLayerHeight = (aFontLayer->mDefaultHeight * aPointSize) / aLayerPointSize;
+					int aLayerHeight = FONT_ROUND(aFontLayer->mDefaultHeight * aPointSize / (float)aLayerPointSize);
 					if (aLayerHeight > mHeight)
 						mHeight = aLayerHeight;
 				}
 
-				int anAscentPadding = (aFontLayer->mAscentPadding * aPointSize) / aLayerPointSize;
+				int anAscentPadding = FONT_ROUND(aFontLayer->mAscentPadding * aPointSize / (float)aLayerPointSize);
 				if ((firstLayer) || (anAscentPadding < mAscentPadding))
 					mAscentPadding = anAscentPadding;
 
-				int aLineSpacingOffset = (aFontLayer->mLineSpacingOffset * aPointSize) / aLayerPointSize;
+				int aLineSpacingOffset = FONT_ROUND(aFontLayer->mLineSpacingOffset * aPointSize / (float)aLayerPointSize);
 				if ((firstLayer) || (aLineSpacingOffset > mLineSpacingOffset))
 					mLineSpacingOffset = aLineSpacingOffset;
 
@@ -1405,6 +1522,18 @@ void ImageFont::GenerateActiveFontLayers()
 
 		++anItr;
 	}
+}
+
+// [1051] 原版 58DF00 排在 GenerateActiveFontLayers（58D410）之后、StringWidth（58DF70）之前；上游定义在档尾
+//        （WriteToCache 58F730 是 ImageFont 最后一个函数）。整体最佳化照定义的先后排函数；公开的 1.30 没有这个函数
+SexyChar ImageFont::GetMappedChar(SexyChar theChar)
+{
+	CharMap::iterator anItr = mFontData->mCharMap.find(theChar);
+	if (anItr != mFontData->mCharMap.end())
+	{
+		return anItr->second;
+	}
+	return theChar;
 }
 
 int ImageFont::StringWidth(const SexyString& theString)
@@ -1421,6 +1550,8 @@ int ImageFont::StringWidth(const SexyString& theString)
 	return aWidth;
 }
 
+// [1051] 原版 58DFF0：字宽四舍五入、字距按原版的写法（见函数里的注释）
+//0x58DFF0
 int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
 {
 	Prepare();
@@ -1447,30 +1578,39 @@ int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
 
 		int aLayerPointSize = anActiveFontLayer->mBaseFontLayer->mPointSize;
 
+		// [1051] 原版两支（58E08D～58E14C 与 58E151～58E226）：字宽用 FONT_ROUND（取 GetCharData 两次：比较一次、所选的那一支一次）；
+		//        间距先取 mSpacing（58E0E2、58E1BD，没有缩放），找到字距才加上缩放后的字距（58E13B～58E221）；
+		//        mPointSize 不为 0 的那一支，字宽除以 float 型的层点数（58E151 fild/fstp dword），字距除以 int 型的（58E219 fidiv）
 		if (aLayerPointSize == 0)
 		{
-			aCharWidth = anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)/*mCharData[(uchar) theChar].*/->mWidth * mScale;
+			aCharWidth = FONT_ROUND(anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)/*mCharData[(uchar) theChar].*/->mWidth * mScale);
 
 			if (thePrevChar != 0)
 			{
-				//aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing + 
+				//aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing +
 				//	anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) thePrevChar].->mKerningOffsets[(uchar) theChar]) * mScale;
-				aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing +
-					anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar)->mKerningOffsets[theChar]) * mScale;
+				aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+				CharData* aPrevCharData = anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar);
+				CharIntMap::iterator aKernItr = aPrevCharData->mKerningOffsets.find(theChar);
+				if (aKernItr != aPrevCharData->mKerningOffsets.end())
+					aSpacing += aKernItr->second * mScale;
 			}
 			else
 				aSpacing = 0;
 		}
 		else
 		{
-			aCharWidth = (anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)/*mCharData[(uchar) theChar].*/->mWidth * aPointSize / aLayerPointSize);
+			aCharWidth = FONT_ROUND(anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)/*mCharData[(uchar) theChar].*/->mWidth * aPointSize / (float)aLayerPointSize);
 
 			if (thePrevChar != 0)
 			{
-				//aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing + 
+				//aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing +
 				//	anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) thePrevChar].mKerningOffsets[(uchar) theChar]) * aPointSize / aLayerPointSize;
-				aSpacing = (anActiveFontLayer->mBaseFontLayer->mSpacing +
-					anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar)->mKerningOffsets[theChar]) * aPointSize / aLayerPointSize;
+				aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+				CharData* aPrevCharData = anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar);
+				CharIntMap::iterator aKernItr = aPrevCharData->mKerningOffsets.find(theChar);
+				if (aKernItr != aPrevCharData->mKerningOffsets.end())
+					aSpacing += aKernItr->second * aPointSize / aLayerPointSize;
 			}
 			else
 				aSpacing = 0;
@@ -1498,6 +1638,8 @@ static RenderCommand gRenderCommandPool[POOL_SIZE];
 static RenderCommand* gRenderTail[256];
 static RenderCommand* gRenderHead[256];
 
+// [1051] 原版 58E290：每层只取一次 GetCharData、缩放时位置用 floor、字距用 find、RenderCommand 多存 mUseAlphaCorrection（见函数里的注释）
+//0x58E290
 void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth)
 {
 	AutoCrit anAutoCrit(gRenderCritSec);
@@ -1548,6 +1690,8 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 		while (anItr != mActiveLayerList.end())
 		{
 			ActiveFontLayer* anActiveFontLayer = &*anItr;
+			// [1051] 原版 58E455：每一层只取一次 GetCharData，后面都用它（58E472 存起来；58E7B3 的 mOrder 也是）
+			CharData* aCharData = anActiveFontLayer->mBaseFontLayer->GetCharData(aChar);
 
 			int aLayerXPos = aCurXPos;
 
@@ -1558,25 +1702,29 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 
 			int aLayerPointSize = anActiveFontLayer->mBaseFontLayer->mPointSize;
 
+			// [1051] 原版 58E47C～58E483：fild mPointSize / fidiv aLayerPointSize——浮点除法（1.30 是整数除法）
 			double aScale = mScale;
 			if (aLayerPointSize != 0)
-				aScale *= mPointSize / aLayerPointSize;
+				aScale *= (double)mPointSize / aLayerPointSize;
 
 			if (aScale == 1.0)
 			{
 				//anImageX = aLayerXPos + anActiveFontLayer->mBaseFontLayer->mOffset.mX + anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mOffset.mX;
 				//anImageY = theY - (anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mOffset.mY);
-				//aCharWidth = anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mWidth;				
-				anImageX = aLayerXPos + anActiveFontLayer->mBaseFontLayer->mOffset.mX + anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mOffset.mX;
-				anImageY = theY - (anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mOffset.mY);
-				aCharWidth = anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mWidth;
+				//aCharWidth = anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mWidth;
+				anImageX = aLayerXPos + anActiveFontLayer->mBaseFontLayer->mOffset.mX + aCharData->mOffset.mX;
+				anImageY = theY - (anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - aCharData->mOffset.mY);
+				aCharWidth = aCharData->mWidth;
 
+				// [1051] 原版 58E4D9～58E543：先取 mSpacing，找到字距才加上（上游用 map 的 operator[]，找不到会插入；公开的 1.30 是 256 项的数组，直接相加）
 				if (aNextChar != 0)
 				{
-					//aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing + 
-				   //	 anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mKerningOffsets[(uchar) aNextChar];
-					aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing +
-						anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mKerningOffsets[aNextChar];
+					//aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing +
+				//	 anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mKerningOffsets[(uchar) aNextChar];
+					aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+					CharIntMap::iterator aKernItr = aCharData->mKerningOffsets.find(aNextChar);
+					if (aKernItr != aCharData->mKerningOffsets.end())
+						aSpacing += aKernItr->second;
 				}
 				else
 					aSpacing = 0;
@@ -1586,16 +1734,20 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 				//anImageX = aLayerXPos + (int) ((anActiveFontLayer->mBaseFontLayer->mOffset.mX + anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mOffset.mX) * aScale);
 				//anImageY = theY - (int) ((anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mOffset.mY) * aScale);
 				//aCharWidth = (anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mWidth * aScale);
-				anImageX = aLayerXPos + (int)((anActiveFontLayer->mBaseFontLayer->mOffset.mX + anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mOffset.mX) * aScale);
-				anImageY = theY - (int)((anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mOffset.mY) * aScale);
-				aCharWidth = (anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mWidth * aScale);
+				// [1051] 原版 58E54C～58E5B4：两个位置先 floor（58E565、58E597，引数是 int * double 的 double）再转 int；字宽直接截断
+				anImageX = aLayerXPos + (int)floor((anActiveFontLayer->mBaseFontLayer->mOffset.mX + aCharData->mOffset.mX) * aScale);
+				anImageY = theY - (int)floor((anActiveFontLayer->mBaseFontLayer->mAscent - anActiveFontLayer->mBaseFontLayer->mOffset.mY - aCharData->mOffset.mY) * aScale);
+				aCharWidth = (int)(aCharData->mWidth * aScale);
 
+				// [1051] 原版 58E5C4～58E633：mSpacing 不缩放，找到的字距缩放后先转 int 再加（58E62E ftol、58E633 add）
 				if (aNextChar != 0)
 				{
-					//aSpacing = (int) ((anActiveFontLayer->mBaseFontLayer->mSpacing + 
+					//aSpacing = (int) ((anActiveFontLayer->mBaseFontLayer->mSpacing +
 					//	 anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mKerningOffsets[(uchar) aNextChar]) * aScale);
-					aSpacing = (int)((anActiveFontLayer->mBaseFontLayer->mSpacing +
-						anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mKerningOffsets[aNextChar]) * aScale);
+					aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+					CharIntMap::iterator aKernItr = aCharData->mKerningOffsets.find(aNextChar);
+					if (aKernItr != aCharData->mKerningOffsets.end())
+						aSpacing += (int)(aKernItr->second * aScale);
 				}
 				else
 					aSpacing = 0;
@@ -1608,7 +1760,7 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 			aColor.mAlpha = min((theColor.mAlpha * anActiveFontLayer->mBaseFontLayer->mColorMult.mAlpha / 255) + anActiveFontLayer->mBaseFontLayer->mColorAdd.mAlpha, 255);
 
 			//int anOrder = anActiveFontLayer->mBaseFontLayer->mBaseOrder + anActiveFontLayer->mBaseFontLayer->mCharData[(uchar) aChar].mOrder;
-			int anOrder = anActiveFontLayer->mBaseFontLayer->mBaseOrder + anActiveFontLayer->mBaseFontLayer->GetCharData(aChar)->mOrder;
+			int anOrder = anActiveFontLayer->mBaseFontLayer->mBaseOrder + aCharData->mOrder;
 
 			if (aCurPoolIdx >= POOL_SIZE)
 				break;
@@ -1628,6 +1780,7 @@ void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& 
 			aRenderCommand->mSrc[2] = anActiveFontLayer->mScaledCharImageRects[aChar].mWidth;
 			aRenderCommand->mSrc[3] = anActiveFontLayer->mScaledCharImageRects[aChar].mHeight;
 			aRenderCommand->mMode = anActiveFontLayer->mBaseFontLayer->mDrawMode;
+			aRenderCommand->mUseAlphaCorrection = anActiveFontLayer->mBaseFontLayer->mUseAlphaCorrection;	// [1051] 上游没有这一句。原版 58E853 mov cl,[eax+0D4h] / 58E864 mov [esi+30h],cl
 			aRenderCommand->mNext = NULL;
 
 			int anOrderIdx = min(max(anOrder + 128, 0), 255);
@@ -1755,12 +1908,14 @@ Font* ImageFont::Duplicate()
 	return new ImageFont(*this);
 }
 
+//0x58EB50
 void ImageFont::SetPointSize(int thePointSize)
 {
 	mPointSize = thePointSize;
 	mActiveListValid = false;
 }
 
+//0x58EB60
 void ImageFont::SetScale(double theScale)
 {
 	mScale = theScale;
@@ -1777,6 +1932,7 @@ int	ImageFont::GetDefaultPointSize()
 	return mFontData->mDefaultPointSize;
 }
 
+//0x58EB90
 bool ImageFont::AddTag(const std::string& theTagName)
 {
 	if (HasTag(theTagName))
@@ -1788,6 +1944,7 @@ bool ImageFont::AddTag(const std::string& theTagName)
 	return true;
 }
 
+//0x58EC30
 bool ImageFont::RemoveTag(const std::string& theTagName)
 {
 	std::string aTagName = StringToUpper(theTagName);
@@ -1817,6 +1974,7 @@ std::string ImageFont::GetDefine(const std::string& theName)
 	return mFontData->DataElementToString(aDataElement);
 }
 
+//0x58EE10
 void ImageFont::Prepare()
 {
 	if (!mActiveListValid)
@@ -1826,12 +1984,253 @@ void ImageFont::Prepare()
 	}
 }
 
-SexyChar ImageFont::GetMappedChar(SexyChar theChar)
+// [1051] 原版 58EE30（原版有、1.30 没有；静态成员函数，唯一的呼叫点是 DoLoadFont 的 5B786E；名字有测试版的公开符号 ?ReadFromCache@ImageFont@Sexy@@ 为证，参数名是推测的）：
+//        向 SexyCache 要 "ImageFontAscii:" + theType 的数据，有的话 new ImageFont()（58D010），依序读回：
+//        Font 的四个整数、FontData 的 mInitialized／mDefaultPointSize（mApp 设成 gSexyAppBase，58EF3E）、mCharMap、
+//        每一层（push_back 一个 FontLayer、登记进 mFontLayerMap）的名字／必要标签／排除标签／每个字元（矩形、偏移、字距表、宽、次序）／
+//        两个颜色／图档名（用 GetSharedImage 重新载入，虚表 +10Ch）／mDrawMode、mOffset 与另外 10 个整数，然后 mSourceFile、mFontErrorHeader（经 ToSexyString 5AFCC0）、
+//        mPointSize、mTagVector、mScale、mForceScaledImagesWhite、mActivateAllLayers；最后 mActiveListValid = false、FreeGetData。
+//        层的 mExtendedInfo 与 mUseAlphaCorrection 原版不读不写。字段的次序、个数、长度和 WriteToCache 写的一致
+//0x58EE30
+ImageFont* ImageFont::ReadFromCache(const std::string& theFileName, const std::string& theType)
 {
-	auto anItr = mFontData->mCharMap.find(theChar);
-	if (anItr != mFontData->mCharMap.end())
+	void* aData;
+	int aDataSize;
+	if (gSexyCache.GetData(theFileName, "ImageFontAscii:" + theType, &aData, &aDataSize))
 	{
-		return anItr->second;
+		ImageFont* aFont = new ImageFont();
+		void* aSrc = aData;
+		SMemR(&aSrc, &aFont->mAscent, 4);
+		SMemR(&aSrc, &aFont->mAscentPadding, 4);
+		SMemR(&aSrc, &aFont->mHeight, 4);
+		SMemR(&aSrc, &aFont->mLineSpacingOffset, 4);
+		aFont->mFontData->mApp = gSexyAppBase;
+		SMemR(&aSrc, &aFont->mFontData->mInitialized, 1);
+		SMemR(&aSrc, &aFont->mFontData->mDefaultPointSize, 4);
+
+		int aCharMapCount;
+		SMemR(&aSrc, &aCharMapCount, 4);
+		for (int aCharMapNum = 0; aCharMapNum < aCharMapCount; aCharMapNum++)
+		{
+			SexyChar aChar;
+			SexyChar aMappedChar;
+			SMemR(&aSrc, &aChar, 1);
+			SMemR(&aSrc, &aMappedChar, 1);
+			aFont->mFontData->mCharMap.insert(CharMap::value_type(aChar, aMappedChar));
+		}
+
+		int aLayerCount;
+		SMemR(&aSrc, &aLayerCount, 4);
+		for (int aLayerNum = 0; aLayerNum < aLayerCount; aLayerNum++)
+		{
+			aFont->mFontData->mFontLayerList.push_back(FontLayer(aFont->mFontData));
+			FontLayer* aFontLayer = &aFont->mFontData->mFontLayerList.back();
+			SMemRStr(&aSrc, &aFontLayer->mLayerName);
+			aFont->mFontData->mFontLayerMap.insert(FontLayerMap::value_type(aFontLayer->mLayerName, aFontLayer));
+
+			int aTagCount;
+			SMemR(&aSrc, &aTagCount, 4);
+			for (int aTagNum = 0; aTagNum < aTagCount; aTagNum++)
+			{
+				std::string aTag;
+				SMemRStr(&aSrc, &aTag);
+				aFontLayer->mRequiredTags.push_back(aTag);
+			}
+			SMemR(&aSrc, &aTagCount, 4);
+			for (int aTagNum = 0; aTagNum < aTagCount; aTagNum++)
+			{
+				std::string aTag;
+				SMemRStr(&aSrc, &aTag);
+				aFontLayer->mExcludedTags.push_back(aTag);
+			}
+
+			int aCharCount;
+			SMemR(&aSrc, &aCharCount, 4);
+			for (int aCharNum = 0; aCharNum < aCharCount; aCharNum++)
+			{
+				SexyChar aChar;
+				SMemR(&aSrc, &aChar, 1);
+				CharData aCharData;
+				SMemR(&aSrc, &aCharData.mImageRect, 16);
+				SMemR(&aSrc, &aCharData.mOffset, 8);
+				int aKernCount = 0;	// [1051] 原版 58F2C5 读之前先存 0
+				SMemR(&aSrc, &aKernCount, 4);
+				for (int aKernNum = 0; aKernNum < aKernCount; aKernNum++)
+				{
+					SexyChar aKernChar;
+					int aKernOffset;
+					SMemR(&aSrc, &aKernChar, 1);
+					SMemR(&aSrc, &aKernOffset, 4);
+					aCharData.mKerningOffsets.insert(CharIntMap::value_type(aKernChar, aKernOffset));
+				}
+				SMemR(&aSrc, &aCharData.mWidth, 4);
+				SMemR(&aSrc, &aCharData.mOrder, 4);
+				aFontLayer->mCharDataMap.insert(CharDataMap::value_type(aChar, aCharData));
+			}
+
+			SMemR(&aSrc, &aFontLayer->mColorMult, 16);
+			SMemR(&aSrc, &aFontLayer->mColorAdd, 16);
+			SMemRStr(&aSrc, &aFontLayer->mImageFileName);
+			aFontLayer->mImage = gSexyAppBase->GetSharedImage(aFontLayer->mImageFileName);
+			SMemR(&aSrc, &aFontLayer->mDrawMode, 4);
+			SMemR(&aSrc, &aFontLayer->mOffset, 8);
+			SMemR(&aSrc, &aFontLayer->mSpacing, 4);
+			SMemR(&aSrc, &aFontLayer->mMinPointSize, 4);
+			SMemR(&aSrc, &aFontLayer->mMaxPointSize, 4);
+			SMemR(&aSrc, &aFontLayer->mPointSize, 4);
+			SMemR(&aSrc, &aFontLayer->mAscent, 4);
+			SMemR(&aSrc, &aFontLayer->mAscentPadding, 4);
+			SMemR(&aSrc, &aFontLayer->mHeight, 4);
+			SMemR(&aSrc, &aFontLayer->mDefaultHeight, 4);
+			SMemR(&aSrc, &aFontLayer->mLineSpacingOffset, 4);
+			SMemR(&aSrc, &aFontLayer->mBaseOrder, 4);
+		}
+
+		SMemRStr(&aSrc, &aFont->mFontData->mSourceFile);
+		std::string aFontErrorHeader;
+		SMemRStr(&aSrc, &aFontErrorHeader);
+		aFont->mFontData->mFontErrorHeader = ToSexyString(aFontErrorHeader);
+		SMemR(&aSrc, &aFont->mPointSize, 4);
+		int aTagCount;
+		SMemR(&aSrc, &aTagCount, 4);
+		for (int aTagNum = 0; aTagNum < aTagCount; aTagNum++)
+		{
+			std::string aTag;
+			SMemRStr(&aSrc, &aTag);
+			aFont->mTagVector.push_back(aTag);
+		}
+		SMemR(&aSrc, &aFont->mScale, 8);
+		SMemR(&aSrc, &aFont->mForceScaledImagesWhite, 1);
+		SMemR(&aSrc, &aFont->mActivateAllLayers, 1);
+		aFont->mActiveListValid = false;
+		gSexyCache.FreeGetData(aData);
+		return aFont;
 	}
-	return theChar;
+
+	return NULL;
+}
+
+// [1051] 原版 58F730（原版有、1.30 没有；虚函数，虚表 672614 的最后一格 +5Ch；名字有测试版的公开符号 ?WriteToCache@ImageFont@Sexy@@ 为证，参数名是推测的）：
+//        没连上 SexyCache 就不做。先走一遍所有层与字元算出数据的长度（58F775～58F9E6，没有 SMemW），
+//        再 AllocSetData(theFileName, "ImageFontAscii:" + theType, 长度)，照 ReadFromCache 读的次序写出（SMemW 40 次、SMemWStr 7 次；
+//        mFontErrorHeader 先经 SexyStringToString 5AFC50），最后 SetData、FreeSetData、
+//        SetFileDeps(theFileName, "ImageFont2:" + theType, theFileName)：
+//        类型的前缀和数据的不同（590090 是 "ImageFont2:"），以机器码为准；
+//        参数的次序（路径、类型、依赖）照测试版 5AEC70
+//0x58F730
+void ImageFont::WriteToCache(const std::string& theFileName, const std::string& theType)
+{
+	if (!gSexyCache.Connected())
+		return;
+
+	int aDataSize = 4 + 4 + 4 + 4 + 1 + 4 + 4 + mFontData->mCharMap.size()*(1 + 1) + 4;
+	FontLayerList::iterator anItr = mFontData->mFontLayerList.begin();
+	for (; anItr != mFontData->mFontLayerList.end(); ++anItr)
+	{
+		FontLayer* aFontLayer = &*anItr;
+		aDataSize += 4 + aFontLayer->mLayerName.size();
+		aDataSize += 4;
+		int aCount = aFontLayer->mRequiredTags.size();
+		for (int i = 0; i < aCount; i++)
+			aDataSize += 4 + aFontLayer->mRequiredTags[i].size();
+		aDataSize += 4;
+		aCount = aFontLayer->mExcludedTags.size();
+		for (int i = 0; i < aCount; i++)
+			aDataSize += 4 + aFontLayer->mExcludedTags[i].size();
+		aDataSize += 4;
+		for (CharDataMap::iterator aCharItr = aFontLayer->mCharDataMap.begin(); aCharItr != aFontLayer->mCharDataMap.end(); ++aCharItr)
+			aDataSize += 1 + 16 + 8 + 4 + aCharItr->second.mKerningOffsets.size()*(1 + 4) + 4 + 4;
+		aDataSize += 16 + 16 + 4 + aFontLayer->mImageFileName.size() + 4 + 8 + 4*10;
+	}
+	aDataSize += 4 + mFontData->mSourceFile.size() + 4 + mFontData->mFontErrorHeader.size() + 4 + 4;
+	for (int i = 0; i < (int)mTagVector.size(); i++)
+		aDataSize += 4 + mTagVector[i].size();
+	aDataSize += 8 + 1 + 1;
+
+	void* aSetData = gSexyCache.AllocSetData(theFileName, "ImageFontAscii:" + theType, aDataSize);
+	if (aSetData == NULL)
+		return;
+
+	void* aDest = aSetData;
+	SMemW(&aDest, &mAscent, 4);
+	SMemW(&aDest, &mAscentPadding, 4);
+	SMemW(&aDest, &mHeight, 4);
+	SMemW(&aDest, &mLineSpacingOffset, 4);
+	SMemW(&aDest, &mFontData->mInitialized, 1);
+	SMemW(&aDest, &mFontData->mDefaultPointSize, 4);
+
+	int aCharMapCount = mFontData->mCharMap.size();
+	SMemW(&aDest, &aCharMapCount, 4);
+	for (CharMap::iterator aCharMapItr = mFontData->mCharMap.begin(); aCharMapItr != mFontData->mCharMap.end(); ++aCharMapItr)
+	{
+		SMemW(&aDest, &aCharMapItr->first, 1);
+		SMemW(&aDest, &aCharMapItr->second, 1);
+	}
+
+	int aLayerCount = mFontData->mFontLayerList.size();
+	SMemW(&aDest, &aLayerCount, 4);
+	for (anItr = mFontData->mFontLayerList.begin(); anItr != mFontData->mFontLayerList.end(); ++anItr)
+	{
+		FontLayer* aFontLayer = &*anItr;
+		SMemWStr(&aDest, aFontLayer->mLayerName);
+
+		int aTagCount = aFontLayer->mRequiredTags.size();
+		SMemW(&aDest, &aTagCount, 4);
+		for (int i = 0; i < aTagCount; i++)
+			SMemWStr(&aDest, aFontLayer->mRequiredTags[i]);
+		aTagCount = aFontLayer->mExcludedTags.size();
+		SMemW(&aDest, &aTagCount, 4);
+		for (int i = 0; i < aTagCount; i++)
+			SMemWStr(&aDest, aFontLayer->mExcludedTags[i]);
+
+		int aCharCount = aFontLayer->mCharDataMap.size();
+		SMemW(&aDest, &aCharCount, 4);
+		for (CharDataMap::iterator aCharItr = aFontLayer->mCharDataMap.begin(); aCharItr != aFontLayer->mCharDataMap.end(); ++aCharItr)
+		{
+			CharData* aCharData = &aCharItr->second;
+			SMemW(&aDest, &aCharItr->first, 1);
+			SMemW(&aDest, &aCharData->mImageRect, 16);
+			SMemW(&aDest, &aCharData->mOffset, 8);
+			int aKernCount = aCharData->mKerningOffsets.size();
+			SMemW(&aDest, &aKernCount, 4);
+			for (CharIntMap::iterator aKernItr = aCharData->mKerningOffsets.begin(); aKernItr != aCharData->mKerningOffsets.end(); ++aKernItr)
+			{
+				SMemW(&aDest, &aKernItr->first, 1);
+				SMemW(&aDest, &aKernItr->second, 4);
+			}
+			SMemW(&aDest, &aCharData->mWidth, 4);
+			SMemW(&aDest, &aCharData->mOrder, 4);
+		}
+
+		SMemW(&aDest, &aFontLayer->mColorMult, 16);
+		SMemW(&aDest, &aFontLayer->mColorAdd, 16);
+		SMemWStr(&aDest, aFontLayer->mImageFileName);
+		SMemW(&aDest, &aFontLayer->mDrawMode, 4);
+		SMemW(&aDest, &aFontLayer->mOffset, 8);
+		SMemW(&aDest, &aFontLayer->mSpacing, 4);
+		SMemW(&aDest, &aFontLayer->mMinPointSize, 4);
+		SMemW(&aDest, &aFontLayer->mMaxPointSize, 4);
+		SMemW(&aDest, &aFontLayer->mPointSize, 4);
+		SMemW(&aDest, &aFontLayer->mAscent, 4);
+		SMemW(&aDest, &aFontLayer->mAscentPadding, 4);
+		SMemW(&aDest, &aFontLayer->mHeight, 4);
+		SMemW(&aDest, &aFontLayer->mDefaultHeight, 4);
+		SMemW(&aDest, &aFontLayer->mLineSpacingOffset, 4);
+		SMemW(&aDest, &aFontLayer->mBaseOrder, 4);
+	}
+
+	SMemWStr(&aDest, mFontData->mSourceFile);
+	SMemWStr(&aDest, SexyStringToString(mFontData->mFontErrorHeader));
+	SMemW(&aDest, &mPointSize, 4);
+	int aTagCount = mTagVector.size();
+	SMemW(&aDest, &aTagCount, 4);
+	for (int i = 0; i < aTagCount; i++)
+		SMemWStr(&aDest, mTagVector[i]);
+	SMemW(&aDest, &mScale, 8);
+	SMemW(&aDest, &mForceScaledImagesWhite, 1);
+	SMemW(&aDest, &mActivateAllLayers, 1);
+	gSexyCache.SetData(aSetData);
+	gSexyCache.FreeSetData(aSetData);
+
+	gSexyCache.SetFileDeps(theFileName, "ImageFont2:" + theType, theFileName);   
 }

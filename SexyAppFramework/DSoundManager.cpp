@@ -1,4 +1,4 @@
-#include "DSoundManager.h"
+﻿#include "DSoundManager.h"
 #include <io.h>
 #include <fcntl.h>
 #include "debug.h"
@@ -6,6 +6,7 @@
 #include "FModLoader.h"
 #include <math.h>
 #include "..\PakLib\PakInterface.h"
+#include "SexyCache.h"
 
 using namespace Sexy;
 
@@ -705,6 +706,11 @@ bool DSoundManager::LoadAUSound(unsigned int theSfxID, const std::string& theFil
 	return true;
 }
 
+// [1051] 原版 5C6710：比 1.30 多了 SexyCache 的读写（ReadFromSexyCache 5C73B0、WriteToSexyCache 5C70C0；名字有测试版的公开符号为证）。
+//        建好 aFilename、aCachedName 之后先向缓存要（5C67F7），要到就回传 true；
+//        从 cached\ 的 WAV、FMod 的 mp3、OGG、AU 载入成功之后各写一次缓存（5C6910、5C6A0D、5C6AA2、5C6B1F），
+//        直接载入 aFilename + ".wav" 成功时原版不写缓存
+//0x5C6710
 bool DSoundManager::LoadSound(unsigned int theSfxID, const std::string& theFilename)
 {
 	if ((theSfxID < 0) || (theSfxID >= MAX_SOURCE_SOUNDS))
@@ -720,23 +726,30 @@ bool DSoundManager::LoadSound(unsigned int theSfxID, const std::string& theFilen
 	std::string aFilename = theFilename;
 	std::string aCachedName;
 
+	if (ReadFromSexyCache(theSfxID, aFilename))
+		return true;
+
 	if ((aFilename.length() > 2) && (aFilename[0] != '\\') && (aFilename[0] != '/') &&
 		(aFilename[1] != ':'))
 	{
 		// Not an absolute path
 		aCachedName = GetAppDataFolder() + "cached\\" + aFilename + ".wav";
 		if (LoadWAVSound(theSfxID, aCachedName))
+		{
+			WriteToSexyCache(theSfxID, aFilename);
 			return true;
+		}
 		MkDir(GetFileDir(aCachedName));
-	}		
+	}
 
-	if (LoadWAVSound(theSfxID, aFilename + ".wav"))	
+	if (LoadWAVSound(theSfxID, aFilename + ".wav"))
 		return true;
 
 	if (mHaveFMod)
 	{
 		if (LoadFModSound(theSfxID, aFilename + ".mp3"))
 		{
+			WriteToSexyCache(theSfxID, aFilename);
 			WriteWAV(theSfxID, aCachedName, aFilename + ".mp3");
 			return true;
 		}
@@ -748,10 +761,11 @@ bool DSoundManager::LoadSound(unsigned int theSfxID, const std::string& theFilen
 		}
 #endif
 	}
-	
+
 #ifdef USE_OGG_LIB
 	if (LoadOGGSound(theSfxID, aFilename + ".ogg"))
-	{		
+	{
+		WriteToSexyCache(theSfxID, aFilename);
 		WriteWAV(theSfxID, aCachedName, aFilename + ".ogg");
 		return true;
 	}
@@ -759,6 +773,7 @@ bool DSoundManager::LoadSound(unsigned int theSfxID, const std::string& theFilen
 
 	if (LoadAUSound(theSfxID, aFilename + ".au"))
 	{
+		WriteToSexyCache(theSfxID, aFilename);
 		WriteWAV(theSfxID, aCachedName, aFilename + ".au");
 		return true;
 	}
@@ -940,6 +955,139 @@ bool DSoundManager::WriteWAV(unsigned int theSfxID, const std::string& theFilena
 	return true;
 }
 
+// [1051] 原版 5C70C0（原版有、1.30 没有；名字有测试版的公开符号 ?WriteToSexyCache@DSoundManager@Sexy@@ 为证）：把已载入的音效写进 SexyCache（类型 "Sound"，键是 GetFullPath(theFilename)）。
+//        数据＝长度、声道数、取样率、位元数、区块对齐、每秒位元组（4+2+4+2+2+4＝18 字节）＋声音资料；
+//        格式的取法和 WriteWAV 一样。锁定失败时原版直接回传 false，不呼叫 FreeSetData（照原版）。
+//        依赖的档案是“完整路径.*”（呼叫端传的是没有副档名的名字）。
+//
+//
+//0x5C70C0
+bool DSoundManager::WriteToSexyCache(unsigned int theSfxID, const std::string& theFilename)
+{
+	if (!gSexyCache.Connected())
+		return false;
+
+	if ((theFilename.length() == 0) || (theSfxID < 0) || (theSfxID >= MAX_SOURCE_SOUNDS))
+		return false;
+
+	ulong aDataSize = mSourceDataSizes[theSfxID];
+	// 第三个引数不直接写 aDataSize + 18（变量名是推测的）：1051 5C7155～5C715D lea ecx,[esi+12h] / push ecx / lea ecx,[esp+44h] / push ecx，
+	//        5C719F～5C71BC mov edx,[eax] / mov edx,[edx+2Ch] / … / call edx：引数先存成具名的区域变数才是这个暂存器分配（指令本来就相同）
+	ulong aSetDataSize = aDataSize + 18;
+	void* aSetData = gSexyCache.AllocSetData(GetFullPath(theFilename), "Sound", aSetDataSize);
+	if (aSetData == NULL)
+		return false;
+
+	void* aDest = aSetData;
+	void* lpvPtr;
+	DWORD dwBytes;
+	if (mSourceSounds[theSfxID]->Lock(0, aDataSize, &lpvPtr, &dwBytes, NULL, NULL, 0) != DS_OK)
+		return false;
+
+	ulong aBufferSize;
+	mSourceSounds[theSfxID]->GetFormat(NULL, 0, &aBufferSize);
+
+	WAVEFORMATEX* aWaveFormat = (WAVEFORMATEX*) new char[aBufferSize];
+	memset(aWaveFormat, 0, sizeof(WAVEFORMATEX));
+	mSourceSounds[theSfxID]->GetFormat(aWaveFormat, aBufferSize, NULL);
+
+	ushort aChannelCount = aWaveFormat->nChannels;
+	ulong aSampleRate = aWaveFormat->nSamplesPerSec;
+	ushort aBitCount = aWaveFormat->wBitsPerSample;
+	ushort aBlockAlign = (aBitCount * aChannelCount) / 8;
+	ulong aBytesPerSec = aSampleRate * aBlockAlign;
+
+	delete aWaveFormat;
+
+	SMemW(&aDest, &aDataSize, 4);
+	SMemW(&aDest, &aChannelCount, 2);
+	SMemW(&aDest, &aSampleRate, 4);
+	SMemW(&aDest, &aBitCount, 2);
+	SMemW(&aDest, &aBlockAlign, 2);
+	SMemW(&aDest, &aBytesPerSec, 4);
+	SMemW(&aDest, lpvPtr, dwBytes);
+	gSexyCache.SetData(aSetData);
+	gSexyCache.FreeSetData(aSetData);
+
+	if (mSourceSounds[theSfxID]->Unlock(lpvPtr, dwBytes, NULL, NULL) != DS_OK)
+		return false;
+
+	gSexyCache.SetFileDeps(GetFullPath(theFilename), "Sound", GetFullPath(theFilename) + ".*");  // 参数次序（路径、类型、依赖）依测试版 5AEC70
+	return true;
+}
+
+// [1051] 原版 5C73B0（原版有、1.30 没有；名字有测试版的公开符号 ?ReadFromSexyCache@DSoundManager@Sexy@@ 为证）：从 SexyCache 读回 WriteToSexyCache 写的音效。
+//        读出的区块对齐与每秒位元组原版不用（照 LoadWAVSound 重新算）；建立缓冲区、锁定的写法和 LoadWAVSound 一样，数据用 SMemR 直接读进缓冲区（5C761F）。
+//        建立或锁定失败就 FreeGetData 后回传 false；成功时先 FreeGetData 再 Unlock，回传 Unlock 是否成功。
+//        要到数据的部分写成 if 区块、最后用 if 判断 Unlock 才对得上（提早 return 会多出 sete；直接 return 比较会变成 neg/sbb）
+//0x5C73B0
+bool DSoundManager::ReadFromSexyCache(unsigned int theSfxID, const std::string& theFilename)
+{
+	void* aData;
+	int aCacheDataSize;
+	if (gSexyCache.GetData(GetFullPath(theFilename), "Sound", &aData, &aCacheDataSize))
+	{
+		void* aSrc = aData;
+		ulong aDataSize;
+		ushort aChannelCount;
+		ulong aSampleRate;
+		ushort aBitCount;
+		ushort aBlockAlign;
+		ulong aBytesPerSec;
+		SMemR(&aSrc, &aDataSize, 4);
+		SMemR(&aSrc, &aChannelCount, 2);
+		SMemR(&aSrc, &aSampleRate, 4);
+		SMemR(&aSrc, &aBitCount, 2);
+		SMemR(&aSrc, &aBlockAlign, 2);
+		SMemR(&aSrc, &aBytesPerSec, 4);
+
+		mSourceDataSizes[theSfxID] = aDataSize;
+
+		PCMWAVEFORMAT aWaveFormat;
+		DSBUFFERDESC aBufferDesc;
+
+		memset(&aWaveFormat, 0, sizeof(PCMWAVEFORMAT));
+		aWaveFormat.wf.wFormatTag = WAVE_FORMAT_PCM;
+		aWaveFormat.wf.nChannels = aChannelCount;
+		aWaveFormat.wf.nSamplesPerSec = aSampleRate;
+		aWaveFormat.wf.nBlockAlign = aChannelCount*aBitCount/8;
+		aWaveFormat.wf.nAvgBytesPerSec =
+			aWaveFormat.wf.nSamplesPerSec * aWaveFormat.wf.nBlockAlign;
+		aWaveFormat.wBitsPerSample = aBitCount;
+
+		memset(&aBufferDesc, 0, sizeof(DSBUFFERDESC));
+		aBufferDesc.dwSize = sizeof(DSBUFFERDESC);
+		aBufferDesc.dwFlags = SOUND_FLAGS;
+		aBufferDesc.dwBufferBytes = aDataSize;
+		aBufferDesc.lpwfxFormat = (LPWAVEFORMATEX)&aWaveFormat;
+
+		if (mDirectSound->CreateSoundBuffer(&aBufferDesc, &mSourceSounds[theSfxID], NULL) != DS_OK)
+		{
+			gSexyCache.FreeGetData(aData);
+			return false;
+		}
+
+		void* lpvPtr;
+		DWORD dwBytes;
+		if (mSourceSounds[theSfxID]->Lock(0, aDataSize, &lpvPtr, &dwBytes, NULL, NULL, 0) != DS_OK)
+		{
+			gSexyCache.FreeGetData(aData);
+			return false;
+		}
+
+		SMemR(&aSrc, lpvPtr, aDataSize);
+		gSexyCache.FreeGetData(aData);
+
+		if (mSourceSounds[theSfxID]->Unlock(lpvPtr, dwBytes, NULL, NULL) != DS_OK)
+			return false;
+
+		return true;
+	}
+
+	return false;
+}
+
+//0x5C7650
 SoundInstance* DSoundManager::GetSoundInstance(unsigned int theSfxID)
 {
 	if (theSfxID > MAX_SOURCE_SOUNDS)
@@ -959,6 +1107,13 @@ SoundInstance* DSoundManager::GetSoundInstance(unsigned int theSfxID)
 			return NULL;
 
 		mPlayingSounds[aFreeChannel] = new DSoundInstance(this, mSourceSounds[theSfxID]);
+		// [1051] 5C7777～5C778B：复制声音缓冲区失败（mSoundBuffer 为空）时删掉这个实例、返回 NULL
+		if (mPlayingSounds[aFreeChannel]->mSoundBuffer == NULL)
+		{
+			delete mPlayingSounds[aFreeChannel];
+			mPlayingSounds[aFreeChannel] = NULL;
+			return NULL;
+		}
 	}
 
 	mPlayingSounds[aFreeChannel]->SetBasePan(mBasePans[theSfxID]);

@@ -1,4 +1,4 @@
-#ifndef __DDIMAGE_H__
+﻿#ifndef __DDIMAGE_H__
 #define __DDIMAGE_H__
 
 #include "MemoryImage.h"
@@ -73,7 +73,7 @@ public:
 
 	virtual void			Create(int theWidth, int theHeight);
 	virtual ulong*			GetBits();
-	
+
 	virtual bool			PolyFill3D(const Point theVertices[], int theNumVertices, const Rect *theClipRect, const Color &theColor, int theDrawMode, int tx, int ty, bool comvex);
 	virtual void			FillRect(const Rect& theRect, const Color& theColor, int theDrawMode);
 	virtual void			DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor, int theDrawMode);
@@ -91,7 +91,13 @@ public:
 	virtual bool			Palletize();	
 	virtual void			PurgeBits();
 	virtual void			DeleteNativeData();
-	virtual void			DeleteExtraBuffers();	
+	virtual void			DeleteExtraBuffers();
+
+	// [1051] 原版有、1.30 没有的两个函数（名字有测试版的公开符号 ?ReadFromCache@DDImage@Sexy@@、?WriteToCache@DDImage@Sexy@@ 为证）：从 SexyCache 读出一张图片（静态，原版 586050）、
+	//        把图片写进 SexyCache（原版 586230）。后者是 DDImage 的最后一个虚函数：
+	//        原版的虚表 67238C 的最后一格 +C8h（GetImage、DoLoadImage 都经 [vtable+C8h] 呼叫）
+	static DDImage*			ReadFromCache(const std::string& theFileName, const std::string& theType);
+	virtual void			WriteToCache(const std::string& theFileName, const std::string& theType);
 };
 
 }

@@ -3,7 +3,7 @@
 
 #include "../ConstEnums.h"
 
-#define NUM_MOTION_TRAIL_FRAMES 12
+const int NUM_MOTION_TRAIL_FRAMES = 12;  // a macro in the upstream; 'const int' of the same name and value in the beta's PDB (globals stream)
 
 class LawnApp;
 class Board;
@@ -70,7 +70,8 @@ public:
 	void					DrawIZombieBrain(Sexy::Graphics* g);
 	void					UpdateBrain();
 	void					DrawStinky(Sexy::Graphics* g);
-	/*inline*/ bool			IsOpenPortal();
+	// The upstream has IsOpenPortal() here.  The beta's class GridItem has no such member, and the beta's Challenge.obj
+	//        (built without LTCG) has the test written inline (Challenge::GetPortalAt 4224E0); so it is written at the callers
 };
 
 #endif

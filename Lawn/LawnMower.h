@@ -36,6 +36,7 @@ public:
     int                 mLastPortalX;           //+0x40
 
 public:
+    LawnMower() {}  // [1051] DataArray<LawnMower>::DataArrayAlloc (41E120, 97 bytes) has neither a constructor call nor a second memset after its own memset, so "new (aNewItem) T()" finds a user-declared constructor that does nothing. Without one VC8 zero-fills the object again (5 more instructions). The beta has no ??0LawnMower symbol either (inline). Same values: the memory was cleared just before.
     void                LawnMowerInitialize(int theRow);
     void                StartMower();
     void                Update();

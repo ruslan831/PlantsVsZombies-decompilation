@@ -1,4 +1,4 @@
-#include "ButtonWidget.h"
+﻿#include "ButtonWidget.h"
 #include "Image.h"
 #include "SysFont.h"
 #include "WidgetManager.h"
@@ -56,11 +56,14 @@ bool ButtonWidget::HaveButtonImage(Image *theImage, const Rect &theRect)
 {
 	return (theImage!=NULL || theRect.mWidth!=0);
 }
-	
+
+//0x53F450
 void ButtonWidget::DrawButtonImage(Graphics *g, Image *theImage, const Rect &theRect, int x, int y)
 {
+	// [1051] 原版 53F461～53F46B：mov ecx,[ecx+0B0h]（mButtonImage）/ test / jne / mov ecx,[ebp+0Ch]（theImage）——
+	// mButtonImage 是 NULL 时用传进来的 theImage；上游无条件用 mButtonImage
 	if (theRect.mWidth != 0)
-		g->DrawImage(mButtonImage,x,y,theRect);
+		g->DrawImage(mButtonImage != NULL ? mButtonImage : theImage,x,y,theRect);
 	else
 		g->DrawImage(theImage,x,y);
 }

@@ -3,8 +3,10 @@
 
 #include "../../ConstEnums.h"
 
-constexpr const int CAUSTIC_IMAGE_WIDTH = 128;
-constexpr const int CAUSTIC_IMAGE_HEIGHT = 64;
+// 'const int' as in the beta's PDB, see the note in GameConstants.h
+const int CAUSTIC_SIZE_X = 128;
+const int CAUSTIC_SIZE_Y = 64;
+#define CAUSTIC_IMAGE_SIZE 256
 
 namespace Sexy
 {
@@ -26,8 +28,8 @@ public:
 	void				PoolEffectDispose();
 	void				PoolEffectDraw(Sexy::Graphics* g, bool theIsNight);
 	void				UpdateWaterEffect(Sexy::Graphics* g);
-	unsigned int		BilinearLookupFixedPoint(unsigned int u, unsigned int v);
-	//unsigned int		BilinearLookup(float u, float v);
+	unsigned char		BilinearLookupFixedPoint(unsigned int u, unsigned int v);
+	unsigned char		BilinearLookup(float u, float v);  // commented out in the upstream (as "unsigned int"); unsigned char (float, float) in the beta's class record.  It has no body in this version
 	void				PoolEffectUpdate();
 };
 

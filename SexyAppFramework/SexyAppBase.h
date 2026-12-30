@@ -312,6 +312,7 @@ public:
 	DWORD					mRecommendedVidMemory3D;
 
 	bool					mWidescreenAware;
+	bool					mWidescreenTranslate;	// not in the upstream: +5D9h (1051: set to true in the constructor, tested in InitDDInterface before the window is centred); the name is in the beta PDB type record
 	Rect					mScreenBounds;
 	bool					mEnableWindowAspect;
 	Ratio					mWindowAspect;
@@ -571,6 +572,8 @@ public:
 	void					ClearUpdateBacklog(bool relaxForASecond = false);
 	bool					IsScreenSaver();
 	virtual bool			AppCanRestore();
+	// [1051] vtable +188 (base 555980, SexyApp 5D59C0); the name is the beta's public symbol ?OverrideWindowProc@SexyAppBase@Sexy@@
+	virtual bool			OverrideWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* theResult);
 	static LRESULT CALLBACK	WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);		
 };
 

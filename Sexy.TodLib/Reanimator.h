@@ -1,4 +1,4 @@
-#ifndef __REANIMATION_H__
+ï»¿#ifndef __REANIMATION_H__
 #define __REANIMATION_H__
 
 #include "DataArray.h"
@@ -24,33 +24,35 @@ namespace Sexy
 };
 
 // ######################################################################################################################################################
-// ############################################################### ÒÔÏÂÎª¶¯»­¶¨ÒåÏà¹ØÄÚÈİ ###############################################################
+// ############################################################### ä»¥ä¸‹ä¸ºåŠ¨ç”»å®šä¹‰ç›¸å…³å†…å®¹ ###############################################################
 // ######################################################################################################################################################
 
-constexpr const float DEFAULT_FIELD_PLACEHOLDER = -10000.0f;
-constexpr const double SECONDS_PER_UPDATE = 0.01f;
+
+// DEFAULT_FIELD_PLACEHOLDER ä¸Šæ¸¸å®šä¹‰åœ¨è¿™é‡Œï¼›æœ¬é¡¹ç›®å®šä¹‰åœ¨ Reanimator.cppï¼ˆæµ‹è¯•ç‰ˆ PDBï¼šåªæœ‰ Reanimator.obj æœ‰å®ƒçš„è®°å½•ï¼‰ã€‚
+// ä¸Šæ¸¸æ˜¯ constexpr const double SECONDS_PER_UPDATE = 0.01f;ã€‚å†™æˆ const double æ—¶ Reanimator.obj ä¼šå¤šä¸€ä»½è‡ªå·±çš„ .rdata å¸¸æ•°ï¼›1051 çš„ (double)0.01f åªæœ‰ 679530 ä¸€ä»½ï¼ˆ17 æ¡æŒ‡ä»¤å¼•ç”¨å®ƒï¼‰ï¼Œæµ‹è¯•ç‰ˆ PDB ä¹Ÿæ²¡æœ‰è¿™ä¸ªé™æ€å˜æ•°ï¼Œæ‰€ä»¥å†™æˆå·¨é›†ï¼ˆå‹åˆ«ä¸å€¼ä¸å˜ï¼‰
+#define SECONDS_PER_UPDATE ((double)0.01f)
 
 enum ReanimFlags
 {
-    REANIM_NO_ATLAS,
-    REANIM_FAST_DRAW_IN_SW_MODE
+    PARAMREANIMFLAG_NO_ATLAS,
+    PARAMREANIMFLAG_FAST_DRAW_IN_SW_MODE
 };
 
 class ReanimatorTrack
 {
 public:
-    const char*                     mName;                          //+0x0£º¹ìµÀÃû³Æ
-    ReanimatorTransform*            mTransforms;                    //+0x4£ºÃ¿Ò»Ö¡µÄ¶¯»­±ä»»µÄÊı×é
-    int                             mTransformCount;                //+0x8£º¶¯»­±ä»»ÊıÁ¿£¬¼´Ö¡ÊıÁ¿
+    char*                           mName;                          //+0x0ï¼šè½¨é“åç§°ï¼›å‹åˆ«ç…§æµ‹è¯•ç‰ˆ PDB æ˜¯ char*ï¼ˆåŸä¸º const char*ï¼‰
+    ReanimatorTransform*            mTransforms;                    //+0x4ï¼šæ¯ä¸€å¸§çš„åŠ¨ç”»å˜æ¢çš„æ•°ç»„
+    int                             mTransformCount;                //+0x8ï¼šåŠ¨ç”»å˜æ¢æ•°é‡ï¼Œå³å¸§æ•°é‡
     
 public:
-    ReanimatorTrack() : mName(""), mTransforms(nullptr), mTransformCount(0) { }
+    ReanimatorTrack() : mName(""), mTransforms(NULL), mTransformCount(0) { }
 };
 
 // ====================================================================================================
-// ¡ï ¡¾¶¯»­Æ÷¶¨Òå¡¿
+// â˜… ã€åŠ¨ç”»å™¨å®šä¹‰ã€‘
 // ----------------------------------------------------------------------------------------------------
-// ÓÃÓÚÃèÊöÒ»ÖÖ¶¯»­ÀàĞÍÓë¸Ã¶¯»­µÄÊı¾İÎÄ¼şµÄÎÄ¼şÃû¼°±êÖ¾Ö®¼äµÄ¶ÔÓ¦¹ØÏµ¡£
+// ç”¨äºæè¿°ä¸€ç§åŠ¨ç”»ç±»å‹ä¸è¯¥åŠ¨ç”»çš„æ•°æ®æ–‡ä»¶çš„æ–‡ä»¶ååŠæ ‡å¿—ä¹‹é—´çš„å¯¹åº”å…³ç³»ã€‚
 // ====================================================================================================
 class ReanimatorDefinition
 {
@@ -61,15 +63,17 @@ public:
     ReanimAtlas*                    mReanimAtlas;
 
 public:
-    ReanimatorDefinition() : mTracks(nullptr), mTrackCount(0), mFPS(12.0f), mReanimAtlas(nullptr) { }
+    // åŸä¸ºåˆå§‹åŒ–åˆ—è¡¨ mTracks(NULL), mTrackCount(0), mFPS(12.0f), mReanimAtlas(NULL)ã€‚æµ‹è¯•ç‰ˆ 46BAD0ï¼ˆreanimator.cpp 60ï½65 è¡Œï¼‰ï¼š
+    //        61 mFPSã€62 mTracksã€63 mTrackCountã€64 mReanimAtlas å„ä¸€å¥ï¼å‡½æ•°ä½“é‡Œä¾è¿™ä¸ªæ¬¡åºèµ‹å€¼
+    ReanimatorDefinition();  // å®šä¹‰åœ¨ Reanimator.cppï¼ˆæµ‹è¯•ç‰ˆ reanimator.cpp 60ï½65 è¡Œï¼‰
 };
 extern int gReanimatorDefCount;                     //[0x6A9EE4]
 extern ReanimatorDefinition* gReanimatorDefArray;   //[0x6A9EE8]
 
 // ====================================================================================================
-// ¡ï ¡¾¶¯»­²ÎÊı¡¿
+// â˜… ã€åŠ¨ç”»å‚æ•°ã€‘
 // ----------------------------------------------------------------------------------------------------
-// ÓÃÓÚÃèÊöÒ»ÖÖ¶¯»­ÀàĞÍÓë¸Ã¶¯»­µÄÊı¾İÎÄ¼şµÄÎÄ¼şÃû¼°±êÖ¾Ö®¼äµÄ¶ÔÓ¦¹ØÏµ¡£
+// ç”¨äºæè¿°ä¸€ç§åŠ¨ç”»ç±»å‹ä¸è¯¥åŠ¨ç”»çš„æ•°æ®æ–‡ä»¶çš„æ–‡ä»¶ååŠæ ‡å¿—ä¹‹é—´çš„å¯¹åº”å…³ç³»ã€‚
 // ====================================================================================================
 class ReanimationParams
 {
@@ -83,7 +87,7 @@ extern ReanimationParams* gReanimationParamArray;   //[0x6A9EF0]
 
 /*inline*/ void                     ReanimationFillInMissingData(float& thePrev, float& theValue);
 /*inline*/ void                     ReanimationFillInMissingData(void*& thePrev, void*& theValue);
-bool                                ReanimationLoadDefinition(const SexyString& theFileName, ReanimatorDefinition* theDefinition);
+bool                                ReanimationLoadDefinition(const SexyString& theFilename, ReanimatorDefinition* theDefinition);
 void                                ReanimationFreeDefinition(ReanimatorDefinition* theDefinition);
 void _cdecl	                        ReanimatorEnsureDefinitionLoaded(ReanimationType theReanimType, bool theIsPreloading);
 void                                ReanimatorLoadDefinitions(ReanimationParams* theReanimationParamArray, int theReanimationParamArraySize);
@@ -92,7 +96,7 @@ void                                ReanimatorFreeDefinitions();
 extern ReanimationParams gLawnReanimationArray[(int)ReanimationType::NUM_REANIMS];  //0x6A1340
 
 // ######################################################################################################################################################
-// ############################################################## ÒÔÏÂÕıÊ½¿ªÊ¼¶¯»­Ïà¹ØÉùÃ÷ ##############################################################
+// ############################################################## ä»¥ä¸‹æ­£å¼å¼€å§‹åŠ¨ç”»ç›¸å…³å£°æ˜ ##############################################################
 // ######################################################################################################################################################
 
 enum
@@ -101,7 +105,7 @@ enum
     RENDER_GROUP_NORMAL = 0
 };
 
-constexpr const int NO_BASE_POSE = -2;
+const int NO_BASE_POSE = -2;  // æµ‹è¯•ç‰ˆ PDB çš„å…¨åŸŸç¬¦å·æµæœ‰ NO_BASE_POSEï¼ˆconst intï¼Œ-2ï¼‰ï¼Œæ‰€ä»¥ä¸æ˜¯å®ï¼ˆè§ GameConstants.hï¼‰
 
 class ReanimationHolder
 {
@@ -109,7 +113,7 @@ public:
     DataArray<Reanimation>          mReanimations;
 
 public:
-    ReanimationHolder() { ; }
+    ReanimationHolder();  // åŸä¸º inlineï¼šæµ‹è¯•ç‰ˆå®šä¹‰åœ¨ Reanimator.cpp ç¬¬ 1248ï½1249 è¡Œï¼ˆåˆå¹¶åœ¨ 46E4D0ï¼‰
     ~ReanimationHolder();
 
     void                            InitializeHolder();
@@ -118,16 +122,16 @@ public:
 };
 
 // ====================================================================================================
-// ¡ï ¡¾¶¯»­Æ÷Ê±¼ä¡¿
+// â˜… ã€åŠ¨ç”»å™¨æ—¶é—´ã€‘
 // ----------------------------------------------------------------------------------------------------
-// ÓÃÓÚÃèÊö¶¯»­µ±Ç°ÕıÔÚ²¥·ÅµÄÊ±¼äÎ»ÖÃ¡£
+// ç”¨äºæè¿°åŠ¨ç”»å½“å‰æ­£åœ¨æ’­æ”¾çš„æ—¶é—´ä½ç½®ã€‚
 // ====================================================================================================
 class ReanimatorFrameTime
 {
 public:
-    float                           mFraction;                      //+0x0£ºÁ½Ö¡Ö®¼äÒÑ¾­¹ıµÄ±ÈÀı
-    int                             mAnimFrameBeforeInt;            //+0x4£ºÇ°Ò»¸öÕûÊıÖ¡
-    int                             mAnimFrameAfterInt;             //+0x8£ººóÒ»¸öÕûÊıÖ¡
+    float                           mFraction;                      //+0x0ï¼šä¸¤å¸§ä¹‹é—´å·²ç»è¿‡çš„æ¯”ä¾‹
+    int                             mAnimFrameBeforeInt;            //+0x4ï¼šå‰ä¸€ä¸ªæ•´æ•°å¸§
+    int                             mAnimFrameAfterInt;             //+0x8ï¼šåä¸€ä¸ªæ•´æ•°å¸§
 };
 
 class ReanimatorTransform
@@ -143,7 +147,7 @@ public:
     float                           mAlpha;
     Image*                          mImage;
     Font*                           mFont;
-    const char*                     mText;
+    char*                           mText;  // åŸä¸º const char*ã€‚æµ‹è¯•ç‰ˆ PDB çš„ ReanimatorTransformï¼ˆå­—æ®µè¡¨ 0x1D53ï¼‰ï¼šmText çš„å‹åˆ«æ˜¯ char*ï¼ˆ0x0470ï¼‰ã€‚åªå½±å“ ParseAttacherTrack é‡Œ strstr çš„é‡è½½ï¼ˆè§é‚£é‡Œçš„æ³¨è§£ï¼‰
 
 public:
     ReanimatorTransform();
@@ -208,14 +212,14 @@ public:
     /*inline*/ void                 Draw(Graphics* g);
     void                            DrawRenderGroup(Graphics* g, int theRenderGroup);
     bool                            DrawTrack(Graphics* g, int theTrackIndex, int theRenderGroup, TodTriangleGroup* theTriangleGroup);
-    void                            GetCurrentTransform(int theTrackIndex, ReanimatorTransform* theTransformCurrent);
-    void                            GetTransformAtTime(int theTrackIndex, ReanimatorTransform* theTransform, ReanimatorFrameTime* theFrameTime);
+    void                            GetCurrentTransform(int theTrackIndex, ReanimatorTransform* aTransformCurrent);
+    void                            GetTransformAtTime(int theTrackIndex, ReanimatorTransform* aTransform, ReanimatorFrameTime* theFrameTime);
     void                            GetFrameTime(ReanimatorFrameTime* theFrameTime);
     int                             FindTrackIndex(const char* theTrackName);
     void                            AttachToAnotherReanimation(Reanimation* theAttachReanim, const char* theTrackName);
     void                            GetAttachmentOverlayMatrix(int theTrackIndex, SexyTransform2D& theOverlayMatrix);
     /*inline*/ void                 SetFramesForLayer(const char* theTrackName);
-    static void                     MatrixFromTransform(const ReanimatorTransform& theTransform, SexyMatrix3& theMatrix);
+    static void                     MatrixFromTransform(ReanimatorTransform& theTransform, SexyMatrix3& theMatrix);
     bool                            TrackExists(const char* theTrackName);
     void                            StartBlend(int theBlendTime);
     /*inline*/ void                 SetShakeOverride(const char* theTrackName, float theShakeAmount);
@@ -233,25 +237,25 @@ public:
     void                            TodTriangleGroupDraw(Graphics* g, TodTriangleGroup* theTriangleGroup) { ; }
     Image*                          GetCurrentTrackImage(const char* theTrackName);
     AttachEffect*                   AttachParticleToTrack(const char* theTrackName, TodParticleSystem* theParticleSystem, float thePosX, float thePosY);
-    void                            GetTrackBasePoseMatrix(int theTrackIndex, SexyTransform2D& theBasePosMatrix);
+    void                            GetTrackBasePoseMatrix(int theTrackIndex, SexyTransform2D& theBasePoseMatrix);
     bool                            IsTrackShowing(const char* theTrackName);
-    /*inline*/ void                 SetTruncateDisappearingFrames(const char* theTrackName = nullptr, bool theTruncateDisappearingFrames = false);
+    /*inline*/ void                 SetTruncateDisappearingFrames(const char* theTrackName = NULL, bool theTruncateDisappearingFrames = false);
     /*inline*/ void                 PlayReanim(const char* theTrackName, ReanimLoopType theLoopType, int theBlendTime, float theAnimRate);
     void                            ReanimationDelete();
     ReanimatorTrackInstance*        GetTrackInstanceByName(const char* theTrackName);
     void                            GetFramesForLayer(const char* theTrackName, int& theFrameStart, int& theFrameCount);
     void                            UpdateAttacherTrack(int theTrackIndex);
     static void                     ParseAttacherTrack(const ReanimatorTransform& theTransform, AttacherInfo& theAttacherInfo);
-    void                            AttacherSynchWalkSpeed(int theTrackIndex, Reanimation* theAttachReanim, AttacherInfo& theAttacherInfo);
+    void                            AttacherSynchWalkSpeed(int theTrackIndex, Reanimation* theAttachReanim, const AttacherInfo& theAttacherInfo);
     /*inline*/ bool                 IsAnimPlaying(const char* theTrackName);
     void                            SetBasePoseFromAnim(const char* theTrackName);
-    void                            ReanimBltMatrix(Graphics* g, Image* theImage, SexyMatrix3& theTransform, const Rect& theClipRect, const Color& theColor, int theDrawMode, const Rect& theSrcRect);
+    void                            ReanimBltMatrix(Graphics* g, Image* theImage, const SexyMatrix3& theTransform, const Rect& theClipRect, const Color& theColor, int theDrawMode, const Rect& theSrcRect);
     Reanimation*                    FindSubReanim(ReanimationType theReanimType);
 };
 
 void                                ReanimationCreateAtlas(ReanimatorDefinition* theDefinition, ReanimationType theReanimationType);
 void                                ReanimationPreload(ReanimationType theReanimationType);
-void                                BlendTransform(ReanimatorTransform* theResult, const ReanimatorTransform& theTransform1, const ReanimatorTransform& theTransform2, float theBlendFactor);
+void                                BlendTransform(ReanimatorTransform* theResult, ReanimatorTransform* theTransform1, ReanimatorTransform* theTransform2, float theBlendFactor);
 
 #endif
 

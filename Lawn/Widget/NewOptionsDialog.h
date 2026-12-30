@@ -1,4 +1,4 @@
-#ifndef __NEWOPTIONSDIALOG_H__
+﻿#ifndef __NEWOPTIONSDIALOG_H__
 #define __NEWOPTIONSDIALOG_H__
 
 #include "../../SexyAppFramework/Dialog.h"
@@ -43,7 +43,10 @@ public:
 
 public:
 	NewOptionsDialog(LawnApp* theApp, bool theFromGameSelector);
-	~NewOptionsDialog();
+	// [1051] 原为 ~NewOptionsDialog();——原版 45C780 开头是 push -1 / push 6408D8h / mov eax,fs:[0]，
+	// this 用 ecx 传（45C795 push ecx / 45C797 mov esi,ecx / 45C799 mov [esp+4],esi）。声明里写了
+	// virtual 关键字的解构函数 LTCG 才维持 ecx（小型 LTCG 实验），所以原版这里写了 virtual。
+	virtual ~NewOptionsDialog();
 
 	int						GetPreferredHeight(int theWidth);
 	void					AddedToManager(Sexy::WidgetManager* theWidgetManager);

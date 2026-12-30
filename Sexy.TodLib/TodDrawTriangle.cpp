@@ -1,4 +1,4 @@
-// This file is included by EffectSystem.cpp and should not be built directly by the project.
+﻿// This file is included by EffectSystem.cpp and should not be built directly by the project.
 
 #pragma warning(disable:4101)
 
@@ -63,10 +63,12 @@
 #endif
 void	funcname(SWHelper::SWVertex* pVerts, void* pFrameBuffer, const unsigned int bytepitch, const SWHelper::SWTextureInfo* textureInfo, SWHelper::SWDiffuse& globalDiffuse)
 {
-#if !defined(NAME_ADDITIVE)
+	// [1051] 原为所有非加色函数都检查 gTodTriangleDrawAdditive。原版只有 TEX_ALPHA、MOD_ARGB、GLOBAL_ARGB 至少有一个的函数检查
+	// （cmp byte ptr [6A9EF5],0；例：4E3150），三者都没有的（4A59B0、48E6F0、4CE700、4FA280 等）没有这个检查
+#if !defined(NAME_ADDITIVE) && (defined(TEX_ALPHA) || defined(MOD_ARGB) || defined(GLOBAL_ARGB))
 	if (gTodTriangleDrawAdditive)
 	{
-#if (TRI0 == 1 || TRI0 == 2) && (defined(TEX_ALPHA) || defined(MOD_ARGB) || defined(GLOBAL_ARGB))
+#if (TRI0 == 1 || TRI0 == 2)
 		funcnameadditive(pVerts, pFrameBuffer, bytepitch, textureInfo, globalDiffuse);
 #endif
 		return;

@@ -7,15 +7,17 @@ using namespace Sexy;
 
 static int gCurTransferId = 1;
 
+//0x5ABA40
 HTTPTransfer::HTTPTransfer()
 {
 	mTransferId = gCurTransferId++;
 	mResult = RESULT_NOT_STARTED;
 	mContentLength = 0;
 	mDemoLastKnownResult = mResult;
-	mThreadRunning = false;	
+	mThreadRunning = false;
 }
 
+//0x5ABB10
 HTTPTransfer::~HTTPTransfer()
 {
 	Abort();
@@ -25,6 +27,7 @@ HTTPTransfer::~HTTPTransfer()
 	}
 }
 
+//0x5ABC60
 std::string HTTPTransfer::GetAbsURL(const std::string& theBaseURL, const std::string& theRelURL)
 {
 	std::string aURL;
@@ -61,12 +64,14 @@ std::string HTTPTransfer::GetAbsURL(const std::string& theBaseURL, const std::st
 	return aURL;
 }
 
+//0x5ABF00
 void HTTPTransfer::Fail(int theResult)
-{	
+{
 	mResult = theResult;
 	mExiting = true;
 }
 
+//0x5ABF10
 bool HTTPTransfer::SocketWait(bool checkRead, bool checkWrite)
 {
 	while (!mExiting)
@@ -119,11 +124,12 @@ bool HTTPTransfer::SocketWait(bool checkRead, bool checkWrite)
 	return true;
 }
 
+//0x5AC020
 void HTTPTransfer::GetThreadProc()
 {
 	WSADATA aDat;
 	WSAStartup(MAKEWORD(1,1),&aDat);
-	
+
 	mSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 	if (mSocket == 0)	
 		Fail(RESULT_SOCKET_ERROR);
@@ -331,15 +337,17 @@ void HTTPTransfer::GetThreadProc()
 	mTransferPending = false;
 }
 
+//0x5AC890
 void HTTPTransfer::GetThreadProcStub(void *theArg)
 {
 	((HTTPTransfer*) theArg)->GetThreadProc();
 }
 
+//0x5AC8A0
 void HTTPTransfer::PrepareTransfer(const std::string& theURL)
 {
-	Reset();	
-	
+	Reset();
+
 	mTransferId = gCurTransferId++;
 	mURL = theURL;	
 	mExiting = false;
@@ -349,10 +357,10 @@ void HTTPTransfer::PrepareTransfer(const std::string& theURL)
 	mContentLength = 0;
 
 	mPort = 80;
-		
+
 	int aSSPos = mURL.find("//");
 	int aPos = 0;
-	
+
 	if (aSSPos != -1)
 		aPos = aSSPos + 2;
 
@@ -376,11 +384,12 @@ void HTTPTransfer::PrepareTransfer(const std::string& theURL)
 	{
 		mPort = atoi(mHost.substr(aSemiPos + 1).c_str());
 		mHost = mHost.substr(0, aSemiPos);
-	}	
+	}
 }
 
+//0x5ACB20
 void HTTPTransfer::StartTransfer()
-{	
+{
 	mTransferPending = true;
 
 	// Don't really start the transfer while in demo playing mode
@@ -391,6 +400,7 @@ void HTTPTransfer::StartTransfer()
 	_beginthread(GetThreadProcStub, 0, this);
 }
 
+//0x5ACB60
 void HTTPTransfer::GetHelper(const std::string& theURL)
 {
 	PrepareTransfer(theURL);
@@ -435,11 +445,12 @@ void HTTPTransfer::Post(const std::string& theURL, const std::string& theParams)
 	PostHelper(theURL, theParams);
 }
 
+//0x5ACD10
 void HTTPTransfer::Get(const std::string& theBaseURL, const std::string& theRelURL)
 {
 	mSpecifiedBaseURL = theBaseURL;
 	mSpecifiedRelURL = theRelURL;
-	
+
 	GetHelper(GetAbsURL(theBaseURL, theRelURL));
 }
 
@@ -447,10 +458,11 @@ void HTTPTransfer::Post(const std::string& theBaseURL, const std::string& theRel
 {
 	mSpecifiedBaseURL = theBaseURL;
 	mSpecifiedRelURL = theRelURL;
-	
+
 	PostHelper(GetAbsURL(theBaseURL, theRelURL), theParams);
 }
 
+//0x5ACDA0
 void HTTPTransfer::SendRequestString(const std::string& theHost, const std::string& theSendString)
 {
 	mSpecifiedBaseURL.erase();
@@ -460,12 +472,14 @@ void HTTPTransfer::SendRequestString(const std::string& theHost, const std::stri
 	StartTransfer();
 }
 
+//0x5ACDF0
 void HTTPTransfer::Abort()
-{	
+{
 	mAborted = true;
-	mExiting = true;	
+	mExiting = true;
 }
 
+//0x5ACE00
 void HTTPTransfer::Reset()
 {	
 	if (mThreadRunning)
@@ -487,6 +501,7 @@ void HTTPTransfer::Reset()
 
 static int aLastThreadId = 0;
 
+//0x5ACE80
 void HTTPTransfer::UpdateStatus()
 {	
 	// This will save the result data in demo recording mode and load it in (if available)
@@ -549,6 +564,7 @@ void HTTPTransfer::UpdateStatus()
 	}
 }
 
+//0x5AD070
 void HTTPTransfer::WaitFor()
 {
 	while (mTransferPending)
@@ -558,12 +574,14 @@ void HTTPTransfer::WaitFor()
 	}
 }
 
+//0x5AD0A0
 int HTTPTransfer::GetResultCode()
 {
 	UpdateStatus();
 	return mResult;
 }
 
+//0x5AD0B0
 std::string HTTPTransfer::GetContent()
 {
 	if (mResult == RESULT_NOT_COMPLETED)

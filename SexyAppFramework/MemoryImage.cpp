@@ -1696,24 +1696,22 @@ void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const
 
 				for (int x = 0; x < theDestRect.mWidth; x++)
 				{
-					aSrcX += anAddX;
-
 					ulong* aSrcPixels = aSrcPixelsRow + ((int) aSrcX) + (aSrcMemoryImage->mWidth * ((int) aSrcY));
 					ulong src = *aSrcPixels;
 
 					ulong dest = *aDestPixels;
-					
+
 					int a = src >> 24;	
-					
+
 					if (a != 0)
 					{
 						int aDestAlpha = dest >> 24;
 						int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
-											
+
 						a = 255 * a / aNewDestAlpha;
 
 						int oma = 256 - a;
-						
+
 						*(aDestPixels++) = (aNewDestAlpha << 24) |
 							((((dest & 0x0000FF) * oma) >> 8) + (((src & 0x0000FF) * a) >> 8) & 0x0000FF) |
 							((((dest & 0x00FF00) * oma) >> 8) + (((src & 0x00FF00) * a) >> 8) & 0x00FF00) |
@@ -1721,9 +1719,15 @@ void MemoryImage::FastStretchBlt(Image* theImage, const Rect& theDestRect, const
 					}
 					else
 						aDestPixels++;
+
+					// CHANGES BEHAVIOUR:
+					//        in the upstream this statement is the first one of the loop body, so the first pixel is sampled at mX + anAddX.
+					//        The original converts aSrcX at 5993E4-5993EB (fld st(0) / call _ftol) and adds anAddX only in the loop
+					//        tail at 5994B8 (fadd st, st(2)), after the pixel has been written: the first pixel is sampled at mX.
+					aSrcX += anAddX;
 				}
 
-				aDestPixelsRow += mWidth;				
+				aDestPixelsRow += mWidth;
 				aSrcY += anAddY;
 			}
 		}

@@ -11,6 +11,7 @@ namespace Sexy
 		bool operator==(const Ratio& theRatio) const;
 		bool operator!=(const Ratio& theRatio) const;
 		bool operator<(const Ratio& theRatio) const;
+		bool operator>(const Ratio& theRatio) const;
 		int operator*(int theInt) const;
 		int operator/(int theInt) const;
 		int mNumerator;
@@ -31,6 +32,14 @@ namespace Sexy
 	{
 		return (mNumerator*theRatio.mDenominator/mDenominator < theRatio.mNumerator)
 			|| (mNumerator < theRatio.mNumerator*mDenominator/theRatio.mDenominator);
+	}
+
+	// Not in the upstream: 1051 560E20 (52 bytes, the same bytes here; the beta's name is
+	//        ??ORatio@Sexy@@QBE_NABU01@@Z at 559A70): used by the max() in DDInterface::Init (561E95)
+	inline bool Ratio::operator>(const Ratio& theRatio) const
+	{
+		return (mNumerator*theRatio.mDenominator/mDenominator > theRatio.mNumerator)
+			|| (mNumerator > theRatio.mNumerator*mDenominator/theRatio.mDenominator);
 	}
 
 	inline int Ratio::operator*(int theInt) const

@@ -5,6 +5,13 @@
 
 using namespace Sexy;
 
+// THE NAME AND THE USE ARE INFERRED: 1051's .data has this table of six colours at 69D8C0 (72 bytes),
+//        behind SexyAppBase's gDraggingCursorData and in front of ListWidget's gInitialListWidgetColors; the beta has it at 6AA938
+//        (behind Widget::mWriteColoredString, in front of the ListWidget table).  232 and 48 are the track colours of Draw, the other
+//        four the colours of DrawThumb.  Neither image has code of the scroll bar classes and the beta's PDB has no framework symbols:
+//        the name follows the other widgets (gButtonWidgetColors, gEditWidgetColors ...), the SetColors call in the constructor is inferred.
+static int gScrollbarWidgetColors[][3] = {{232, 232, 232}, {48, 48, 48}, {212, 212, 212}, {0, 0, 0}, {132, 132, 132}, {255, 255, 255}};
+
 ScrollbarWidget::ScrollbarWidget(int theId, ScrollListener* theScrollListener) 
 {
 	mId = theId;
@@ -30,6 +37,8 @@ ScrollbarWidget::ScrollbarWidget(int theId, ScrollListener* theScrollListener)
 
 	AddWidget(mUpButton);
 	AddWidget(mDownButton);
+
+	SetColors(gScrollbarWidgetColors, 6);  // inferred use (see the note at the table)
 }
 
 ScrollbarWidget::~ScrollbarWidget()

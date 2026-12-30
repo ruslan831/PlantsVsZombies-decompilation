@@ -1,4 +1,4 @@
-#ifndef __DDINTERFACE_H__
+﻿#ifndef __DDINTERFACE_H__
 #define __DDINTERFACE_H__
 
 #include "Common.h"
@@ -48,6 +48,11 @@ public:
 	LPDIRECTDRAWSURFACE		mPrimarySurface;
 	LPDIRECTDRAWSURFACE		mSecondarySurface;
 	LPDIRECTDRAWSURFACE		mDrawSurface;
+	// [1051] 原版在 mDrawSurface（+68h）与 mWidth（+7Ch，Init 的 5618D9 写入）之间多 4 个表面指针（+6Ch～+78h）：构造函数 5610CC～5610D7 清成 NULL，
+	//        5629BC 与 562E77 的循环逐个 Release 后清成 NULL，Redraw（563149 起）拿它们做逐级减半的缩小。公开的 1.30 没有。
+	//        建立它们的 WindowResize（5629B0）与 Redraw 里的逐级缩小都照 1051 写了。
+	//        成员名照测试版 PDB（mWindowScaleBuffers，+6Ch）
+	LPDIRECTDRAWSURFACE		mWindowScaleBuffers[4];
 	int						mWidth;
 	int						mHeight;
 	Ratio					mAspect;
@@ -77,6 +82,9 @@ public:
 	HWND					mHWnd;
 	bool					mIsWindowed;
 	DDImage*				mScreenImage;
+	// [1051] 原版在 mScreenImage（+CE8h）与 mDDImageSet（+CF0h）之间多一个 DDImage*（+CECh）：构造函数 561043 清成 NULL，Init 的 5620D8 new 一个 DDImage 存进来、
+	//        接着拿 mSecondarySurface 调用它的虚函数，Cleanup 的 562EB0 delete 它。公开的 1.30 没有；这里的 Init 有那几句（5620D8）；成员名和测试版 PDB 的相同（mSecondarySurfaceImage，+CECh）
+	DDImage*				mSecondarySurfaceImage;
 	DDImageSet				mDDImageSet;
 	bool					mVideoOnlyDraw;
 	ulong					mInitCount;
@@ -122,7 +130,8 @@ public:
 
 	DDImage*				GetScreenImage();
 	int						Init(HWND theWindow, bool IsWindowed);	
-	bool					Redraw(Rect* theClipRect = NULL);	
+	bool					Redraw(Rect* theClipRect = NULL);
+	void					WindowResize(int theWidth, int theHeight);  // 【新增函数】1051 5629B0；测试版 ?WindowResize@DDInterface@Sexy@@QAEXHH@Z（579B70）。公开的 1.30 没有
 	void					SetVideoOnlyDraw(bool videoOnly);
 	void					RemapMouse(int& theX, int& theY);
 

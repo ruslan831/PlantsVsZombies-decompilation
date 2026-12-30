@@ -1,4 +1,4 @@
-#ifndef __GRAPHICS_H__
+﻿#ifndef __GRAPHICS_H__
 #define __GRAPHICS_H__
 
 #include "Common.h"
@@ -158,8 +158,9 @@ public:
 	void					SetClipRect(const Rect& theRect);
 	void					ClipRect(int theX, int theY, int theWidth, int theHeight);
 	void					ClipRect(const Rect& theRect);
-	void					Translate(int theTransX, int theTransY);
-	void					TranslateF(float theTransX, float theTransY);
+	// [1051] TranslateF：原版没有独立函数体，这里写在类里（公开的 1.30 定义在 Graphics.cpp）
+	void					Translate(int theTransX, int theTransY);  // 定义在 Graphics.cpp：原版有独立函数体 5878B0，DialogButton::Draw、WidgetContainer::DrawAll、WidgetManager 的 FlushDeferredOverlayWidgets／DrawScreen 都调用它
+	void					TranslateF(float theTransX, float theTransY)	{ mTransX += theTransX; mTransY += theTransY; }
 
 	// In progress: Only affects DrawImage
 	void					SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY);
@@ -169,7 +170,7 @@ public:
 	void					DrawImageBox(const Rect& theSrc, const Rect& theDest, Image* theComponentImage);
 
 	int						WriteString(const SexyString& theString, int theX, int theY, int theWidth = -1, int theJustification = 0, bool drawString = true, int theOffset = 0, int theLength = -1, int theOldColor = -1);
-	int						WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = NULL, int theMaxChars = -1, int* theLastWidth = NULL);
+	int						WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = NULL, int theMaxChars = -1, int* theLastWidth = NULL, Color* theColor = NULL);	// 末参数照测试版符号（名字推测；57E668 写回颜色，这里没写）
 	int						DrawStringColor(const SexyString& theString, int theX, int theY, int theOldColor = -1); //works like DrawString but can have color tags like ^ff0000^.
 	int						DrawStringWordWrapped(const SexyString& theLine, int theX, int theY, int theWrapWidth = 10000000, int theLineSpacing = -1, int theJustification = -1, int *theMaxWidth = NULL); //works like DrawString but also word wraps
 	int						GetWordWrappedHeight(int theWidth, const SexyString& theLine, int theLineSpacing = -1, int *theMaxWidth = NULL);

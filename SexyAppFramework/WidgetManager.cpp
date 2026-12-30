@@ -1,10 +1,11 @@
-#include "WidgetManager.h"
+﻿#include "WidgetManager.h"
 #include "Widget.h"
 #include "Graphics.h"
 #include "Image.h"
 #include "KeyCodes.h"
 #include "DDImage.h"
 #include "SexyAppBase.h"
+#include "Dialog.h"  // 位置是推测的：1051 WidgetBuild 的虚表次序 Dialog、ButtonWidget、DialogButton、ScrollListener（66F9D4、66FB2C、66FC54、66FD7C）要 Dialog.h 的前置宣告在 SexyAppBase.h 之后、TextWidget.h 之前读到（虚表照各类别第一次宣告的次序排）；原版是哪个档 include 的不知道
 #include "PerfTimer.h"
 #include "Debug.h"
 
@@ -191,8 +192,14 @@ void WidgetManager::DoMouseUps(Widget* theWidget, ulong theDownCode)
 	}
 }
 
+// [1051] 原版 538A06～538A19：先取 mMouseSourceRect.mWidth / mHeight（+D4h、+D8h），任何一个是 0 就直接返回，之后才做两次 imul/idiv。
+// 上游没有这个检查（和公开的 1.30 相同），源矩形的宽或高是 0 时会除以零；1051 这时坐标不变
+//0x538A00
 void WidgetManager::RemapMouse(int& theX, int& theY)
 {
+	if (mMouseSourceRect.mWidth == 0 || mMouseSourceRect.mHeight == 0)
+		return;
+
 	theX = ( theX - mMouseSourceRect.mX ) * mMouseDestRect.mWidth / mMouseSourceRect.mWidth + mMouseDestRect.mX;
 	theY = ( theY - mMouseSourceRect.mY ) * mMouseDestRect.mHeight / mMouseSourceRect.mHeight + mMouseDestRect.mY;
 }

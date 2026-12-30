@@ -1,4 +1,4 @@
-#ifndef __IMAGEFONT_H__
+﻿#ifndef __IMAGEFONT_H__
 #define __IMAGEFONT_H__
 
 #include "Font.h"
@@ -41,7 +41,10 @@ public:
 	CharDataMap				mCharDataMap;
 	Color					mColorMult;
 	Color					mColorAdd;
-	SharedImageRef			mImage;	
+	SharedImageRef			mImage;
+	// [1051] 原版在 mImage（+78h）与 mDrawMode（+A0h）之间多一个 std::string（+84h～+A0h）：FontLayer 的构造函数 589014～589024 把它初始化成空字符串，
+	//        FontData::HandleCommand 的 LayerSetImage 在 58B147 lea ecx,[esi+84h] / call 403E20 把图档名赋给它。成员名在测试版 PDB 的类别记录 Sexy::FontLayer 里
+	std::string				mImageFileName;
 	int						mDrawMode;
 	Point					mOffset;
 	int						mSpacing;
@@ -141,6 +144,11 @@ public:
 	int						mPointSize;
 	StringVector			mTagVector;
 
+	// [1051] 原版在 mActiveListValid 之前多一个 bool（+2Ch），mActiveListValid 移到 +2Dh，其余位移与大小（50h）不变：
+	//        两个建构函数 58D0E0、58D280 先把 +2Ch 设成 0 再把 +2Dh 设成 1，复制建构函数 58D1C0 两格都复制；
+	//        只有 GenerateActiveFontLayers 的 58D735～58D73C 用它做判断（比对标签算出的旗标或上它才建立 ActiveFontLayer），
+	//        缓存的读写（58EE30、58F730）也读写它。成员名在测试版 PDB 的类别记录 Sexy::ImageFont 里
+	bool					mActivateAllLayers;
 	bool					mActiveListValid;
 	ActiveFontLayerList		mActiveLayerList;
 	double					mScale;
@@ -149,6 +157,9 @@ public:
 public:
 	virtual void			GenerateActiveFontLayers();
 	virtual void			DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth);
+
+private:
+	ImageFont();	// [1051] 原版 58D010（原版有、1.30 没有）：只给 ReadFromCache 用（依 0.9.9.1029 的修饰名是 private）
 
 public:
 	ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFileName);
@@ -177,6 +188,10 @@ public:
 	virtual std::string		GetDefine(const std::string& theName);
 
 	virtual void			Prepare();
+	// [1051] 原版虚表 672614 的最后一格（672670，+5Ch）：写进 SexyCache 的 58F730（DoLoadFont 5B794D 经 [edx+5Ch] 呼叫）
+	virtual void			WriteToCache(const std::string& theFileName, const std::string& theType);
+	// [1051] 原版有、1.30 没有的 SexyCache 读写（名字有测试版的公开符号 ?ReadFromCache@ImageFont@Sexy@@、?WriteToCache@ImageFont@Sexy@@ 为证，参数名是推测的）：读 58EE30 是静态的，写 58F730 是上面那个虚函数
+	static ImageFont*		ReadFromCache(const std::string& theFileName, const std::string& theType);
 	SexyChar				GetMappedChar(SexyChar theChar);
 };
 

@@ -1,9 +1,12 @@
-#pragma once
+﻿#pragma once
 
 #include <string>
 #include "GameObject.h"
 
-#define MAX_MAGNET_ITEMS 5
+const int MAX_MAGNET_ITEMS = 5;  // 原为宏；测试版 PDB 的全域符号流有同名同值的 const int
+const int BLINK_RATE_WALLNUT = 1000;
+const int GRAVE_BUSTER_EAT_TIME = 400;
+const int CRATER_TIME = 18000;
 
 enum PlantSubClass
 {
@@ -191,26 +194,24 @@ public:
     bool                    mHighlighted;                   //+0x145
 
 public:
-    Plant();
-
     void                    PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, SeedType theImitaterType);
     void                    Update();
     void                    Animate();
     void                    Draw(Graphics* g);
     void                    MouseDown(int x, int y, int theClickCount);
     void                    DoSpecial();
-    void                    Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
-    Zombie*                 FindTargetZombie(int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+    void                    Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon = WEAPON_PRIMARY);
+    Zombie*                 FindTargetZombie(int theRow, PlantWeapon thePlantWeapon = WEAPON_PRIMARY);
     void                    Die();
     void                    UpdateProductionPlant();
     void                    UpdateShooter();
-    bool                    FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+    bool                    FindTargetAndFire(int theRow, PlantWeapon thePlantWeapon = WEAPON_PRIMARY);
     void                    LaunchThreepeater();
     static Image*           GetImage(SeedType theSeedType);
-    static int              GetCost(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
-    static SexyString       GetNameString(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
+    static int              GetCost(SeedType theSeedType, SeedType theImitaterType = SEED_NONE);
+    static SexyString       GetNameString(SeedType theSeedtype, SeedType theImitaterType = SEED_NONE);
     static SexyString       GetToolTip(SeedType theSeedType);
-    static int              GetRefreshTime(SeedType theSeedType, SeedType theImitaterType = SeedType::SEED_NONE);
+    static int              GetRefreshTime(SeedType theSeedType, SeedType theImitaterType = SEED_NONE);
     static /*inline*/ bool  IsNocturnal(SeedType theSeedtype);
     static /*inline*/ bool  IsAquatic(SeedType theSeedType);
     static /*inline*/ bool  IsFlying(SeedType theSeedtype);
@@ -218,9 +219,9 @@ public:
     void                    UpdateAbilities();
     void                    Squish();
     void                    DoRowAreaDamage(int theDamage, unsigned int theDamageFlags);
-    int                     GetDamageRangeFlags(PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+    int                     GetDamageRangeFlags(PlantWeapon thePlantWeapon = WEAPON_PRIMARY);
     Rect                    GetPlantRect();
-    Rect                    GetPlantAttackRect(PlantWeapon thePlantWeapon = PlantWeapon::WEAPON_PRIMARY);
+    Rect                    GetPlantAttackRect(PlantWeapon thePlantWeapon = WEAPON_PRIMARY);
     Zombie*                 FindSquashTarget();
     void                    UpdateSquash();
     /*inline*/ bool         NotOnGround();
@@ -229,7 +230,7 @@ public:
     void                    IceZombies();
     void                    BlowAwayFliers(int theX, int theRow);
     void                    UpdateGraveBuster();
-    TodParticleSystem*      AddAttachedParticle(int thePosX, int thePosY, int theRenderPosition, ParticleEffect theEffect);
+    TodParticleSystem*      AddAttachedParticle(int thePosX, int thePosY, int theRenderPostition, ParticleEffect theEffect);
     void                    GetPeaHeadOffset(int& theOffsetX, int& theOffsetY);
     /*inline*/ bool         MakesSun();
     static void             DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY);
@@ -266,8 +267,8 @@ public:
     void                    UpdateTanglekelp();
     Reanimation*            AttachBlinkAnim(Reanimation* theReanimBody);
     void                    UpdateReanimColor();
-    bool                    IsUpgradableTo(SeedType theUpgradedType);
-    bool                    IsPartOfUpgradableTo(SeedType theUpgradedType);
+    bool                    IsUpgradableTo(SeedType aUpdatedType);
+    bool                    IsPartOfUpgradableTo(SeedType aUpdatedType);
     void                    UpdateCobCannon();
     void                    CobCannonFire(int theTargetX, int theTargetY);
     void                    UpdateGoldMagnetShroom();
@@ -298,6 +299,10 @@ public:
 float                       PlantDrawHeightOffset(Board* theBoard, Plant* thePlant, SeedType theSeedType, int theCol, int theRow);
 float                       PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale);
 
+ 
+// 原为 Plant.cpp 里空的 Plant::Plant() { }，这里不写（隐含的建构函数）：测试版 PDB 的类别记录里 Plant() 带“编译器产生”的标记；测试版的 ??0Plant（401420）排在 RemovedFromManager（401400）与 SetupZombie（401450）之间，1051 的 401B20 也紧接在第一个用到它的 AlmanacDialog::SetupPlant（401A30）之后、SetupZombie（401B70）之前
+//0x401B20  Plant::Plant()（隐含）
+
 class PlantDefinition
 {
 public:
@@ -313,4 +318,4 @@ public:
 };
 extern PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES];
 
-/*inline*/ PlantDefinition& GetPlantDefinition(SeedType theSeedType);
+/*inline*/ const PlantDefinition& GetPlantDefinition(SeedType theSeedtype);  // PlantDefinition& in the upstream; beta 45A690 returns const& (see Plant.cpp)

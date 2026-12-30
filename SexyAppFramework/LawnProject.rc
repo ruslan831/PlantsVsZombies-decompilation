@@ -1,5 +1,11 @@
 // Microsoft Visual C++ generated resource script.
 //
+// The upstream script has only the cursor (language: Chinese).  Evidence for the rest: the content of every resource in 1051's
+// resource section, and the icon standing in front of the cursor (1051's cursor image has number 13, so twelve
+// icon images were compiled before it).  The wording of this script follows what VS2005 generates (chosen).
+// ..\PlantsVsZombies.ico is DERIVED from the shipped icon: its PNG image is stored as a plain bitmap, because
+// rc.exe of VS2005 rejects PNG images.  The shipped icon ..\PlantsVsZombies_vista.ico replaces it in the linked
+// image afterwards, which is what 1051's icon numbers 105-116 show was done.
 #include "resource.h"
 
 #define APSTUDIO_READONLY_SYMBOLS
@@ -13,11 +19,13 @@
 #undef APSTUDIO_READONLY_SYMBOLS
 
 /////////////////////////////////////////////////////////////////////////////
-// 中文(简体，中国) resources
+// English (U.S.) resources
 
-#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CHS)
-LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
-#pragma code_page(936)
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_ENU)
+#ifdef _WIN32
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+#endif //_WIN32
 
 #ifdef APSTUDIO_INVOKED
 /////////////////////////////////////////////////////////////////////////////
@@ -25,18 +33,18 @@ LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 // TEXTINCLUDE
 //
 
-1 TEXTINCLUDE 
+1 TEXTINCLUDE
 BEGIN
     "resource.h\0"
 END
 
-2 TEXTINCLUDE 
+2 TEXTINCLUDE
 BEGIN
     "#include ""winres.h""\r\n"
     "\0"
 END
 
-3 TEXTINCLUDE 
+3 TEXTINCLUDE
 BEGIN
     "\r\n"
     "\0"
@@ -47,12 +55,72 @@ END
 
 /////////////////////////////////////////////////////////////////////////////
 //
+// Icon
+//
+
+// Icon with lowest ID value placed first to ensure application icon
+// remains consistent on all systems.
+IDI_MAIN_ICON           ICON                    "..\\PlantsVsZombies.ico"
+
+/////////////////////////////////////////////////////////////////////////////
+//
 // Cursor
 //
 
 IDC_CURSOR1             CURSOR                  "..\\Cursor13.cur"
 
-#endif    // 中文(简体，中国) resources
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,1051
+ PRODUCTVERSION 1,0,0,1051
+ FILEFLAGSMASK 0x17L
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x4L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "FileDescription", "Plants vs. Zombies"
+            VALUE "FileVersion", "1.0.0.1051"
+            VALUE "InternalName", "Plants vs. Zombies"
+            VALUE "LegalCopyright", "Copyright (C) 2009"
+            VALUE "OriginalFilename", "PlantsVsZombies.exe"
+            VALUE "ProductName", "Plants vs. Zombies"
+            VALUE "ProductVersion", "1.0.0.1051"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// DATA
+//
+
+__GDF_XML               DATA                    "..\\PlantsVsZombies.gdf"
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// RT_MANIFEST
+//
+
+1                       RT_MANIFEST             "..\\PlantsVsZombies.manifest"
+
+#endif    // English (U.S.) resources
 /////////////////////////////////////////////////////////////////////////////
 
 

@@ -1,4 +1,4 @@
-#ifndef __MUSIC_H__
+ï»¿#ifndef __MUSIC_H__
 #define __MUSIC_H__
 
 #include <string>
@@ -10,21 +10,30 @@ namespace Sexy
 	class MusicInterface;
 };
 
+const int MUSIC_ROW_FACTOR = 4;
+const int BURST_FADE_IN_TIME = 400;
+const int BURST_TIME_AFTER_START_TO_QUEUE_DRUMS = 300;
+const int BURST_MIN_TIME = 800;
+const int BURST_FADE_OUT_TIME = 800;
+const int BURST_FOG_FADE_OUT_DELAY = 300;
+const int DRUMS_FOG_FADE_OUT_TIME = 800;
+#define DRUMS_FADE_OUT_TIME 50
+
 enum MusicTune
 {
 	MUSIC_TUNE_NONE = -1,
-	MUSIC_TUNE_DAY_GRASSWALK = 1,				// °×Ìì²İµØ¹Ø¿¨
-	MUSIC_TUNE_NIGHT_MOONGRAINS,				// ºÚÒ¹²İµØ¹Ø¿¨
-	MUSIC_TUNE_POOL_WATERYGRAVES,				// °×ÌìÓ¾³Ø¹Ø¿¨
-	MUSIC_TUNE_FOG_RIGORMORMIST,				// ºÚÒ¹Ó¾³Ø¹Ø¿¨
-	MUSIC_TUNE_ROOF_GRAZETHEROOF,				// Îİ¶¥¹Ø¿¨
-	MUSIC_TUNE_CHOOSE_YOUR_SEEDS,				// Ñ¡¿¨½çÃæ/Ğ¡ÓÎÏ·½çÃæ
-	MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME,		// Ö÷²Ëµ¥
-	MUSIC_TUNE_ZEN_GARDEN,						// ìø¾³»¨Ô°
-	MUSIC_TUNE_PUZZLE_CEREBRAWL,				// ½âÃÕÄ£Ê½
-	MUSIC_TUNE_MINIGAME_LOONBOON,				// Ğ¡ÓÎÏ·
-	MUSIC_TUNE_CONVEYER,						// ´«ËÍ´ø¹Ø¿¨
-	MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC,		// ½©Íõ²©Ê¿¹Ø¿¨
+	MUSIC_TUNE_DAY_GRASSWALK = 1,				// ç™½å¤©è‰åœ°å…³å¡
+	MUSIC_TUNE_NIGHT_MOONGRAINS,				// é»‘å¤œè‰åœ°å…³å¡
+	MUSIC_TUNE_POOL_WATERYGRAVES,				// ç™½å¤©æ³³æ± å…³å¡
+	MUSIC_TUNE_FOG_RIGORMORMIST,				// é»‘å¤œæ³³æ± å…³å¡
+	MUSIC_TUNE_ROOF_GRAZETHEROOF,				// å±‹é¡¶å…³å¡
+	MUSIC_TUNE_CHOOSE_YOUR_SEEDS,				// é€‰å¡ç•Œé¢/å°æ¸¸æˆç•Œé¢
+	MUSIC_TUNE_TITLE_CRAZY_DAVE_MAIN_THEME,		// ä¸»èœå•
+	MUSIC_TUNE_ZEN_GARDEN,						// ç¦…å¢ƒèŠ±å›­
+	MUSIC_TUNE_PUZZLE_CEREBRAWL,				// è§£è°œæ¨¡å¼
+	MUSIC_TUNE_MINIGAME_LOONBOON,				// å°æ¸¸æˆ
+	MUSIC_TUNE_CONVEYER,						// ä¼ é€å¸¦å…³å¡
+	MUSIC_TUNE_FINAL_BOSS_BRAINIAC_MANIAC,		// åƒµç‹åšå£«å…³å¡
 	MUSIC_TUNE_CREDITS_ZOMBIES_ON_YOUR_LAWN,	// MV
 	NUM_MUSIC_TUNES
 };
@@ -59,7 +68,7 @@ enum MusicDrumsState
 class MusicFileData
 {
 public:
-	unsigned int*				mFileData;
+	unsigned char*				mFileData;	// å‹åˆ«ç…§æµ‹è¯•ç‰ˆ PDB æ˜¯ unsigned char*ï¼ˆåŸä¸º unsigned int*ï¼‰
 };
 extern MusicFileData gMusicFileData[MusicFile::NUM_MUSIC_FILES];  //0x6A9ED0
 
@@ -107,7 +116,7 @@ public:
 	bool						TodLoadMusic(MusicFile theMusicFile, const std::string& theFileName);
 	void						MusicTitleScreenInit();
 	/*inline*/ void				MakeSureMusicIsPlaying(MusicTune theMusicTune);
-	/*inline*/ void				FadeOut(int theFadeOutDuration);
+	/*inline*/ void				FadeOut(int aFadeOutDuration);
 	void						SetupMusicFileForTune(MusicFile theMusicFile, MusicTune theMusicTune);
 	unsigned long				GetMusicOrder(MusicFile theMusicFile);
 	void						MusicCreditScreenInit();

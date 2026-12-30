@@ -1,4 +1,4 @@
-#ifndef __LAWN_COMMON_H__
+ï»¿#ifndef __LAWN_COMMON_H__
 #define __LAWN_COMMON_H__
 
 #include "../ConstEnums.h"
@@ -27,33 +27,33 @@ public:
 
 public:
 	LawnEditWidget(int theId, EditListener* theListener, Dialog* theDialog);
-	~LawnEditWidget();
+	// ä¸Šæ¸¸æœ‰ ~LawnEditWidget(); çš„å£°æ˜ï¼Œè¿™é‡Œæ²¡æœ‰ï¼šæµ‹è¯•ç‰ˆ PDB é‡Œå®ƒæ˜¯ compiler-generatedï¼ˆéšå«çš„è§£æ„å‡½æ•°ï¼‰ï¼Œè§ LawnCommon.cpp ç¬¬ 75 è¡Œ
 
 	virtual void			KeyDown(KeyCode theKey);
 	virtual void			KeyChar(char theChar);
 };
 
 // ====================================================================================================
-// ¡ï ³£ÓÃÂß¼­ÅĞ¶Ï
+// â˜… å¸¸ç”¨é€»è¾‘åˆ¤æ–­
 // ====================================================================================================
 /*inline*/ bool				ModInRange(int theNumber, int theMod, int theRange = 0);
 /*inline*/ bool				GridInRange(int x1, int y1, int x2, int y2, int theRangeX = 1, int theRangeY = 1);
 
 // ====================================================================================================
-// ¡ï ¶¯»­¡¢ÌØĞ§Óë»æÖÆÏà¹Ø
+// â˜… åŠ¨ç”»ã€ç‰¹æ•ˆä¸ç»˜åˆ¶ç›¸å…³
 // ====================================================================================================
 /*inline*/ void				TileImageHorizontally(Graphics* g, Image* theImage, int theX, int theY, int theWidth);
 /*inline*/ void				TileImageVertically(Graphics* g, Image* theImage, int theX, int theY, int theHeight);
 
 // ====================================================================================================
-// ¡ï ¿Ø¼ş
+// â˜… æ§ä»¶
 // ====================================================================================================
 Checkbox*					MakeNewCheckbox(int theId, CheckboxListener* theListener, bool theDefault);
-LawnEditWidget*				CreateEditWidget(int theId, EditListener* theListener, Dialog* theDialog);
+EditWidget*					CreateEditWidget(int theId, EditListener* theListener, Dialog* theDialog);
 void						DrawEditBox(Graphics* g, EditWidget* theWidget);
 
 // ====================================================================================================
-// ¡ï ÆäËû
+// â˜… å…¶ä»–
 // ====================================================================================================
 std::string					GetSavedGameName(GameMode theGameMode, int theProfileId);
 int							GetCurrentDaysSince2000();

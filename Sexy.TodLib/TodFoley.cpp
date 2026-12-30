@@ -1,193 +1,45 @@
+﻿#include "Precompile.h"   
 #include "TodFoley.h"
-#include "TodDebug.h"
 #include "TodCommon.h"
 #include "../SexyAppFramework/SoundManager.h"
-
-int gFoleyParamArraySize;        //[0x6A9F04]
-FoleyParams* gFoleyParamArray;   //[0x6A9F00]
-
-FoleyParams gLawnFoleyParamArray[(int)FoleyType::NUM_FOLEY] = {  //0x69FAD0
-	{ FoleyType::FOLEY_SUN,                     10.0f,  { &Sexy::SOUND_POINTS}, 0U },
-	{ FoleyType::FOLEY_SPLAT,                   10.0f,  { &Sexy::SOUND_SPLAT, &Sexy::SOUND_SPLAT2, &Sexy::SOUND_SPLAT3}, 0U },
-	{ FoleyType::FOLEY_LAWNMOWER,               10.0f,  { &Sexy::SOUND_LAWNMOWER}, 0U },
-	{ FoleyType::FOLEY_THROW,                   10.0f,  { &Sexy::SOUND_THROW, &Sexy::SOUND_THROW, &Sexy::SOUND_THROW, &Sexy::SOUND_THROW2 }, 0U },
-	{ FoleyType::FOLEY_SPAWN_SUN,               10.0f,  { &Sexy::SOUND_THROW}, 0U },
-	{ FoleyType::FOLEY_CHOMP,                   0.0f,   { &Sexy::SOUND_CHOMP, &Sexy::SOUND_CHOMP2}, 0U },
-	{ FoleyType::FOLEY_CHOMP_SOFT,              4.0f,   { &Sexy::SOUND_CHOMPSOFT}, 0U },
-	{ FoleyType::FOLEY_PLANT,                   0.0f,   { &Sexy::SOUND_PLANT, &Sexy::SOUND_PLANT2}, 0U },
-	{ FoleyType::FOLEY_USE_SHOVEL,              0.0f,   { &Sexy::SOUND_PLANT2}, 0U },
-	{ FoleyType::FOLEY_DROP,                    0.0f,   { &Sexy::SOUND_TAP2}, 0U },
-	{ FoleyType::FOLEY_BLEEP,                   0.0f,   { &Sexy::SOUND_BLEEP}, 0U },
-	{ FoleyType::FOLEY_GROAN,                   0.0f,   { &Sexy::SOUND_GROAN, &Sexy::SOUND_GROAN2, &Sexy::SOUND_GROAN3, &Sexy::SOUND_GROAN4, &Sexy::SOUND_GROAN5, &Sexy::SOUND_GROAN6 }, 0U },
-	{ FoleyType::FOLEY_BRAINS,                  0.0f,   { &Sexy::SOUND_GROAN, &Sexy::SOUND_GROAN2, &Sexy::SOUND_GROAN3, &Sexy::SOUND_GROAN4, &Sexy::SOUND_GROAN5, &Sexy::SOUND_GROAN6, &Sexy::SOUND_SUKHBIR4, &Sexy::SOUND_SUKHBIR5, &Sexy::SOUND_SUKHBIR6 }, 0U },
-	{ FoleyType::FOLEY_SUKHBIR,                 0.0f,   { &Sexy::SOUND_GROAN, &Sexy::SOUND_GROAN2, &Sexy::SOUND_GROAN3, &Sexy::SOUND_GROAN4, &Sexy::SOUND_GROAN5, &Sexy::SOUND_GROAN6, &Sexy::SOUND_SUKHBIR, &Sexy::SOUND_SUKHBIR2, &Sexy::SOUND_SUKHBIR3 }, 0U },
-	{ FoleyType::FOLEY_JACKINTHEBOX,            0.0f,   { &Sexy::SOUND_JACKINTHEBOX}, 7U },
-	{ FoleyType::FOLEY_ART_CHALLENGE,           0.0f,   { &Sexy::SOUND_DIAMOND}, 0U },
-	{ FoleyType::FOLEY_ZAMBONI,                 5.0f,   { &Sexy::SOUND_ZAMBONI}, 0U },
-	{ FoleyType::FOLEY_THUNDER,                 10.0f,  { &Sexy::SOUND_THUNDER}, 0U },
-	{ FoleyType::FOLEY_FROZEN,                  0.0f,   { &Sexy::SOUND_FROZEN}, 0U },
-	{ FoleyType::FOLEY_ZOMBIESPLASH,            10.0f,  { &Sexy::SOUND_PLANT_WATER, &Sexy::SOUND_ZOMBIE_ENTERING_WATER}, 0U },
-	{ FoleyType::FOLEY_BOWLINGIMPACT,           -3.0f,  { &Sexy::SOUND_BOWLINGIMPACT}, 0U },
-	{ FoleyType::FOLEY_SQUISH,                  0.0f,   { &Sexy::SOUND_CHOMP, &Sexy::SOUND_CHOMP2}, 0U },
-	{ FoleyType::FOLEY_TIRE_POP,                0.0f,   { &Sexy::SOUND_BALLOON_POP}, 0U },
-	{ FoleyType::FOLEY_EXPLOSION,               0.0f,   { &Sexy::SOUND_EXPLOSION}, 0U },
-	{ FoleyType::FOLEY_SLURP,                   2.0f,   { &Sexy::SOUND_SLURP}, 0U },
-	{ FoleyType::FOLEY_LIMBS_POP,               10.0f,  { &Sexy::SOUND_LIMBS_POP}, 0U },
-	{ FoleyType::FOLEY_POGO_ZOMBIE,             4.0f,   { &Sexy::SOUND_POGO_ZOMBIE}, 0U },
-	{ FoleyType::FOLEY_SNOW_PEA_SPARKLES,       10.0f,  { &Sexy::SOUND_SNOW_PEA_SPARKLES}, 0U },
-	{ FoleyType::FOLEY_ZOMBIE_FALLING,          10.0f,  { &Sexy::SOUND_ZOMBIE_FALLING_1, &Sexy::SOUND_ZOMBIE_FALLING_2}, 0U },
-	{ FoleyType::FOLEY_PUFF,                    10.0f,  { &Sexy::SOUND_PUFF}, 0U },
-	{ FoleyType::FOLEY_FUME,                    10.0f,  { &Sexy::SOUND_FUME}, 0U },
-	{ FoleyType::FOLEY_COIN,                    10.0f,  { &Sexy::SOUND_COIN}, 0U },
-	{ FoleyType::FOLEY_KERNEL_SPLAT,            10.0f,  { &Sexy::SOUND_KERNELPULT, &Sexy::SOUND_KERNELPULT2}, 0U },
-	{ FoleyType::FOLEY_DIGGER,                  0.0f,   { &Sexy::SOUND_DIGGER_ZOMBIE}, 7U },
-	{ FoleyType::FOLEY_JACK_SURPRISE,           1.0f,   { &Sexy::SOUND_JACK_SURPRISE, &Sexy::SOUND_JACK_SURPRISE, &Sexy::SOUND_JACK_SURPRISE2}, 0U },
-	{ FoleyType::FOLEY_VASE_BREAKING,           -5.0f,  { &Sexy::SOUND_VASE_BREAKING}, 0U },
-	{ FoleyType::FOLEY_POOL_CLEANER,            2.0f,   { &Sexy::SOUND_POOL_CLEANER}, 0U },
-	{ FoleyType::FOLEY_BASKETBALL,              10.0f,  { &Sexy::SOUND_BASKETBALL}, 0U },
-	{ FoleyType::FOLEY_IGNITE,                  5.0f,   { &Sexy::SOUND_IGNITE, &Sexy::SOUND_IGNITE, &Sexy::SOUND_IGNITE, &Sexy::SOUND_IGNITE2}, 0U },
-	{ FoleyType::FOLEY_FIREPEA,                 10.0f,  { &Sexy::SOUND_FIREPEA}, 0U },
-	{ FoleyType::FOLEY_THUMP,                   2.0f,   { &Sexy::SOUND_GARGANTUAR_THUMP}, 0U },
-	{ FoleyType::FOLEY_SQUASH_HMM,              2.0f,   { &Sexy::SOUND_SQUASH_HMM, &Sexy::SOUND_SQUASH_HMM, &Sexy::SOUND_SQUASH_HMM2}, 0U },
-	{ FoleyType::FOLEY_MAGNETSHROOM,            2.0f,   { &Sexy::SOUND_MAGNETSHROOM}, 0U },
-	{ FoleyType::FOLEY_BUTTER,                  2.0f,   { &Sexy::SOUND_BUTTER}, 0U },
-	{ FoleyType::FOLEY_BUNGEE_SCREAM,           2.0f,   { &Sexy::SOUND_BUNGEE_SCREAM, &Sexy::SOUND_BUNGEE_SCREAM2, &Sexy::SOUND_BUNGEE_SCREAM3}, 0U },
-	{ FoleyType::FOLEY_BOSS_EXPLOSION_SMALL,    2.0f,   { &Sexy::SOUND_EXPLOSION}, 0U },
-	{ FoleyType::FOLEY_SHIELD_HIT,              10.0f,  { &Sexy::SOUND_SHIELDHIT, &Sexy::SOUND_SHIELDHIT2}, 0U },
-	{ FoleyType::FOLEY_SWING,                   2.0f,   { &Sexy::SOUND_SWING}, 0U },
-	{ FoleyType::FOLEY_BONK,                    2.0f,   { &Sexy::SOUND_BONK}, 0U },
-	{ FoleyType::FOLEY_RAIN,                    0.0f,   { &Sexy::SOUND_RAIN}, 5U },
-	{ FoleyType::FOLEY_DOLPHIN_BEFORE_JUMPING,  0.0f,   { &Sexy::SOUND_DOLPHIN_BEFORE_JUMPING}, 0U },
-	{ FoleyType::FOLEY_DOLPHIN_APPEARS,         0.0f,   { &Sexy::SOUND_DOLPHIN_APPEARS}, 0U },
-	{ FoleyType::FOLEY_PLANT_WATER,             0.0f,   { &Sexy::SOUND_PLANT_WATER}, 0U },
-	{ FoleyType::FOLEY_ZOMBIE_ENTERING_WATER,   0.0f,   { &Sexy::SOUND_ZOMBIE_ENTERING_WATER}, 0U },
-	{ FoleyType::FOLEY_GRAVEBUSTERCHOMP,        0.0f,   { &Sexy::SOUND_GRAVEBUSTERCHOMP}, 4U },
-	{ FoleyType::FOLEY_CHERRYBOMB,              0.0f,   { &Sexy::SOUND_CHERRYBOMB}, 0U },
-	{ FoleyType::FOLEY_JALAPENO_IGNITE,         0.0f,   { &Sexy::SOUND_JALAPENO}, 0U },
-	{ FoleyType::FOLEY_REVERSE_EXPLOSION,       0.0f,   { &Sexy::SOUND_REVERSE_EXPLOSION}, 0U },
-	{ FoleyType::FOLEY_PLASTIC_HIT,             5.0f,   { &Sexy::SOUND_PLASTICHIT, &Sexy::SOUND_PLASTICHIT2}, 0U },
-	{ FoleyType::FOLEY_WINMUSIC,                0.0f,   { &Sexy::SOUND_WINMUSIC}, 8U },
-	{ FoleyType::FOLEY_BALLOONINFLATE,          10.0f,  { &Sexy::SOUND_BALLOONINFLATE}, 0U },
-	{ FoleyType::FOLEY_BIGCHOMP,                -2.0f,  { &Sexy::SOUND_BIGCHOMP}, 0U },
-	{ FoleyType::FOLEY_MELONIMPACT,             -5.0f,  { &Sexy::SOUND_MELONIMPACT, &Sexy::SOUND_MELONIMPACT2}, 0U },
-	{ FoleyType::FOLEY_PLANTGROW,               -2.0f,  { &Sexy::SOUND_PLANTGROW}, 0U },
-	{ FoleyType::FOLEY_SHOOP,                   -5.0f,  { &Sexy::SOUND_SHOOP}, 0U },
-	{ FoleyType::FOLEY_JUICY,                   2.0f,   { &Sexy::SOUND_JUICY}, 0U },
-	{ FoleyType::FOLEY_NEWSPAPER_RARRGH,        -2.0f,  { &Sexy::SOUND_NEWSPAPER_RARRGH, &Sexy::SOUND_NEWSPAPER_RARRGH2, &Sexy::SOUND_NEWSPAPER_RARRGH2}, 0U },
-	{ FoleyType::FOLEY_NEWSPAPER_RIP,           -2.0f,  { &Sexy::SOUND_NEWSPAPER_RIP}, 0U },
-	{ FoleyType::FOLEY_FLOOP,                   0.0f,   { &Sexy::SOUND_FLOOP}, 0U },
-	{ FoleyType::FOLEY_COFFEE,                  0.0f,   { &Sexy::SOUND_COFFEE}, 0U },
-	{ FoleyType::FOLEY_LOW_GROAN,               2.0f,   { &Sexy::SOUND_LOWGROAN, &Sexy::SOUND_LOWGROAN2}, 0U },
-	{ FoleyType::FOLEY_PRIZE,                   0.0f,   { &Sexy::SOUND_PRIZE}, 0U },
-	{ FoleyType::FOLEY_YUCK,                    1.0f,   { &Sexy::SOUND_YUCK, &Sexy::SOUND_YUCK, &Sexy::SOUND_YUCK2}, 0U },
-	{ FoleyType::FOLEY_UMBRELLA,                2.0f,   { &Sexy::SOUND_THROW2}, 0U },
-	{ FoleyType::FOLEY_GRASSSTEP,               2.0f,   { &Sexy::SOUND_GRASSSTEP}, 0U },
-	{ FoleyType::FOLEY_SHOVEL,                  5.0f,   { &Sexy::SOUND_SHOVEL}, 0U },
-	{ FoleyType::FOLEY_COB_LAUNCH,              10.0f,  { &Sexy::SOUND_COBLAUNCH}, 0U },
-	{ FoleyType::FOLEY_WATERING,                10.0f,  { &Sexy::SOUND_WATERING}, 0U },
-	{ FoleyType::FOLEY_POLEVAULT,               5.0f,   { &Sexy::SOUND_POLEVAULT}, 0U },
-	{ FoleyType::FOLEY_GRAVESTONE_RUMBLE,       10.0f,  { &Sexy::SOUND_GRAVESTONE_RUMBLE}, 0U },
-	{ FoleyType::FOLEY_DIRT_RISE,               5.0f,   { &Sexy::SOUND_DIRT_RISE}, 0U },
-	{ FoleyType::FOLEY_FERTILIZER,              0.0f,   { &Sexy::SOUND_FERTILIZER}, 0U },
-	{ FoleyType::FOLEY_PORTAL,                  0.0f,   { &Sexy::SOUND_PORTAL}, 0U },
-	{ FoleyType::FOLEY_WAKEUP,                  0.0f,   { &Sexy::SOUND_WAKEUP}, 0U },
-	{ FoleyType::FOLEY_BUGSPRAY,                0.0f,   { &Sexy::SOUND_BUGSPRAY}, 0U },
-	{ FoleyType::FOLEY_SCREAM,                  0.0f,   { &Sexy::SOUND_SCREAM}, 0U },
-	{ FoleyType::FOLEY_PAPER,                   0.0f,   { &Sexy::SOUND_PAPER}, 0U },
-	{ FoleyType::FOLEY_MONEYFALLS,              0.0f,   { &Sexy::SOUND_MONEYFALLS}, 0U },
-	{ FoleyType::FOLEY_IMP,                     5.0f,   { &Sexy::SOUND_IMP, &Sexy::SOUND_IMP2}, 0U },
-	{ FoleyType::FOLEY_HYDRAULIC_SHORT,         3.0f,   { &Sexy::SOUND_HYDRAULIC_SHORT}, 0U },
-	{ FoleyType::FOLEY_HYDRAULIC,               0.0f,   { &Sexy::SOUND_HYDRAULIC}, 0U },
-	{ FoleyType::FOLEY_GARGANTUDEATH,           3.0f,   { &Sexy::SOUND_GARGANTUDEATH}, 0U },
-	{ FoleyType::FOLEY_CERAMIC,                 0.0f,   { &Sexy::SOUND_CERAMIC}, 0U },
-	{ FoleyType::FOLEY_BOSS_BOULDER_ATTACK,     0.0f,   { &Sexy::SOUND_BOSSBOULDERATTACK}, 0U },
-	{ FoleyType::FOLEY_CHIME,                   0.0f,   { &Sexy::SOUND_CHIME}, 0U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_SHORT,        0.0f,   { &Sexy::SOUND_CRAZYDAVESHORT1, &Sexy::SOUND_CRAZYDAVESHORT2, &Sexy::SOUND_CRAZYDAVESHORT3}, 16U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_LONG,         0.0f,   { &Sexy::SOUND_CRAZYDAVELONG1, &Sexy::SOUND_CRAZYDAVELONG2, &Sexy::SOUND_CRAZYDAVELONG3}, 16U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_EXTRA_LONG,   0.0f,   { &Sexy::SOUND_CRAZYDAVEEXTRALONG1, &Sexy::SOUND_CRAZYDAVEEXTRALONG2, &Sexy::SOUND_CRAZYDAVEEXTRALONG3}, 16U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_CRAZY,        0.0f,   { &Sexy::SOUND_CRAZYDAVECRAZY}, 0U },
-	{ FoleyType::FOLEY_PHONOGRAPH,              0.0f,   { &Sexy::SOUND_PHONOGRAPH}, 0U },
-	{ FoleyType::FOLEY_DANCER,                  0.0f,   { &Sexy::SOUND_DANCER}, 6U },
-	{ FoleyType::FOLEY_FINAL_FANFARE,           0.0f,   { &Sexy::SOUND_FINALFANFARE}, 0U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_SCREAM,       0.0f,   { &Sexy::SOUND_CRAZYDAVESCREAM}, 0U },
-	{ FoleyType::FOLEY_CRAZY_DAVE_SCREAM_2,     0.0f,   { &Sexy::SOUND_CRAZYDAVESCREAM2}, 0U }
-};
-
+#include "../SexyAppFramework/SexyAppBase.h"  // 上游经由 TodCommon.h → ResourceManager.h 引入（测试版 TodFoley.obj 列出 sexyappbase.h）；位置是推测的
+FoleyParams* gFoleyParamArray = NULL;   //[0x6A9F00]  次序与零初值照 1051：6A9F00（Array）＜6A9F04（Size），在写了零初值的区段，紧接在 TodCommon 的 gNumGobalAllocators（6A9EFC，原文就这样拼）之后；测试版 72A7E0（Array）＜72A7E4（Size）
+int gFoleyParamArraySize = 0;        //[0x6A9F04]
 FoleyInstance::FoleyInstance()
 {
-	mInstance = nullptr;
+	mInstance = NULL;
 	mRefCount = 0;
 	mPaused = false;
 	mStartTime = 0;
 	mPauseOffset = 0;
 }
 
-//0x514ED0
-FoleyTypeData::FoleyTypeData()
-{
-	mLastVariationPlayed = -1;
-}
-
-int TodDSoundInstance::GetSoundPosition()
-{
-	unsigned long dwCurrentPlayerCursor;
-	mSoundBuffer->GetCurrentPosition(&dwCurrentPlayerCursor, nullptr);
-	return dwCurrentPlayerCursor;
-}
-
-void TodDSoundInstance::SetSoundPosition(int thePosition)
-{
-	mSoundBuffer->SetCurrentPosition(thePosition);
-}
-
 void TodFoleyInitialize(FoleyParams* theFoleyParamArray, int theFoleyParamArraySize)
 {
-	TOD_ASSERT(gFoleyParamArray == nullptr && gFoleyParamArraySize == 0);
+	TOD_ASSERT(gFoleyParamArray == NULL && gFoleyParamArraySize == 0);
+
 	gFoleyParamArray = theFoleyParamArray;
 	gFoleyParamArraySize = theFoleyParamArraySize;
 }
 
-void TodFoleyDispose()
+void TodFoleyDispose()  // 上游写在 FoleyTypeData::FoleyTypeData 与 LookupFoley 之间（测试版那里只空 2 行）；这里放在 TodFoleyInitialize 之后（测试版空 17 行）：TodFoley.h 的声明紧接在 TodFoleyInitialize 之后，两者成对
 {
-	gFoleyParamArray = nullptr;
+	gFoleyParamArray = NULL;
 	gFoleyParamArraySize = 0;
 }
 
-//0x514F70
-void SoundSystemReleaseFinishedInstances(TodFoley* theSoundSystem)
-{
-	for (int aFoleyType = 0; aFoleyType < gFoleyParamArraySize; aFoleyType++)
-		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)
-		{
-			FoleyInstance* aFoleyInstance = &theSoundSystem->mFoleyTypeData[aFoleyType].mFoleyInstances[i];
-			if (aFoleyInstance->mRefCount == 0)
-			{
-				TOD_ASSERT(aFoleyInstance->mInstance == nullptr);
-			}
-			else if (!aFoleyInstance->mPaused)
-			{
-				TOD_ASSERT(aFoleyInstance->mInstance);
-				if (!aFoleyInstance->mInstance->IsPlaying())
-				{
-					aFoleyInstance->mInstance->Release();
-					aFoleyInstance->mInstance = nullptr;
-					aFoleyInstance->mRefCount = 0;
-				}
-			}
-		}
-}
 
-//0x514FE0
-bool SoundSystemHasFoleyPlayedTooRecently(TodFoley* theSoundSystem, FoleyType theFoleyType)
+
+
+
+
+
+
+
+
+FoleyTypeData::FoleyTypeData()  //0x514ED0
 {
-	FoleyTypeData* aFoleyData = &theSoundSystem->mFoleyTypeData[(int)theFoleyType];
-	for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)
-	{
-		FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
-		if (aFoleyInstance->mRefCount != 0 && gSexyAppBase->mUpdateCount - aFoleyInstance->mStartTime < 10)  // ��ͬ����Ч���ڽ� 10 cs �ڲ��ŵ�ʵ��
-			return true;
-	}
-	return false;
+	mLastVariationPlayed = -1;
 }
 
 FoleyParams* LookupFoley(FoleyType theFoleyType)
@@ -195,10 +47,83 @@ FoleyParams* LookupFoley(FoleyType theFoleyType)
 	TOD_ASSERT(theFoleyType >= 0 && theFoleyType < gFoleyParamArraySize);
 	TOD_ASSERT(gFoleyParamArraySize < MAX_FOLEY_TYPES);
 	FoleyParams* aFoleyParams = &gFoleyParamArray[(int)theFoleyType];
+
+
 	TOD_ASSERT(aFoleyParams->mFoleyType == theFoleyType);
 	return aFoleyParams;
+
 }
 
+void SoundSystemReleaseFinishedInstances(TodFoley* theSoundSystem)  //0x514F70
+{
+	for (int aFoleyType = 0; aFoleyType < gFoleyParamArraySize; aFoleyType++)
+
+
+
+		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)
+		{
+			FoleyInstance* aFoleyInstance = &theSoundSystem->mFoleyTypeData[aFoleyType].mFoleyInstances[i];
+			if (aFoleyInstance->mRefCount == 0)
+			{
+				TOD_ASSERT(aFoleyInstance->mInstance == NULL);
+			}
+
+
+			else if (!aFoleyInstance->mPaused)
+			{
+
+
+
+				TOD_ASSERT(aFoleyInstance->mInstance);
+				if (!aFoleyInstance->mInstance->IsPlaying())
+				{
+					aFoleyInstance->mInstance->Release();
+					aFoleyInstance->mInstance = NULL;
+					aFoleyInstance->mRefCount = 0;
+				}
+			}
+		}
+}
+
+// 成段的空行是为了让断言落在测试版的行号上：TOD_ASSERT 把 __LINE__ 推进 TodAssertFailed 的参数，行号是测试版机器码的一部分。其余的句子大多也照测试版的行号表排（PlayFoleyPitch、ApplyMusicVolume 没有全部对上）。增删空行只影响测试版模式的比对，不影响 1051。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//0x514FE0
+bool SoundSystemHasFoleyPlayedTooRecently(TodFoley* theSoundSystem, FoleyType theFoleyType)
+{
+	FoleyTypeData* aFoleyData = &theSoundSystem->mFoleyTypeData[(int)theFoleyType];
+
+	for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)
+	{
+		FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
+		if (aFoleyInstance->mRefCount != 0)  // 若同种音效存在近 10 cs 内播放的实例
+		{
+
+
+
+
+			int aTimeSinceStart = gSexyAppBase->mUpdateCount - aFoleyInstance->mStartTime;
+
+			if (aTimeSinceStart < 10)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
 FoleyInstance* SoundSystemFindInstance(TodFoley* theSoundSystem, FoleyType theFoleyType)
 {
 	FoleyTypeData* aFoleyData = &theSoundSystem->mFoleyTypeData[(int)theFoleyType];
@@ -207,13 +132,11 @@ FoleyInstance* SoundSystemFindInstance(TodFoley* theSoundSystem, FoleyType theFo
 		FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
 		if (aFoleyInstance->mRefCount > 0)
 		{
-			TOD_ASSERT(aFoleyInstance->mInstance);
-			return aFoleyInstance;
+			return aFoleyInstance;  // 这一句前面原有 TOD_ASSERT(aFoleyInstance->mInstance);，说明在档尾
 		}
 	}
-	return nullptr;
+	return NULL;
 }
-
 FoleyInstance* SoundSystemGetFreeInstanceIndex(TodFoley* theSoundSystem, FoleyType theFoleyType)
 {
 	FoleyTypeData* aFoleyData = &theSoundSystem->mFoleyTypeData[(int)theFoleyType];
@@ -222,43 +145,53 @@ FoleyInstance* SoundSystemGetFreeInstanceIndex(TodFoley* theSoundSystem, FoleyTy
 		FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
 		if (aFoleyInstance->mRefCount == 0)
 		{
-			TOD_ASSERT(aFoleyInstance->mInstance == nullptr);
-			return aFoleyInstance;
+			return aFoleyInstance;  // 这一句前面原有 TOD_ASSERT(aFoleyInstance->mInstance == nullptr);，说明在档尾
 		}
 	}
-	return nullptr;
+	return NULL;
 }
-
-//0x515020
-void TodFoley::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
+void TodFoley::PlayFoleyPitch(FoleyType theFoleyType, float aPitch)  //0x515020  // 名字照测试版 PDB：thePitch→aPitch
 {
 	FoleyParams* aFoleyParams = LookupFoley(theFoleyType);
-	SoundSystemReleaseFinishedInstances(this);  // �ͷ��Ѳ�����ɵ���Чʵ��
-	if (SoundSystemHasFoleyPlayedTooRecently(this, theFoleyType) && !TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_LOOP))
-		return;  // ��ѭ����Ч�����ص�����
 
-	if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_ONE_AT_A_TIME))  // ��������˲��ɵ��Ӳ���
+	SoundSystemReleaseFinishedInstances(this);  // 释放已播放完成的音效实例
+
+
+	if (SoundSystemHasFoleyPlayedTooRecently(this, theFoleyType) && !TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_LOOP))
+		return;  // 非循环音效不可重叠播放
+
+
+
+
+	if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_ONE_AT_A_TIME))  // 如果定义了不可叠加播放
 	{
 		FoleyInstance* aFoleyInstance = SoundSystemFindInstance(this, theFoleyType);
-		if (aFoleyInstance != nullptr)
+		if (aFoleyInstance != NULL)
 		{
-			aFoleyInstance->mRefCount++;  // ���� 1 �����ü���
-			aFoleyInstance->mStartTime = gSexyAppBase->mUpdateCount;  // ˢ�¿�ʼ��ʱ��
+
+
+			aFoleyInstance->mRefCount++;  // 增加 1 次引用计数
+			aFoleyInstance->mStartTime = gSexyAppBase->mUpdateCount;  // 刷新开始的时间
 			return;
 		}
 	}
+
 	FoleyInstance* aFoleyInstance = SoundSystemGetFreeInstanceIndex(this, theFoleyType);
-	if (aFoleyInstance == nullptr)  // ����Ѿ����� 8 ����Чʵ��
+	if (aFoleyInstance == NULL)  // 如果已经存在 8 个音效实例
 		return;
 
+
+
+
+
 	int aVariations = 0;
-	int aVariationsArray[10];
+	int aVariationsArray[MAX_FOLEY_VARIATIONS];
 	FoleyTypeData* aFoleyData = &mFoleyTypeData[(int)theFoleyType];
-	for (int i = 0; i < 10; i++)
+	for (int i = 0; i < MAX_FOLEY_VARIATIONS; i++)
 	{
-		if (!TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_DONT_REPEAT) || aFoleyData->mLastVariationPlayed != i)  // ���δ�ظ��򲻽�ֹ�ظ�
+		if (!TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_DONT_REPEAT) || aFoleyData->mLastVariationPlayed != i)  // 如果未重复或不禁止重复
 		{
-			if (aFoleyParams->mSfxID[i] == nullptr)
+			if (aFoleyParams->mSfxID[i] == NULL)
 				break;
 			aVariationsArray[aVariations] = i;
 			aVariations++;
@@ -267,146 +200,228 @@ void TodFoley::PlayFoleyPitch(FoleyType theFoleyType, float thePitch)
 	TOD_ASSERT(aVariations > 0);
 	int aVariation = TodPickFromArray(aVariationsArray, aVariations);
 	aFoleyData->mLastVariationPlayed = aVariation;
-	SoundInstance* aSoundInstance = gSexyAppBase->mSoundManager->GetSoundInstance(*aFoleyParams->mSfxID[aVariation]);
-	if (aSoundInstance == nullptr)
+
+	int aSoundID = *aFoleyParams->mSfxID[aVariation];  // [1051] 原版先取出音效编号（0x5151A1～0x5151A5）再取 mSoundManager（0x5151A7）
+
+	SoundInstance* aSoundInstance = gSexyAppBase->mSoundManager->GetSoundInstance(aSoundID);
+
+	if (aSoundInstance == NULL)
 		return;
+
+
 
 	aFoleyInstance->mInstance = aSoundInstance;
 	aFoleyInstance->mRefCount = 1;
 	aFoleyInstance->mStartTime = gSexyAppBase->mUpdateCount;
 	aFoleyData->mLastVariationPlayed = aVariation;
-	if (thePitch != 0.0f)  // �������ָ��������
-		aSoundInstance->AdjustPitch(thePitch);  // ��������
-	if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_USES_MUSIC_VOLUME))  // ���������ʹ����������
-		ApplyMusicVolume(aFoleyInstance);  // ����Ч����������Ϊ������һ��
+
+
+	if (aPitch != 0.0f)  // 如果参数指定了音高
+
+		aSoundInstance->AdjustPitch(aPitch);  // 调整音高
+
+
+	if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_USES_MUSIC_VOLUME))  // 如果定义了使用音乐音量
+
+		ApplyMusicVolume(aFoleyInstance);  // 将音效的音量调整为与音乐一致
+
+
 	bool aIsLooping = TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_LOOP);
-	aSoundInstance->Play(aIsLooping, false);  // ��ʽ��ʼ������Ч
+
+	aSoundInstance->Play(aIsLooping, false);  // 正式开始播放音效
 }
 
-//0x515240
-void TodFoley::PlayFoley(FoleyType theFoleyType)
+void TodFoley::PlayFoley(FoleyType theFoleyType)  //0x515240
 {
 	FoleyParams* aFoleyParams = LookupFoley(theFoleyType);
+
 	float aPitch = 0.0f;
-	if (aFoleyParams->mPitchRange != 0.0f)  // ������������߷�Χ
-		aPitch = Sexy::Rand(aFoleyParams->mPitchRange);  // �ڷ�Χ�����ѡȡһ������
+
+	if (aFoleyParams->mPitchRange != 0.0f)  // 如果定义了音高范围
+	{
+		aPitch = Sexy::Rand(aFoleyParams->mPitchRange);  // 在范围内随机选取一个音高
+	}
+
 	PlayFoleyPitch(theFoleyType, aPitch);
 }
 
-//0x515290
-void TodFoley::StopFoley(FoleyType theFoleyType)
+void TodFoley::StopFoley(FoleyType theFoleyType)  //0x515290
 {
 	SoundSystemReleaseFinishedInstances(this);
+
 	FoleyInstance* aFoleyInstance = SoundSystemFindInstance(this, theFoleyType);
-	if (aFoleyInstance == nullptr)
+	if (aFoleyInstance == NULL)
 		return;
+
+
+
 
 	TOD_ASSERT(aFoleyInstance->mRefCount > 0);
 	TOD_ASSERT(aFoleyInstance->mInstance);
-	aFoleyInstance->mRefCount--;  // ���� 1 �����ü���
-	if (aFoleyInstance->mRefCount == 0)  // �������֮�������ã���ֱ���ͷ�
+
+	aFoleyInstance->mRefCount--;  // 减少 1 次引用计数
+	if (aFoleyInstance->mRefCount == 0)  // 如果减少之后无引用，则直接释放
 	{
 		aFoleyInstance->mInstance->Release();
-		aFoleyInstance->mInstance = nullptr;
+		aFoleyInstance->mInstance = NULL;
 	}
 }
+
+int TodDSoundInstance::GetSoundPosition()  // 上游写在 FoleyTypeData::FoleyTypeData 与 LookupFoley 之间（测试版那里只空 2 行）；这里放在唯一呼叫它的 TodFoley::GamePause 前面（测试版空 30 行）
+{
+	unsigned long dwCurrentPlayerCursor;
+	mSoundBuffer->GetCurrentPosition(&dwCurrentPlayerCursor, NULL);
+	return dwCurrentPlayerCursor;
+}
+
+void TodDSoundInstance::SetSoundPosition(int thePosition)  // 同上：上游写在 FoleyTypeData::FoleyTypeData 之后，这里放在唯一呼叫它的 TodFoley::GamePause 前面
+{
+	mSoundBuffer->SetCurrentPosition(thePosition);
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x5152D0
 void TodFoley::GamePause(bool theEnteringPause)
 {
 	SoundSystemReleaseFinishedInstances(this);
+
 	for (int aFoleyType = 0; aFoleyType < gFoleyParamArraySize; aFoleyType++)
 	{
 		FoleyParams* aFoleyParams = LookupFoley((FoleyType)aFoleyType);
-		if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_MUTE_ON_PAUSE))  // ���ָ������ͣʱ��Ĭ
+		if (!TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_MUTE_ON_PAUSE))
 		{
-			FoleyTypeData* aFoleyData = &mFoleyTypeData[aFoleyType];
-			for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // �趨ÿһ����Чʵ������ͣ���
+			continue;
+		}
+
+		FoleyTypeData* aFoleyData = &mFoleyTypeData[aFoleyType];  // 如果指定了暂停时静默
+
+		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // 设定每一个音效实例的暂停与否
+		{
+			FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
+			if (aFoleyInstance->mRefCount == 0)
 			{
-				FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
-				if (aFoleyInstance->mRefCount != 0)  // �����Чʵ����������
-				{
-					TodDSoundInstance* aSoundInstance = (TodDSoundInstance*)aFoleyInstance->mInstance;
-					if (theEnteringPause)
-					{
-						aFoleyInstance->mPaused = true;
-						if (aSoundInstance->mSoundBuffer == nullptr)
-						{
-							aFoleyInstance->mPauseOffset = 0;
-							aSoundInstance->Stop();
-						}
-						else
-						{
-							aFoleyInstance->mPauseOffset = aSoundInstance->GetSoundPosition();  // ������ͣʱ�Ĳ��Ž���
-							aSoundInstance->Stop();
-						}
-					}
-					else if (aFoleyInstance->mPaused)
-					{
-						aFoleyInstance->mPaused = false;
-						bool aIsLooping = TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_LOOP);
-						aSoundInstance->Play(aIsLooping, false);
-						if (aSoundInstance->mSoundBuffer != nullptr)
-							aSoundInstance->SetSoundPosition(aFoleyInstance->mPauseOffset);  // ��ԭ��ͣǰ�Ĳ��Ž���
-					}
-				}
+				continue;
+			}
+
+			TodDSoundInstance* aSoundInstance = (TodDSoundInstance*)aFoleyInstance->mInstance;  // 如果音效实例存在引用
+
+
+			if (theEnteringPause)
+			{
+				aFoleyInstance->mPaused = true;
+				aFoleyInstance->mPauseOffset = aSoundInstance->mSoundBuffer == NULL ? 0 : aSoundInstance->GetSoundPosition();  // 备份暂停时的播放进度  // [1051] 原为 if／else 两支各自赋值、各自 Stop()。原版 515339 xor eax,eax 存 0（?: 的值）， 51535F 取进度之后重读 [esi-8]（mInstance）再 Stop；两支的尾巴是编译器复制出来的
+				aFoleyInstance->mInstance->Stop();
+			}
+			else if (aFoleyInstance->mPaused)
+			{
+				aFoleyInstance->mPaused = false;
+				bool aIsLooping = TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_LOOP);
+				aSoundInstance->Play(aIsLooping, false);
+				if (aSoundInstance->mSoundBuffer != NULL) aSoundInstance->SetSoundPosition(aFoleyInstance->mPauseOffset);  // 还原暂停前的播放进度
 			}
 		}
 	}
 }
 
-//0x5153F0
-void TodFoley::CancelPausedFoley()
+void TodFoley::CancelPausedFoley()  //0x5153F0
 {
 	SoundSystemReleaseFinishedInstances(this);
+
 	for (int aFoleyType = 0; aFoleyType < gFoleyParamArraySize; aFoleyType++)
 	{
 		FoleyTypeData* aFoleyData = &mFoleyTypeData[aFoleyType];
-		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // �ж�ÿһ����Чʵ������ͣ���
+		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // 判断每一个音效实例的暂停与否
 		{
 			FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
-			if (aFoleyInstance->mRefCount != 0 && aFoleyInstance->mPaused)  // �����Чʵ�����������Ҵ�����ͣ״̬
+
+			if (aFoleyInstance->mRefCount == 0)
+			{
+				continue;
+			}
+
+			if (aFoleyInstance->mPaused)  // 如果音效实例存在引用且处于暂停状态
 			{
 				aFoleyInstance->mRefCount = 0;
 				aFoleyInstance->mInstance->Release();
-				aFoleyInstance->mInstance = nullptr;
+				aFoleyInstance->mInstance = NULL;
 			}
 		}
 	}
 }
 
-//0x515460
-void TodFoley::ApplyMusicVolume(FoleyInstance* theFoleyInstance)
+void TodFoley::ApplyMusicVolume(FoleyInstance* theFoleyInstance)  //0x515460
 {
-	if (gSexyAppBase->mSfxVolume < 1e-6)
+	if (gSexyAppBase->mSfxVolume < 1e-6f)
+
+
 		theFoleyInstance->mInstance->SetVolume(0.0);
 	else
-		theFoleyInstance->mInstance->SetVolume(gSexyAppBase->mMusicVolume / gSexyAppBase->mSfxVolume);  // �����õ��������ڳ�����Ч��������������������
+
+
+		theFoleyInstance->mInstance->SetVolume(gSexyAppBase->mMusicVolume / gSexyAppBase->mSfxVolume);  // 这样得到的音量在乘以音效音量后就与音乐音量相等
+
+
 }
 
-//0x5154A0
-void TodFoley::RehookupSoundWithMusicVolume()
+void TodFoley::RehookupSoundWithMusicVolume()  //0x5154A0
 {
 	SoundSystemReleaseFinishedInstances(this);
+
 	for (int aFoleyType = 0; aFoleyType < gFoleyParamArraySize; aFoleyType++)
 	{
 		FoleyParams* aFoleyParams = LookupFoley((FoleyType)aFoleyType);
-		if (TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_USES_MUSIC_VOLUME))  // ����涨��ʹ����������
+		if (!TestBit(aFoleyParams->mFoleyFlags, FoleyFlags::FOLEYFLAGS_USES_MUSIC_VOLUME))
 		{
-			FoleyTypeData* aFoleyData = &mFoleyTypeData[aFoleyType];
-			for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // �趨ÿһ����Чʵ��������
+			continue;
+		}
+
+		FoleyTypeData* aFoleyData = &mFoleyTypeData[aFoleyType];  // 如果规定了使用音乐音量
+		for (int i = 0; i < MAX_FOLEY_INSTANCES; i++)  // 设定每一个音效实例的音量
+		{
+			FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
+
+			if (aFoleyInstance->mRefCount == 0)
 			{
-				FoleyInstance* aFoleyInstance = &aFoleyData->mFoleyInstances[i];
-				if (aFoleyInstance->mRefCount != 0)  // �����Чʵ����������
-					ApplyMusicVolume(aFoleyInstance);
+				continue;
 			}
+
+			ApplyMusicVolume(aFoleyInstance);  // 如果音效实例存在引用
 		}
 	}
 }
 
-//0x515560
-bool TodFoley::IsFoleyPlaying(FoleyType theFoleyType)
+bool TodFoley::IsFoleyPlaying(FoleyType theFoleyType)  //0x515560
 {
 	SoundSystemReleaseFinishedInstances(this);
-	return SoundSystemFindInstance(this, theFoleyType) != nullptr;
+
+	if (SoundSystemFindInstance(this, theFoleyType) != NULL)
+
+
+
+		return true;
+
+
+
+	return false;
+
 }
+//
+// ======== 照测试版写的几处的说明 ========
+// ---- SoundSystemFindInstance／SoundSystemGetFreeInstanceIndex ----
+// 上游这两个函数里各有一个断言，在 return aFoleyInstance; 的前一行：TOD_ASSERT(aFoleyInstance->mInstance); 与 TOD_ASSERT(aFoleyInstance->mInstance == nullptr);。
+// 测试版把这两个函数内联进 TodFoley::IsFoleyPlaying（510100）、StopFoley（50FDD0）、PlayFoleyPitch（5101E0），内联的地方都没有这两个断言；
+// 有这两个断言时，测试版模式里它们不内联；没有时这三个函数和测试版逐字节相同。1051 的建置里 TOD_ASSERT 是空的，机器码不变。

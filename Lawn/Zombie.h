@@ -1,4 +1,4 @@
-#ifndef __ZOMBIE_H__
+﻿#ifndef __ZOMBIE_H__
 #define __ZOMBIE_H__
 
 #include "GameObject.h"
@@ -9,31 +9,41 @@
 #define NUM_BACKUP_DANCERS 4
 #define NUM_BOSS_BUNGEES 3
 
-constexpr const int ZOMBIE_START_RANDOM_OFFSET = 40;
-constexpr const int BUNGEE_ZOMBIE_HEIGHT = 3000;
-constexpr const int RENDER_GROUP_SHIELD = 1;
-constexpr const int RENDER_GROUP_ARMS = 2;
-constexpr const int RENDER_GROUP_OVER_SHIELD = 3;
-constexpr const int RENDER_GROUP_BOSS_BACK_LEG = 4;
-constexpr const int RENDER_GROUP_BOSS_FRONT_LEG = 5;
-constexpr const int RENDER_GROUP_BOSS_BACK_ARM = 6;
-constexpr const int RENDER_GROUP_BOSS_FIREBALL_ADDITIVE = 7;
-constexpr const int RENDER_GROUP_BOSS_FIREBALL_TOP = 8;
-constexpr const int ZOMBIE_LIMP_SPEED_FACTOR = 2;
-constexpr const int POGO_BOUNCE_TIME = 80;
-constexpr const int DOLPHIN_JUMP_TIME = 120;
-constexpr const int JackInTheBoxZombieRadius = 115;
-constexpr const int JackInTheBoxPlantRadius = 90;
-constexpr const int BOBSLED_CRASH_TIME = 150;
-constexpr const int ZOMBIE_BACKUP_DANCER_RISE_HEIGHT = -200;
-constexpr const int BOSS_FLASH_HEALTH_FRACTION = 10;
-constexpr const int TICKS_BETWEEN_EATS = 4;
-constexpr const int DAMAGE_PER_EAT = TICKS_BETWEEN_EATS;
-constexpr const float THOWN_ZOMBIE_GRAVITY = 0.05f;
-constexpr const float CHILLED_SPEED_FACTOR = 0.4f;
-constexpr const float CLIP_HEIGHT_LIMIT = -100.0f;
-constexpr const float CLIP_HEIGHT_OFF = -200.0f;
-const Color ZOMBIE_MINDCONTROLLED_COLOR = Color(128, 0, 192, 255);
+// 以下二十六个用 const int，不用宏（理由见 GameConstants.h）。
+const int ZOMBIE_START_RANDOM_OFFSET = 40;
+const int BUNGEE_ZOMBIE_HEIGHT = 3000;
+const int RENDER_GROUP_SHIELD = 1;
+const int RENDER_GROUP_ARMS = 2;
+const int RENDER_GROUP_OVER_SHIELD = 3;
+const int RENDER_GROUP_BOSS_BACK_LEG = 4;
+const int RENDER_GROUP_BOSS_FRONT_LEG = 5;
+const int RENDER_GROUP_BOSS_BACK_ARM = 6;
+const int RENDER_GROUP_BOSS_FIREBALL_ADDITIVE = 7;
+const int RENDER_GROUP_BOSS_FIREBALL_TOP = 8;
+const int ZOMBIE_LIMP_SPEED_FACTOR = 2;
+const int POGO_BOUNCE_TIME = 80;
+const int DOLPHIN_JUMP_TIME = 120;
+const int JackInTheBoxZombieRadius = 115;
+const int JackInTheBoxPlantRadius = 90;
+const int BOBSLED_CRASH_TIME = 150;
+const int ZOMBIE_BACKUP_DANCER_RISE_HEIGHT = -200;
+const int BOSS_FLASH_HEALTH_FRACTION = 10;
+const int TICKS_BETWEEN_EATS = 4;
+const int DAMAGE_PER_EAT = TICKS_BETWEEN_EATS;
+const int YUCKI_PAUSE_TIME = 70;
+const int YUCKI_SHORT_PAUSE_TIME = 20;
+const int YUCKI_HOLD_TIME = 170;
+const int YUCKI_WALK_TIME = 270;
+const int DOG_WALKING_DISTANCE = 31;
+const int ZOMBIE_BLINK_RATE = 400;
+// 上游在这里有四个 constexpr const float（THOWN_ZOMBIE_GRAVITY、CHILLED_SPEED_FACTOR、CLIP_HEIGHT_LIMIT、CLIP_HEIGHT_OFF）；这里只有 CHILLED_SPEED_FACTOR，
+//        另外三个与 BOSS_BALL_OFFSET_Y 定义在 Zombie.cpp（测试版 PDB：只有 Zombie.obj 有它们的 S_LDATA32）。
+// CHILLED_SPEED_FACTOR 用 const float，不用宏。
+//        测试版 PDB：Zombie.obj 的 S_LDATA32 在 6676FC，紧接在 THOWN_ZOMBIE_GRAVITY（667700）之前；另有 20 个模组是
+//        S_CONSTANT（定义在头文件）。看来整体最佳化排具名常量时，用后面第一个放得下的项目填对齐留下的空位：
+//        Zombie.obj 的五个常量在 1051 依次是 664A5C（0.4）、664E6C（0.05）、665410、665414、665418。
+const float CHILLED_SPEED_FACTOR = 0.4f;
+// [1051] 上游在这里定义 ZOMBIE_MINDCONTROLLED_COLOR；这里写在 Zombie.cpp（原版只有一份、一个初始化函数；见那里的说明）。
 
 enum ZombieAttackType
 {
@@ -149,7 +159,7 @@ public:
     ReanimationID                   mBodyReanimID;                              //+0x118
     float                           mScaleZombie;                               //+0x11C
     float                           mVelZ;                                      //+0x120
-    float                           mOriginalAnimRate;                          //+0x124
+    float                           mOrginalAnimRate;                          //+0x124
     PlantID                         mTargetPlantID;                             //+0x128
     int                             mBossMode;                                  //+0x12C
     int                             mTargetRow;                                 //+0x130
@@ -176,9 +186,9 @@ public:
     void                            DieNoLoot();
     /*inline*/ void                 DieWithLoot();
     void                            Draw(Graphics* g);
-    void                            DrawZombie(Graphics* g, const ZombieDrawPosition& theDrawPos);
-    void                            DrawZombieWithParts(Graphics* g, const ZombieDrawPosition& theDrawPos);
-    void                            DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theRow, const ZombieDrawPosition& theDrawPos);
+    void                            DrawZombie(Graphics* g, ZombieDrawPosition& theDrawPos);
+    void                            DrawZombieWithParts(Graphics* g, ZombieDrawPosition& theDrawPos);  // theDrawPos 照测试版 PDB 没有 const
+    void                            DrawZombiePart(Graphics* g, Image* theImage, int theFrame, int theRow, ZombieDrawPosition& theDrawPos);  // theDrawPos 照测试版 PDB 没有 const
     void                            DrawBungeeCord(Graphics* g, int theOffsetX, int theOffsetY);
     void                            TakeDamage(int theDamage, unsigned int theDamageFlags);
     /*inline*/ void                 SetRow(int theRow);
@@ -208,7 +218,7 @@ public:
     /*inline*/ void                 StartZombieSound();
     void                            StopZombieSound();
     void                            UpdateZombieJackInTheBox();
-    void                            DrawZombieHead(Graphics* g, const ZombieDrawPosition& theDrawPos, int theFrame);
+    void                            DrawZombieHead(Graphics* g, ZombieDrawPosition& theDrawPos, int theFrame);  // theDrawPos 照测试版 PDB 没有 const
     void                            UpdateZombiePosition();
     Rect                            GetZombieRect();
     Rect                            GetZombieAttackRect();
@@ -237,11 +247,11 @@ public:
     void                            BungeeStealTarget();
     void                            BungeeLiftTarget();
     void                            UpdateYuckyFace();
-    void                            DrawIceTrap(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theFront);
+    void                            DrawIceTrap(Graphics* g, ZombieDrawPosition& theDrawPos, bool theFront);
     void                            HitIceTrap();
     int                             GetHelmDamageIndex();
     int                             GetShieldDamageIndex();
-    void                            DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
+    void                            DrawReanim(Graphics* g, ZombieDrawPosition& theDrawPos, int theBaseRenderGroup);
     void                            UpdatePlaying();
     bool                            NeedsMoreBackupDancers();
     void                            ConvertToNormalZombie();
@@ -291,7 +301,7 @@ public:
     static /*inline*/ void          SetupDoorArms(Reanimation* aReanim, bool theShow);
     static void                     SetupReanimLayers(Reanimation* aReanim, ZombieType theZombieType);
     /*inline*/ bool                 IsOnBoard();
-    void                            DrawButter(Graphics* g, const ZombieDrawPosition& theDrawPos);
+    void                            DrawButter(Graphics* g, ZombieDrawPosition& theDrawPos);
     bool                            IsImmobilizied();
     void                            ApplyButter();
     float                           ZombieTargetLeadX(float theTime);
@@ -300,7 +310,7 @@ public:
     void                            RemoveIceTrap();
     bool                            IsBouncingPogo();
     int                             GetBobsledPosition();
-    void                            DrawBobsledReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, bool theBeforeZombie);
+    void                            DrawBobsledReanim(Graphics* g, ZombieDrawPosition& theDrawPos, bool theBeforeZombie);
     void                            BobsledDie();
     void                            BobsledBurn();
     bool                            IsBobsledTeamWithSled();
@@ -311,8 +321,8 @@ public:
     void                            SetAnimRate(float theAnimRate);
     void                            ApplyAnimRate(float theAnimRate);
     /*inline*/ bool                 IsDeadOrDying();
-    void                            DrawDancerReanim(Graphics* g, const ZombieDrawPosition& theDrawPos);
-    void                            DrawBungeeReanim(Graphics* g, const ZombieDrawPosition& theDrawPos);
+    void                            DrawDancerReanim(Graphics* g, ZombieDrawPosition& theDrawPos);
+    void                            DrawBungeeReanim(Graphics* g, ZombieDrawPosition& theDrawPos);
     void                            DrawBungeeTarget(Graphics* g);
     void                            BungeeDie();
     void                            ZamboniDeath(unsigned int theDamageFlags);
@@ -361,12 +371,12 @@ public:
     void                            UpdateMowered();
     void                            DropFlag();
     void                            DropPole();
-    void                            DrawBossBackArm(Graphics* g, const ZombieDrawPosition& theDrawPos);
+    void                            DrawBossBackArm(Graphics* g, ZombieDrawPosition& theDrawPos);
     static void                     PreloadZombieResources(ZombieType theZombieType);
     void                            BossStartDeath();
     void                            RemoveColdEffects();
     void                            BossHeadSpitEffect();
-    void                            DrawBossFireBall(Graphics* g, const ZombieDrawPosition& theDrawPos);
+    void                            DrawBossFireBall(Graphics* g, ZombieDrawPosition& theDrawPos);
     void                            UpdateZombiePeaHead();
     void                            UpdateZombieJalapenoHead();
     void                            ApplyBossSmokeParticles(bool theEnable);
@@ -385,14 +395,10 @@ public:
     void                            RemoveButter();
     void                            BalloonPropellerHatSpin(bool theSpinning);
     void                            DoDaisies();
-    static /*inline*/ bool          ZombieTypeCanGoOnHighGround(ZombieType theZombieType);
-    static /*inline*/ bool          ZombieTypeCanGoInPool(ZombieType theZombieType);
     void                            SetupWaterTrack(const char* theTrackName);
     void                            BurnRow(int theRow);
-    void                            SetupReanimForLostHead();
-    void                            SetupReanimForLostArm(unsigned int theDamageFlags);
-    bool                            IsSquashTarget(Plant* theExcept);
-    static /*inline*/ bool			IsZombotany(ZombieType theZombieType);
+
+    // 上游这里有 IsZombotany；测试版的 Zombie 类别没有这个成员，测试版的 Board.obj（没有整体最佳化）在 ZombieHitTest（40EA10）直接写出六个比较，所以这里在使用处写出条件
 };
 
 class ZombieDefinition
@@ -408,6 +414,8 @@ public:
 };
 extern ZombieDefinition gZombieDefs[NUM_ZOMBIE_TYPES];  //0x69DA80
 
-/*inline*/ ZombieDefinition&            GetZombieDefinition(ZombieType theZombieType);
+/*inline*/ const ZombieDefinition&      GetZombieDefinition(ZombieType theZombieType);  // 原为 ZombieDefinition&；测试版 51D910 传回 const&
+bool                                    ZombieTypeCanGoOnHighGround(ZombieType theZombieType);
+bool                                    ZombieTypeCanGoInPool(ZombieType theZombieType);
 
 #endif

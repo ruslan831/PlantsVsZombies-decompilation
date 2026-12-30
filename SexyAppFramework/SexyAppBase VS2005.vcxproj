@@ -101,6 +101,7 @@
     <_ProjectFileVersion>16.0.29511.113</_ProjectFileVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <GenerateManifest>false</GenerateManifest>
     <OutDir>.\DebugVS2005\</OutDir>
     <IntDir>.\DebugVS2005\</IntDir>
     <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);$(SolutionDIr)dx8sdk\include;$(IncludePath)</IncludePath>
@@ -119,6 +120,7 @@
     <IntDir>Release - Zylom\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">
+    <GenerateManifest>false</GenerateManifest>
     <OutDir>Debug - Incremental\</OutDir>
     <IntDir>Debug - Incremental\</IntDir>
     <IncludePath>$(VC_IncludePath);$(WindowsSDK_IncludePath);$(SolutionDIr)dx8sdk\include;$(IncludePath)</IncludePath>
@@ -129,6 +131,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/wd4996 %(AdditionalOptions)</AdditionalOptions>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_WINDOWS;_VISUALC_;_JPEGLIB_;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -156,11 +159,12 @@
     </Lib>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;Winmm.lib;Ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;Winmm.lib;Ws2_32.lib;Wininet.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/Oy- /wd4996 %(AdditionalOptions)</AdditionalOptions>
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
       <WholeProgramOptimization>true</WholeProgramOptimization>
@@ -189,6 +193,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;ZYLOM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -214,6 +219,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;ZYLOM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <StringPooling>true</StringPooling>
@@ -239,6 +245,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_LIB;_WINDOWS;_VISUALC_;_JPEGLIB_;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -262,12 +269,13 @@
       <SuppressStartupBanner>true</SuppressStartupBanner>
     </Lib>
     <Link>
-      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;Winmm.lib;Ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;Winmm.lib;Ws2_32.lib;Wininet.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <SubSystem>Windows</SubSystem>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">
     <ClCompile>
+      <AdditionalIncludeDirectories>..\Sexy.TodLib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/Oy- %(AdditionalOptions)</AdditionalOptions>
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <PreprocessorDefinitions>WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -298,10 +306,13 @@
     <ClCompile Include="..\Lawn\Challenge.cpp" />
     <ClCompile Include="..\Lawn\Coin.cpp" />
     <ClCompile Include="..\Lawn\CursorObject.cpp" />
+    <ClCompile Include="..\Lawn\CursorPreview.cpp" />
     <ClCompile Include="..\Lawn\CutScene.cpp" />
     <ClCompile Include="..\Lawn\LawnMower.cpp" />
     <ClCompile Include="..\Lawn\Projectile.cpp" />
+    <ClCompile Include="..\Lawn\System\DataReader.cpp" />
     <ClCompile Include="..\Lawn\System\DataSync.cpp" />
+    <ClCompile Include="..\Lawn\System\DataWriter.cpp" />
     <ClCompile Include="..\Lawn\System\Music.cpp" />
     <ClCompile Include="..\Lawn\System\PlayerInfo.cpp" />
     <ClCompile Include="..\Lawn\System\PoolEffect.cpp" />
@@ -316,14 +327,12 @@
     <ClCompile Include="..\Lawn\Widget\ContinueDialog.cpp" />
     <ClCompile Include="..\Lawn\Widget\CreditScreen.cpp" />
     <ClCompile Include="..\Lawn\Widget\GameSelector.cpp" />
-    <ClCompile Include="..\Lawn\Widget\ImitaterDialog.cpp" />
     <ClCompile Include="..\Lawn\Widget\NewOptionsDialog.cpp" />
     <ClCompile Include="..\Lawn\Widget\NewUserDialog.cpp" />
     <ClCompile Include="..\Lawn\Widget\TitleScreen.cpp" />
     <ClCompile Include="..\Lawn\Widget\UserDialog.cpp" />
     <ClCompile Include="..\Lawn\ZenGarden.cpp" />
     <ClCompile Include="..\Lawn\Zombie.cpp" />
-    <ClCompile Include="..\main.cpp" />
     <ClCompile Include="..\Resources.cpp" />
     <ClCompile Include="..\Lawn\Widget\GameButton.cpp" />
     <ClCompile Include="..\Lawn\GameObject.cpp" />
@@ -704,6 +713,31 @@
     <ClCompile Include="..\Lawn\Widget\LawnDialog.cpp" />
     <ClCompile Include="..\Lawn\MessageWidget.cpp" />
     <ClCompile Include="..\PakLib\PakInterface.cpp" />
+    <ClCompile Include="..\Crypt\BigInt.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\Crypt\RegKey.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\Crypt\md5.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="CryptBuild.cpp" />
     <ClCompile Include="..\Lawn\Plant.cpp" />
     <ClCompile Include="..\Lawn\System\PopDRMComm.cpp" />
     <ClCompile Include="..\Lawn\Widget\SeedChooserScreen.cpp" />
@@ -713,6 +747,7 @@
     <ClCompile Include="..\Sexy.TodLib\Definition.cpp" />
     <ClCompile Include="..\Sexy.TodLib\EffectSystem.cpp" />
     <ClCompile Include="..\Sexy.TodLib\FilterEffect.cpp" />
+    <ClCompile Include="..\Sexy.TodLib\Precompile.cpp" />
     <ClCompile Include="..\Sexy.TodLib\ReanimAtlas.cpp" />
     <ClCompile Include="..\Sexy.TodLib\Reanimator.cpp" />
     <ClCompile Include="..\Sexy.TodLib\TodDebug.cpp" />
@@ -722,6 +757,7 @@
     <ClCompile Include="..\Lawn\ToolTipWidget.cpp" />
     <ClCompile Include="..\Sexy.TodLib\TodParticle.cpp" />
     <ClCompile Include="..\Sexy.TodLib\TodStringFile.cpp" />
+    <ClCompile Include="..\Sexy.TodLib\Tod_SWTri.cpp" />
     <ClCompile Include="..\Sexy.TodLib\Trail.cpp" />
     <ClCompile Include="BassLoader.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
@@ -739,7 +775,8 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="Buffer.cpp">
+    <ClCompile Include="Buffer.cpp" />
+    <ClCompile Include="BetaSupport.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
@@ -851,6 +888,14 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="EncodingParser.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="DSoundInstance.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
@@ -933,6 +978,14 @@
     </ClCompile>
     <ClCompile Include="GraphicsBuild.cpp" />
     <ClCompile Include="HTTPTransfer.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="InternetManager.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
@@ -1100,6 +1153,14 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="SexyCache.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="SexyApp.cpp" />
     <ClCompile Include="SexyAppBase.cpp" />
     <ClCompile Include="SexyMatrix.cpp">
@@ -1158,6 +1219,14 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="XMLParser.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release - Zylom|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release noop|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="WinInetHTTPTransfer.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Incremental|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug - Zylom|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
@@ -1571,12 +1640,16 @@
     <ClInclude Include="..\Lawn\MessageWidget.h" />
     <ClInclude Include="..\Lawn\System\Music.h" />
     <ClInclude Include="..\PakLib\PakInterface.h" />
+    <ClInclude Include="..\Crypt\BigInt.h" />
+    <ClInclude Include="..\Crypt\RegKey.h" />
+    <ClInclude Include="..\Crypt\md5.h" />
     <ClInclude Include="..\Lawn\Plant.h" />
     <ClInclude Include="..\Lawn\System\PlayerInfo.h" />
     <ClInclude Include="..\Lawn\System\PoolEffect.h" />
     <ClInclude Include="..\Lawn\System\PopDRMComm.h" />
     <ClInclude Include="..\Lawn\Projectile.h" />
     <ClInclude Include="..\Sexy.TodLib\FilterEffect.h" />
+    <ClInclude Include="..\Sexy.TodLib\Precompile.h" />
     <ClInclude Include="..\Sexy.TodLib\ReanimAtlas.h" />
     <ClInclude Include="..\Sexy.TodLib\Reanimator.h" />
     <ClInclude Include="..\Resources.h" />
@@ -1597,6 +1670,7 @@
     <ClInclude Include="BassLoader.h" />
     <ClInclude Include="BassMusicInterface.h" />
     <ClInclude Include="Buffer.h" />
+    <ClInclude Include="BetaSupport.h" />
     <ClInclude Include="ButtonListener.h" />
     <ClInclude Include="ButtonWidget.h" />
     <ClInclude Include="Checkbox.h" />
@@ -1613,6 +1687,7 @@
     <ClInclude Include="DialogButton.h" />
     <ClInclude Include="DialogListener.h" />
     <ClInclude Include="DirectXErrorString.h" />
+    <ClInclude Include="EncodingParser.h" />
     <ClInclude Include="DSoundInstance.h" />
     <ClInclude Include="DSoundManager.h" />
     <ClInclude Include="EditListener.h" />
@@ -1626,6 +1701,7 @@
     <ClInclude Include="Font.h" />
     <ClInclude Include="Graphics.h" />
     <ClInclude Include="HTTPTransfer.h" />
+    <ClInclude Include="InternetManager.h" />
     <ClInclude Include="HyperlinkWidget.h" />
     <ClInclude Include="Image.h" />
     <ClInclude Include="ImageFont.h" />
@@ -1667,6 +1743,7 @@
     <ClInclude Include="ScrollbuttonWidget.h" />
     <ClInclude Include="ScrollListener.h" />
     <ClInclude Include="SEHCatcher.h" />
+    <ClInclude Include="SexyCache.h" />
     <ClInclude Include="SexyApp.h" />
     <ClInclude Include="SexyAppBase.h" />
     <ClInclude Include="SexyMatrix.h" />
@@ -1683,9 +1760,14 @@
     <ClInclude Include="WidgetContainer.h" />
     <ClInclude Include="WidgetManager.h" />
     <ClInclude Include="XMLParser.h" />
+    <ClInclude Include="WinInetHTTPTransfer.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Cursor13.cur" />
+    <None Include="..\PlantsVsZombies.gdf" />
+    <None Include="..\PlantsVsZombies.ico" />
+    <None Include="..\PlantsVsZombies.manifest" />
+    <None Include="..\PlantsVsZombies_vista.ico" />
     <None Include="BltRotatedHelper.inc" />
     <None Include="DDI_Additive.inc" />
     <None Include="DDI_AlphaBlt.inc" />

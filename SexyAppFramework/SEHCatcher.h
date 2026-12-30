@@ -29,6 +29,8 @@ typedef DWORD (__stdcall *SYMGETMODULEBASEPROC)(HANDLE, DWORD);
 
 typedef BOOL (__stdcall *SYMGETSYMFROMADDRPROC)(HANDLE, DWORD, PDWORD, PIMAGEHLP_SYMBOL);
 
+typedef BOOL (__stdcall *SYMGETLINEFROMADDRPROC)(HANDLE, DWORD, PDWORD, PIMAGEHLP_LINE);  // [1051] type of the function pointer at 6A9FB8 in the original (the name is a guess, formed like the eight above)
+
 class SEHCatcher 
 {
 public:	
@@ -58,6 +60,7 @@ public:
 	static SYMFUNCTIONTABLEACCESSPROC mSymFunctionTableAccess;
 	static SYMGETMODULEBASEPROC mSymGetModuleBase;
 	static SYMGETSYMFROMADDRPROC mSymGetSymFromAddr;
+	static SYMGETLINEFROMADDRPROC mSymGetLineFromAddr;  // [1051] 6A9FB8 in the original (the slot after mSymGetSymFromAddr 6A9FB4); written by LoadImageHelp at 5A39BE, read by ImageHelpWalk at 5A52DA. The member name is the beta PDB's static member mSymGetLineFromAddr (declared right after mSymGetSymFromAddr); only the typedef name is a guess
 	static HTTPTransfer		mSubmitReportTransfer;
 	static bool				mExiting;
 	static bool				mShowUI;

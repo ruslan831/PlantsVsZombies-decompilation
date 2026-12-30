@@ -1,5 +1,9 @@
-#ifndef __CUTSCENE_H__
+ï»¿#ifndef __CUTSCENE_H__
 #define __CUTSCENE_H__
+
+const int MENU_BUTTON_TOP_OFFSET = -10;
+const int STREET_GRID_SIZE_X = 5;
+const int STREET_GRID_SIZE_Y = 5;
 
 using namespace Sexy;
 class LawnApp;
@@ -25,11 +29,11 @@ public:
     bool                        mPreloaded;                       //+0x34
     bool                        mPlacedZombies;                   //+0x35
     bool                        mPlacedLawnItems;                 //+0x36
-    int                         mCrazyDaveCountDown;              //+0x38 ¡¾ÍÆÏú´÷·òµ¹¼ÆÊ±¡¿
-    int                         mCrazyDaveLastTalkIndex;          //+0x3C ¡¾´÷·òÍÆÏúµÄ»°µÄ±àºÅ¡¿
-    bool                        mUpsellHideBoard;                 //+0x40 ¡¾ÍÆÏúÒş²Ø¹Ø¿¨½çÃæ¡¿
-    ChallengeScreen*            mUpsellChallengeScreen;           //+0x44 ¡¾ÍÆÏú²åÈëµÄĞ¡ÓÎÏ·½çÃæ¡¿
-    bool                        mPreUpdatingBoard;                //+0x48 ¡¾³¡¾°²¼ÖÃ½×¶ÎµÄ¹Ø¿¨Ô¤¸üĞÂ¡¿
+    int                         mCrazyDaveCountDown;              //+0x38 ã€æ¨é”€æˆ´å¤«å€’è®¡æ—¶ã€‘
+    int                         mCrazyDaveLastTalkIndex;          //+0x3C ã€æˆ´å¤«æ¨é”€çš„è¯çš„ç¼–å·ã€‘
+    bool                        mUpsellHideBoard;                 //+0x40 ã€æ¨é”€éšè—å…³å¡ç•Œé¢ã€‘
+    ChallengeScreen*            mUpsellChallengeScreen;           //+0x44 ã€æ¨é”€æ’å…¥çš„å°æ¸¸æˆç•Œé¢ã€‘
+    bool                        mPreUpdatingBoard;                //+0x48 ã€åœºæ™¯å¸ƒç½®é˜¶æ®µçš„å…³å¡é¢„æ›´æ–°ã€‘
 
 public:
     CutScene();
@@ -54,7 +58,7 @@ public:
     /*inline*/ bool             ShowZombieWalking();
     /*inline*/ bool             IsCutSceneOver();
     void                        ZombieWonClick();
-    void                        MouseDown(int theX, int theY);
+    void                        MouseDown(int x, int y);
     void                        KeyDown(KeyCode theKey);
     /*inline*/ void             AdvanceCrazyDaveDialog(bool theJustSkipping);
     void                        ShowShovel();
@@ -62,7 +66,7 @@ public:
     bool                        CanGetPacketUpgrade(int theIndex);
     void                        FindPlaceForStreetZombies(ZombieType theZombieType, bool theZombieGrid[5][5], int& thePosX, int& thePosY);
     void                        FindAndPlaceZombie(ZombieType theZombieType, bool theZombieGrid[5][5]);
-    static /*inline*/ bool      Is2x2Zombie(ZombieType theZombieType);
+    /*inline*/ bool             Is2x2Zombie(ZombieType theZombieType);  // ç…§æµ‹è¯•ç‰ˆ PDB æ˜¯ä¸€èˆ¬çš„æˆå‘˜å‡½æ•°ï¼ˆåŸä¸º staticï¼‰
     void                        PreloadResources();
     /*inline*/ bool             IsBeforePreloading();
     /*inline*/ bool             IsShowingCrazyDave();

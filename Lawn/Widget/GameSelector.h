@@ -5,6 +5,9 @@
 #include "../../SexyAppFramework/Widget.h"
 #include "../../SexyAppFramework/ButtonListener.h"
 
+const int NUM_CLOUDS = 6;
+const int NUM_FLOWERS = 3;
+
 class LawnApp;
 class ToolTipWidget;
 namespace Sexy
@@ -62,9 +65,9 @@ public:
     bool                        mShowStartButton;           //+0xCB
     ParticleSystemID            mTrophyParticleID;          //+0xCC
     ReanimationID               mSelectorReanimID;          //+0xD0
-    ReanimationID               mCloudReanimID[6];          //+0xD4
-    int                         mCloudCounter[6];           //+0xEC
-    ReanimationID               mFlowerReanimID[3];         //+0x104
+    ReanimationID               mCloudReanimID[NUM_CLOUDS];          //+0xD4
+    int                         mCloudCounter[NUM_CLOUDS];           //+0xEC
+    ReanimationID               mFlowerReanimID[NUM_FLOWERS];         //+0x104
     ReanimationID               mLeafReanimID;              //+0x110
     ReanimationID               mHandReanimID;              //+0x114
     int                         mLeafCounter;               //+0x118
@@ -101,16 +104,7 @@ public:
     void                        AddPreviewProfiles();
 };
 
-class GameSelectorOverlay : public Widget
-{
-public:
-    GameSelector*               mParent;                    //+0x88
-
-public:
-    GameSelectorOverlay(GameSelector* theGameSelector);
-    virtual ~GameSelectorOverlay() { }
-
-    virtual void Draw(Graphics* g);
-};
+// class GameSelectorOverlay is defined in GameSelector.cpp (in the upstream here), with its functions inside the class
+// (beta PDB: GameSelectorOverlay::Draw is marked inline and has a one-line record at gameselector.cpp line 41).
 
 #endif

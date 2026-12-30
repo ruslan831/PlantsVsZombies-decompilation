@@ -1,3 +1,4 @@
+﻿#include "Precompile.h"   
 #include "Coin.h"
 #include "Board.h"
 #include "Cutscene.h"
@@ -14,15 +15,16 @@
 #include "../Sexy.TodLib/TodDebug.h"
 #include "../Sexy.TodLib/Reanimator.h"
 #include "../Sexy.TodLib/Attachment.h"
+#include "../SexyAppFramework/memmgr.h"  // 测试版这个单元的来源档清单有 memmgr.h；位置是推测的（放在引入区最后）
 
-Coin::Coin()
-{
-}
+// 上游有空的 Coin::Coin() { }；这里用隐含的建构函数（Coin.h 也没有声明）：测试版 map 有 ??1Coin（4302C0，Coin.obj）没有 ??0Coin，
+//        DataArray<Coin>::DataArrayAlloc（40D070）memset 之后直接 call ??0GameObject；1051 没有独立的函数体（都内联）。VC8 的 new (p) T() 不因此把成员清零
+//        （小型 LTCG 实验里两种写法的 DataArrayAlloc 逐条相同），而且 DataArrayAlloc 先 memset 过，行为不变
 
-Coin::~Coin()
-{
-	AttachmentDie(mAttachmentID);
-}
+// 这个档里成段的空行是为了照测试版的行号表排行。TOD_ASSERT 把 __LINE__ 推进 TodAssertFailed 的参数，所以断言的行号是测试版机器码的一部分（CoinInitialize 的一个、Collect 的四个断言没有对上：测试版第 346、1100、1110、1120、1213 行）；没有断言的函数只有一部分照测试版行号表的起始行排。机器码与测试版 0.9.9.1029 相同的函数，函数里各句的间隔也照测试版的行号表（GetColor、Die、UpdateFade 除外；行号本身不一定相同，IsMoney、IsSun、ScoreCoin 等七个函数整个平移）。增删行数只会让测试版模式的比对多出行号的差别，不影响 1051。
+
+const int PRESENT_OFFSET_Y = 20;
+
 
 //0x42FF60
 void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion theCoinMotion)
@@ -69,7 +71,10 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_COIN_SILVER);
         aCoinReanim->SetPosition(mPosX + aPosX, mPosY + aPosY);
         aCoinReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
-        aCoinReanim->mAnimTime = RandRangeFloat(0.0f, 0.99f);
+        // [1051] 原为 RandRangeFloat(0.0f, 0.99f)（内联之后多出 fld qword ptr [0.99] / fsub qword ptr [0.0] / fstp / fld … fadd qword ptr [0.0]）。
+        //        原版直接把 0.99f 传给 Rand(float)：430111 fld dword ptr [679B1C] / fstp [esp] / call 5AF410（金币 4301C0 相同；整个函数没有加减 0.0 的指令）。
+        //        与 Zombie::LoadReanim是同一种写法。结果相同（只差 +0.0 的那一步）。这个函数里三处相同。
+        aCoinReanim->mAnimTime = Rand(0.99f);
         aCoinReanim->mAnimRate *= RandRangeFloat(0.6f, 1.0f);
         AttachReanim(mAttachmentID, aCoinReanim, aPosX, aPosY);
     }
@@ -83,7 +88,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_COIN_GOLD);
         aCoinReanim->SetPosition(mPosX + aPosX, mPosY + aPosY);
         aCoinReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
-        aCoinReanim->mAnimTime = RandRangeFloat(0.0f, 0.99f);
+        aCoinReanim->mAnimTime = Rand(0.99f);
         aCoinReanim->mAnimRate *= RandRangeFloat(0.6f, 1.0f);
         AttachReanim(mAttachmentID, aCoinReanim, aPosX, aPosY);
     }
@@ -97,7 +102,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         Reanimation* aCoinReanim = mApp->AddReanimation(0.0f, 0.0f, 0, ReanimationType::REANIM_DIAMOND);
         aCoinReanim->SetPosition(mPosX + aPosX, mPosY + aPosY);
         aCoinReanim->mLoopType = ReanimLoopType::REANIM_LOOP;
-        aCoinReanim->mAnimTime = RandRangeFloat(0.0f, 0.99f);
+        aCoinReanim->mAnimTime = Rand(0.99f);
         aCoinReanim->mAnimRate = RandRangeFloat(50.0f, 80.0f);
         AttachReanim(mAttachmentID, aCoinReanim, aPosX, aPosY);
     }
@@ -171,7 +176,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
     {
         mWidth = IMAGE_SEEDS->GetCelWidth();
         mHeight = IMAGE_SEEDS->GetCelHeight();
-        mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_FOG, 0, 2);
+        mRenderOrder = RenderLayer::RENDER_LAYER_FOG + 2;
     }
     else if (mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_AWARD_PRESENT)
     {
@@ -196,7 +201,7 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
                 SeedType::SEED_SNOWPEA,
                 SeedType::SEED_CHOMPER
             };
-            
+
             SeedType aSeedType = (SeedType)TodPickFromArray((int*)aSeedList, LENGTH(aSeedList));
             mPottedPlantSpec.InitializePottedPlant(aSeedType);
         }
@@ -267,7 +272,6 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
             SeedType aSeedType = mApp->mZenGarden->PickRandomSeedType();
             mPottedPlantSpec.InitializePottedPlant(aSeedType);
         }
-        
     }
     else if (mType == CoinType::COIN_AWARD_MONEY_BAG || mType == CoinType::COIN_AWARD_BAG_DIAMOND)
     {
@@ -303,15 +307,15 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         break;
 
     case CoinMotion::COIN_MOTION_FROM_PLANT:
-        mVelY = -1.7f - RandRangeFloat(0.0f, 1.7f);
-        mVelX = -0.4f + RandRangeFloat(0.0f, 0.8f);
+        mVelY = -1.7f - Rand(1.7f);  // [1051] 这一段与下一段的四处原为 RandRangeFloat(0.0f, x)（没有内联，call RandRangeFloat 511CB0、两个参数）。原版 430733 fld dword ptr [1.7f] / push ecx / fstp [esp] / call 5AF410（Rand(float)，一个参数）
+        mVelX = -0.4f + Rand(0.8f);
         mGroundY = mPosY + 15 + Rand(20);
         mScale = 0.4f;
         break;
 
     case CoinMotion::COIN_MOTION_COIN:
-        mVelY = -3.0f - RandRangeFloat(0.0f, 2.0f);
-        mVelX = -0.5f + RandRangeFloat(0.0f, 1.0f);
+        mVelY = -3.0f - Rand(2.0f);
+        mVelX = -0.5f + Rand(1.0f);
         mGroundY = mPosY + 45 + Rand(20);
         if (mGroundY > 521)
         {
@@ -345,6 +349,21 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         }
         break;
 
+    case CoinMotion::COIN_MOTION_FROM_BOSS:  // [1051] 上游写在 FROM_PRESENT 之后。原版各 case 的函数体依次是 COIN、FROM_BOSS（43087F）、LAWNMOWER_COIN（4308C4）、FROM_PRESENT（4308DC，直落到 switch 之后），照这个次序写（写在最后时它的 mov [ebp+48h],eax 和 FROM_SKY 两支的合并）。结果相同
+        mVelY = -5.0f;
+        mVelX = -3.0f;
+        mPosX = 750.0f;
+        if (mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER)  // [1051] 原为 mPosY = … ? 130.0f : 245.0f。原版 4308A0／4308A8 两支各 fld 常数、4308AE fstp [ebp+28h] 直接存进 mPosY，再 fld 读回来算 mGroundY； ?: 的写法多经一次堆栈暂存值（fstp [esp+34h] / fld [esp+34h] / fst）。两个常数都能用 float 精确表示，结果相同
+        {
+            mPosY = 130.0f;
+        }
+        else
+        {
+            mPosY = 245.0f;
+        }
+        mGroundY = mPosY + 40;
+        break;
+
     case CoinMotion::COIN_MOTION_LAWNMOWER_COIN:
         mVelY = 0.0f;
         mVelX = 0.0f;
@@ -359,19 +378,10 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_ABOVE_UI, 0, 1);
         break;
 
-    case CoinMotion::COIN_MOTION_FROM_BOSS:
-        mVelY = -5.0f;
-        mVelX = -3.0f;
-        mPosX = 750.0f;
-        mPosY = mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER ? 130.0f : 245.0f;
-        mGroundY = mPosY + 40;
-        break;
-
     default:
         TOD_ASSERT();
         break;
     }
-
     float aScale;
     if (mType == CoinType::COIN_SMALLSUN)
     {
@@ -386,44 +396,50 @@ void Coin::CoinInitialize(int theX, int theY, CoinType theCoinType, CoinMotion t
         aScale = 1.0f;
     }
     mScale *= aScale;
-
     if (CoinGetsBouncyArrow())
     {
         mNeedsBouncyArrow = true;
     }
-
     if (mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT)
     {
         PlayLaunchSound();
     }
 }
-
 bool Coin::IsMoney(CoinType theType)
 {
-    // �������ԭ������ȫû�еģ����������� Board ���漰�������Ҹо�������Ҫ������Ǯ�������ʱ���ṩ���㣬���Ծ���������
-    return theType == CoinType::COIN_SILVER || theType == CoinType::COIN_GOLD || theType == CoinType::COIN_DIAMOND;
+    if (theType == CoinType::COIN_SILVER || theType == CoinType::COIN_GOLD || theType == CoinType::COIN_DIAMOND)  // 这个函数原本是完全没有的，但是由于在 Board 中涉及到，并且感觉能在需要添加新钱币种类的时候提供方便，所以就留下来了
+        return true;
+    return false;
 }
-
-//0x430970
-bool Coin::IsMoney()
+bool Coin::IsMoney()  //0x430970
 {
-    return IsMoney(mType);
+    if (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD || mType == CoinType::COIN_DIAMOND)  // 原为 return IsMoney(mType);（呼叫上面那个原版没有的静态函数）。测试版 430050 的行号：364 三个比较、366 return true、 370 return false、372 }＝函数体自己写判断，if／else 各有大括号（独立的函数体两种写法相同）
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
 }
-
-//0x430990
-bool Coin::IsSun()
+bool Coin::IsSun()  //0x430990
 {
-    return mType == CoinType::COIN_SUN || mType == CoinType::COIN_SMALLSUN || mType == CoinType::COIN_LARGESUN;
-}
+    if (mType == CoinType::COIN_SUN || mType == CoinType::COIN_SMALLSUN || mType == CoinType::COIN_LARGESUN)
+    {
+        return true;
+    }
 
-//0x4309B0
-bool Coin::IsPresentWithAdvice()
+
+    return false;
+
+}
+bool Coin::IsPresentWithAdvice()  //0x4309B0
 {
-    return mType == CoinType::COIN_PRESENT_MINIGAMES || mType == CoinType::COIN_PRESENT_PUZZLE_MODE || mType == CoinType::COIN_PRESENT_SURVIVAL_MODE;
+    if (mType == CoinType::COIN_PRESENT_MINIGAMES || mType == CoinType::COIN_PRESENT_PUZZLE_MODE || mType == CoinType::COIN_PRESENT_SURVIVAL_MODE)
+        return true;
+    return false;
 }
-
-//0x4309D0
-void Coin::ScoreCoin()
+void Coin::ScoreCoin()  //0x4309D0
 {
     Die();
 
@@ -436,6 +452,7 @@ void Coin::ScoreCoin()
     {
         int aCoinValue = Coin::GetCoinValue(mType);
         mApp->mPlayerInfo->AddCoins(aCoinValue);
+
         if (mBoard)
         {
             mBoard->mCoinsCollected += aCoinValue;
@@ -447,26 +464,25 @@ void Coin::ScoreCoin()
         mBoard->mDiamondsCollected++;
     }
 }
-
-void Coin::StartFade()
-{
-    mFadeCount = 15;
-}
-
 void Coin::UpdateFade()
 {
-    if (mApp->IsEndlessIZombie(mApp->mGameMode) || mApp->IsEndlessScaryPotter(mApp->mGameMode) || mType == CoinType::COIN_NOTE || !IsLevelAward())
+
+
+    if (!mApp->IsEndlessIZombie(mApp->mGameMode) && !mApp->IsEndlessScaryPotter(mApp->mGameMode) && mType != CoinType::COIN_NOTE)
     {
-        mFadeCount--;
-        if (mFadeCount == 0)
+
+        if (IsLevelAward())
         {
-            Die();
+            return;
         }
     }
+    mFadeCount--;
+    if (mFadeCount == 0)
+    {
+        Die();
+    }
 }
-
-//0x430AC0
-void Coin::UpdateFall()
+void Coin::UpdateFall()  //0x430AC0
 {
     if (mCoinMotion == CoinMotion::COIN_MOTION_FROM_PRESENT)
     {
@@ -495,12 +511,12 @@ void Coin::UpdateFall()
         if (mPosX > BOARD_WIDTH - mWidth && mCoinMotion != CoinMotion::COIN_MOTION_FROM_BOSS)
         {
             mPosX = BOARD_WIDTH - mWidth;
-            mVelX = -0.4f - RandRangeFloat(0.0f, 0.4f);
+            mVelX = -0.4f - Rand(0.4f);  // [1051] 这里与下面那一句原为 RandRangeFloat(0.0f, 0.4f)。原版 430B88 push ecx / fstp [esp] / call 5AF410（Rand(float)）
         }
         else if (mPosX < 0.0f)
         {
             mPosX = 0.0f;
-            mVelX = 0.4f + RandRangeFloat(0.0f, 0.4f);
+            mVelX = 0.4f + Rand(0.4f);
         }
     }
     else
@@ -562,7 +578,7 @@ void Coin::UpdateFall()
         mPosX = FloatRoundToInt(mPosX);
 
 
-        if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_LAST_STAND || mBoard == nullptr || 
+        if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_LAST_STAND || mBoard == NULL || 
             mBoard->mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_LAST_STAND_ONSLAUGHT)
         {
             if (!IsLevelAward() && !IsPresentWithAdvice())
@@ -590,8 +606,7 @@ void Coin::UpdateFall()
     }
 }
 
-//0x430E40
-void Coin::UpdateCollected()
+void Coin::UpdateCollected()  //0x430E40
 {
     int aDestX, aDestY;
     if (IsSun())
@@ -619,7 +634,7 @@ void Coin::UpdateCollected()
         aDestX = 35;
         aDestY = 487;
     }
-    else if(mType == CoinType::COIN_AWARD_PRESENT || mType == CoinType::COIN_PRESENT_PLANT)
+    else if(mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_AWARD_PRESENT)  // [1051] 原版 430F13 先比 11h（PRESENT_PLANT）再比 13h
     {
         mDisappearCounter++;
         if (mDisappearCounter >= 200)
@@ -629,7 +644,13 @@ void Coin::UpdateCollected()
 
         return;
     }
-    else if (!IsLevelAward())
+    else if (IsLevelAward())  // [1051] 原为 !IsLevelAward() 且两支对调。原版 430F2E je 4314BB：不是关卡奖励的那一支排在函数后面
+    {
+        aDestX = 400 - mWidth / 2;
+        aDestY = 200 - mHeight / 2;
+        mDisappearCounter++;
+    }
+    else
     {
         if (mType == CoinType::COIN_USABLE_SEED_PACKET)
         {
@@ -637,12 +658,6 @@ void Coin::UpdateCollected()
         }
 
         return;
-    }
-    else
-    {
-        aDestX = 400 - mWidth / 2;
-        aDestY = 200 - mHeight / 2;
-        mDisappearCounter++;
     }
 
     if (IsLevelAward())
@@ -682,12 +697,15 @@ void Coin::UpdateCollected()
             {
                 if (mType == CoinType::COIN_PRESENT_MINIGAMES)
                 {
-                    // ע���˴��� theMessageStyle ������ԭ����Ϊ MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE���ڲ����Ϊ MESSAGE_STYLE_HINT_TALL_8SECONDS
-                    mBoard->DisplayAdvice(_S("[UNLOCKED_MINIGAMES]"), MessageStyle::MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE, AdviceType::ADVICE_UNLOCKED_MODE);
+                    mBoard->DisplayAdvice(_S("[UNLOCKED_MINIGAMES]"), MessageStyle::MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE, AdviceType::ADVICE_UNLOCKED_MODE);  // [1051] 43128F 传 10（持续 500，见 45910C）；测试版 43120A 传 11＝MESSAGE_STYLE_HINT_TALL_8SECONDS（持续 800）
                 }
                 else if (mType == CoinType::COIN_PRESENT_PUZZLE_MODE)
                 {
                     mBoard->DisplayAdvice(_S("[UNLOCKED_PUZZLE_MODE]"), MessageStyle::MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE, AdviceType::ADVICE_UNLOCKED_MODE);
+                }
+                else if (mType == CoinType::COIN_PRESENT_SURVIVAL_MODE)  // [1051] 上游没有这一支；原版有（43132A cmp ecx,1Bh），测试版 430F20 只有前两支
+                {
+                    mBoard->DisplayAdvice(_S("[UNLOCKED_SURVIVAL_MODE]"), MessageStyle::MESSAGE_STYLE_HINT_TALL_UNLOCKMESSAGE, AdviceType::ADVICE_UNLOCKED_MODE);
                 }
             }
             else if (mBoard->mHelpIndex != AdviceType::ADVICE_UNLOCKED_MODE || !mBoard->mAdvice->IsBeingDisplayed())
@@ -714,8 +732,7 @@ void Coin::UpdateCollected()
     }
 }
 
-//0x431500
-void Coin::Update()
+void Coin::Update()  //0x431500
 {
     mCoinAge++;
     if (mApp->mGameScene != GameScenes::SCENE_PLAYING && mApp->mGameScene != GameScenes::SCENE_AWARD && mBoard && !mBoard->mCutScene->ShouldRunUpsellBoard())
@@ -752,20 +769,18 @@ void Coin::Update()
 
         if ((!mHitGround || mIsBeingCollected) && (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD))
         {
-            AttachmentOverrideColor(mAttachmentID, Color(0, 0, 0, 0));  // �˶��еĽ�Һ�����ʹ����ͼ�����Դ˷����ظ����Ķ���
+            AttachmentOverrideColor(mAttachmentID, Color(0, 0, 0, 0));  // 运动中的金币和银币使用贴图，故以此法隐藏附件的动画
         }
     }
 }
 
-//0x4316F0
-Color Coin::GetColor()
+Color Coin::GetColor()  //0x4316F0
 {
     if ((IsSun() || IsMoney()) && mIsBeingCollected)
     {
-        float aAlpha = ClampFloat(mCollectionDistance * 0.035f, 0.35f, 1.0f) * 255.0f;
+        int aAlpha = ClampFloat(mCollectionDistance * 0.035f, 0.35f, 1.0f) * 255.0f;  // 测试版 PDB 的 aAlpha 是 float：第 760 行存 ClampFloat 的结果，第 761 行才乘 255（1051 43174F fmul / 431755 call __ftol2_sse）
         return Color(255, 255, 255, aAlpha);
     }
-
     if (mFadeCount > 0)
     {
         int aAlpha = TodAnimateCurve(15, 0, mFadeCount, 255, 0, TodCurves::CURVE_LINEAR);
@@ -775,8 +790,7 @@ Color Coin::GetColor()
     return Color::White;
 }
 
-//0x4317D0
-SeedType Coin::GetFinalSeedPacketType()
+SeedType Coin::GetFinalSeedPacketType()  //0x4317D0
 {
     if (mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel <= 50)
     {
@@ -786,8 +800,7 @@ SeedType Coin::GetFinalSeedPacketType()
     return SeedType::SEED_NONE;
 }
 
-//0x431810
-void Coin::Draw(Graphics* g)
+void Coin::Draw(Graphics* g)  //0x431810
 {
     g->SetColor(GetColor());
     if (mType == CoinType::COIN_DIAMOND)
@@ -845,7 +858,7 @@ void Coin::Draw(Graphics* g)
         g->SetColorizeImages(false);
     }
 
-    Image* aImage = nullptr;
+    Image* aImage = NULL;
     int aImageCelCol = 0;
     float aDrawScale = mScale;
     float aOffsetX = 0.0f;
@@ -870,7 +883,9 @@ void Coin::Draw(Graphics* g)
     {
         SeedType aSeedType = GetFinalSeedPacketType();
         g->SetScale(mScale, mScale, 0.0f, 0.0f);
-        DrawSeedPacket(g, 0.5f * (mWidth - mScale * mWidth) + mPosX, 0.5f * (mHeight - mScale * mHeight) + mPosY, aSeedType, SeedType::SEED_NONE, 0.0f, 255, true, false);
+        float aOffsetX = 0.5f * (mWidth - mScale * mWidth);  // [1051] 原版 431B63／431B83 两个 0.5f * (…) 先 fstp / fld 存成 float，再加 mPosY／mPosX
+        float aOffsetY = 0.5f * (mHeight - mScale * mHeight);
+        DrawSeedPacket(g, aOffsetX + mPosX, aOffsetY + mPosY, aSeedType, SeedType::SEED_NONE, 0.0f, 255, true, false);
         g->SetScale(1.0f, 1.0f, 0.0f, 0.0f);
         return;
     }
@@ -883,11 +898,11 @@ void Coin::Draw(Graphics* g)
         }
 
         aImage = IMAGE_PRESENT;
-        aOffsetY = -20.0f;
+        aOffsetY = -PRESENT_OFFSET_Y;
     }
     else if (IsPresentWithAdvice())
     {
-        aOffsetY = -20.0f;
+        aOffsetY = -PRESENT_OFFSET_Y;
 
         if (mIsBeingCollected)
         {
@@ -994,13 +1009,13 @@ void Coin::Draw(Graphics* g)
     g->SetColorizeImages(false);
 }
 
-//0x431F30
-void Coin::FanOutCoins(CoinType theCoinType, int theNumCoins)
+void Coin::FanOutCoins(CoinType theCoinType, int theNumCoins)  //0x431F30
 {
     TOD_ASSERT(mBoard);
 
     for (int i = 0; i < theNumCoins; i++)
     {
+
         float aAngle = PI / 2 + PI * (i + 1) / (theNumCoins + 1);
         float aPosX = mPosX + 20.0f;
         float aPosY = mPosY;
@@ -1010,29 +1025,33 @@ void Coin::FanOutCoins(CoinType theCoinType, int theNumCoins)
     }
 }
 
-//0x432000
-void Coin::TryAutoCollectAfterLevelAward()
+void Coin::TryAutoCollectAfterLevelAward()  //0x432000
 {
-    bool aCanBeAutoCollected = false;
-    if (IsMoney() && mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT)
-    {
-        aCanBeAutoCollected = true;
-    }
-    if (IsSun())
-    {
-        aCanBeAutoCollected = true;
-    }
-    if (mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_CHOCOLATE || IsPresentWithAdvice())
-    {
-        aCanBeAutoCollected = true;
-    }
-
-    if (aCanBeAutoCollected)
+    // 测试版 432CF0 的行号（1032／1034、1036／1038、1040、1047）是 if／else if 各自设一个 bool 再判断；编译器把它消掉了，1051（432004 起）的机器码看不出来
+    if ((IsMoney() && mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT) || IsSun() ||
+        mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_CHOCOLATE || IsPresentWithAdvice())
     {
         PlayCollectSound();
         Collect();
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //0x432060
 void Coin::Collect()
@@ -1070,7 +1089,7 @@ void Coin::Collect()
         mFadeCount = 0;
         if (aIsEndlessAward)
         {
-            AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
+            AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
             mBoard->FadeOutLevel();
         }
 
@@ -1086,7 +1105,7 @@ void Coin::Collect()
         mDisappearCounter = 0;
         mFadeCount = 0;
 
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
         mApp->mPlayerInfo->mHasUnlockedMinigames = 1;
 
         return;
@@ -1100,7 +1119,7 @@ void Coin::Collect()
         mDisappearCounter = 0;
         mFadeCount = 0;
 
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
         mApp->mPlayerInfo->mHasUnlockedPuzzleMode = 1;
 
         return;
@@ -1114,7 +1133,7 @@ void Coin::Collect()
         mDisappearCounter = 0;
         mFadeCount = 0;
 
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
         mApp->mPlayerInfo->mHasUnlockedSurvivalMode = 1;
 
         return;
@@ -1142,7 +1161,7 @@ void Coin::Collect()
 
         if (aIsEndlessAward)
         {
-            AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
+            AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
             mBoard->FadeOutLevel();
         }
 
@@ -1213,12 +1232,16 @@ void Coin::Collect()
 
         mApp->AddTodParticle(mPosX + 30.0f, mPosY + 30.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_STARBURST);
 
+
+
+
+
         TOD_ASSERT(mBoard);
 
         mBoard->FadeOutLevel();
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_SEED_PACKET, nullptr);
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, nullptr);
-        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_COIN_PICKUP_ARROW, nullptr);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_SEED_PACKET, NULL);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_AWARD_PICKUP_ARROW, NULL);
+        AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_COIN_PICKUP_ARROW, NULL);
 
         if (mType == CoinType::COIN_NOTE)
         {
@@ -1276,32 +1299,76 @@ void Coin::Collect()
         }
     }
 
-    AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_COIN_PICKUP_ARROW, nullptr);
+    AttachmentDetachCrossFadeParticleType(mAttachmentID, ParticleEffect::PARTICLE_COIN_PICKUP_ARROW, NULL);
     if (mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel == 11 && (mType == CoinType::COIN_GOLD || mType == CoinType::COIN_SILVER))
     {
         mBoard->DisplayAdvice(_S("[ADVICE_CLICKED_ON_COIN]"), MessageStyle::MESSAGE_STYLE_HINT_FAST, AdviceType::ADVICE_CLICKED_ON_COIN);
     }
 }
-
-float Coin::GetSunScale()
+void Coin::StartFade()  // 上游写在 ScoreCoin 与 UpdateFade 之间，测试版那里只有两行空位（423、424）；Collect（四处呼叫它）与 GetSunValue 之间有 7 行（1292～1298）＝空行、4 行的定义、空行、GetSunValue 的首行。测试版没有它的函数体
 {
-    return mType == CoinType::COIN_SMALLSUN ? 0.5f : mType == CoinType::COIN_LARGESUN ? 2.0f : 1.0f;
+    mFadeCount = 15;
+}
+int Coin::GetSunValue()  //0x4329A0
+{
+    if (mType == CoinType::COIN_SUN)
+    {
+        return 25;
+    }
+    else if (mType == CoinType::COIN_SMALLSUN)
+    {
+        return 15;
+    }
+    else if (mType == CoinType::COIN_LARGESUN)
+    {
+        return 50;
+    }
+    else
+    {
+        return 0;
+    }
 }
 
-//0x4329A0
-int Coin::GetSunValue()
-{
-    return mType == CoinType::COIN_SUN ? 25 : mType == CoinType::COIN_SMALLSUN ? 15 : mType == CoinType::COIN_LARGESUN ? 50 : 0;
-}
 
 //0x4329D0
-int Coin::GetCoinValue(CoinType theCoinType)
+int Coin::GetCoinValue(CoinType theType)  // 名字照测试版 PDB：theCoinType→theType
 {
-    return theCoinType == CoinType::COIN_SILVER ? 1 : theCoinType == CoinType::COIN_GOLD ? 5 : theCoinType == CoinType::COIN_DIAMOND ? 100 : 0;
-}
+    if (theType == CoinType::COIN_SILVER)  // [1051] 原为一串 ?:。原版内联处（UpdateGoldMagnetShroom 462761～46278B）每一种各自 mov ecx,常数 / jmp，最后 xor ecx,ecx：逐个 if 返回常数
+        return 1;
 
-//0x432A00
-void Coin::PlayLaunchSound()
+
+    if (theType == CoinType::COIN_GOLD)
+    {
+        return 5;
+    }
+    if (theType == CoinType::COIN_DIAMOND)
+        return 100;
+    return 0;
+
+
+
+
+
+}
+float Coin::GetSunScale()
+{
+    // [1051] 原为 return mType == COIN_SMALLSUN ? 0.5f : mType == COIN_LARGESUN ? 2.0f : 1.0f;。原版在 Coin::UpdateCollected 里内联
+    //        （431449 cmp eax,5 / 431470 cmp eax,6），?: 的写法函数体要经堆栈上的暂存 float 舍入一次（push ecx / fstp / fld / pop ecx），
+    //        只在较热的调用点内联；if/return 的写法没有那一次舍入（小型 LTCG 实验如此，同 ClampFloat）。结果相同。
+    if (mType == CoinType::COIN_SMALLSUN)
+    {
+        return 0.5f;
+    }
+    else if (mType == CoinType::COIN_LARGESUN)
+    {
+        return 2.0f;
+    }
+    else
+    {
+        return 1.0f;
+    }
+}
+void Coin::PlayLaunchSound()  //0x432A00
 {
     if (mType == CoinType::COIN_DIAMOND || 
         mType == CoinType::COIN_CHOCOLATE || 
@@ -1313,9 +1380,7 @@ void Coin::PlayLaunchSound()
         mApp->PlayFoley(FoleyType::FOLEY_CHIME);
     }
 }
-
-//0x432A90
-void Coin::PlayGroundSound()
+void Coin::PlayGroundSound()  //0x432A90
 {
     if (mType == CoinType::COIN_GOLD)
     {
@@ -1323,65 +1388,45 @@ void Coin::PlayGroundSound()
         return;
     }
 }
-
 void Coin::PlayCollectSound()
 {
     if (mType == CoinType::COIN_USABLE_SEED_PACKET)
     {
         mApp->PlaySample(SOUND_SEEDLIFT);
-        return;
     }
-
-    if (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD)
+    else if (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD)
     {
         mApp->PlayFoley(FoleyType::FOLEY_COIN);
-        return;
     }
-
-    if (mType == CoinType::COIN_DIAMOND)
+    else if (mType == CoinType::COIN_DIAMOND)
     {
         mApp->PlaySample(SOUND_DIAMOND);
-        return;
     }
-
-    if (IsSun())
+    else if (IsSun())
     {
         mApp->PlayFoley(FoleyType::FOLEY_SUN);
-        return;
     }
-
-    if (mType == CoinType::COIN_CHOCOLATE || 
-        mType == CoinType::COIN_PRESENT_PLANT || 
-        IsPresentWithAdvice() || 
-        mType == CoinType::COIN_AWARD_PRESENT || 
+    else if (mType == CoinType::COIN_CHOCOLATE ||
+        mType == CoinType::COIN_PRESENT_PLANT ||
+        IsPresentWithAdvice() ||
+        mType == CoinType::COIN_AWARD_PRESENT ||
         mType == CoinType::COIN_AWARD_CHOCOLATE)
     {
         mApp->PlayFoley(FoleyType::FOLEY_PRIZE);
-        return;
     }
-
-    if (IsSun())
+    else if (IsSun())
     {
         mApp->PlayFoley(FoleyType::FOLEY_SUN);
     }
 }
-
-void Coin::DroppedUsableSeed()
+void Coin::MouseDown(int x, int y, int theClickCount)  //0x432C00
 {
-    mIsBeingCollected = false;
-
-    if (mTimesDropped == 0)
+    if (mBoard == NULL || mBoard->mPaused || mApp->mGameScene != GameScenes::SCENE_PLAYING)  // [1051] mBoard == NULL 在这个函数里：测试版 431D6B～431D70（第 1422 行）；1051 的这个比较在呼叫端 412172，这里 432C1D 起从 mBoard->mPaused 开始
     {
-        mDisappearCounter = min(mDisappearCounter, 1200);
+        return;
     }
 
-    mTimesDropped++;
-}
-
-//0x432C00
-void Coin::MouseDown(int x, int y, int theClickCount)
-{
-    if (mBoard == nullptr || mBoard->mPaused || mApp->mGameScene != GameScenes::SCENE_PLAYING || mDead)
+    if (mDead)
     {
         return;
     }
@@ -1397,9 +1442,13 @@ void Coin::MouseDown(int x, int y, int theClickCount)
         }
     }
 }
+Coin::~Coin()
+{
+    AttachmentDie(mAttachmentID);
+}
 
-//0x432DD0
-void Coin::Die()
+
+void Coin::Die()  //0x432DD0
 {
     TOD_ASSERT(!mBoard || mBoard->mCursorObject->mCoinID != (CoinID)mBoard->mCoins.DataArrayGetID(this));
 
@@ -1407,13 +1456,12 @@ void Coin::Die()
     AttachmentDie(mAttachmentID);
 }
 
-//0x432E20
-bool Coin::MouseHitTest(int theX, int theY, HitResult* theHitResult)
+bool Coin::MouseHitTest(int theX, int theY, HitResult* theHitResult)  //0x432E20
 {
     int aOffsetY = 0;
     if (mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_AWARD_PRESENT || IsPresentWithAdvice())
     {
-        aOffsetY = -20;
+        aOffsetY = -PRESENT_OFFSET_Y;
     }
 
     int aExtraClickSize = 0;
@@ -1428,39 +1476,49 @@ bool Coin::MouseHitTest(int theX, int theY, HitResult* theHitResult)
         aExtraClickSize = 15;
     }
 
-    bool aCanHitCoin = true;
-    if (mDead || mIsBeingCollected)
-    {
-        aCanHitCoin = false;
-    }
-    if (mType == CoinType::COIN_USABLE_SEED_PACKET && mBoard)
-    {
-        if (mBoard->mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL && !mApp->IsWhackAZombieLevel())
-        {
-            aCanHitCoin = false;
-        }
-    }
-
-    if (aCanHitCoin &&
+    // 测试版 4302D0 的行号是一个旗标：第 1483／1485、1487／1489、1491 行三个判断，第 1497 行存座标比较，第 1506 行才判断；编译器把它消掉，1051：432E9E cmp [edx+38h],bl / jne 432F6D、
+    // 432EA7 cmp [edx+50h],bl / jne 432F6D 直接跳到“没点中”；种子包那一段 432ECE je 432F6D，其余跳到 432ED4 开始比较座标
+    // [1051] 原为两个 Y 条件直接读 mPosY。原版 432F25 fld aOffsetY / 432F29 fld st0 / 432F2B fadd [edx+28h]（mPosY 是记忆体运算元）：
+    //        不带 LTCG 编译时要经由引用读 mPosY 才是这个次序；整个建置里直接读也编成这样（对照建置）。同一个成员，数值不变
+    const float& aPosY = mPosY;
+    if (!mDead && !mIsBeingCollected &&
+        (mType != CoinType::COIN_USABLE_SEED_PACKET || mBoard == NULL ||
+            mBoard->mCursorObject->mCursorType == CursorType::CURSOR_TYPE_NORMAL || mApp->IsWhackAZombieLevel()) &&
         theX >= mPosX - aExtraClickSize &&
         theX < mPosX + mWidth + aExtraClickSize &&
-        theY >= mPosY + aOffsetY - aExtraClickSize &&
-        theY < mPosY + mHeight + aOffsetY + aExtraClickSize + aExtraClickHeight)
+        theY >= aPosY + aOffsetY - aExtraClickSize &&
+        theY < aPosY + mHeight + aOffsetY + aExtraClickSize + aExtraClickHeight)
     {
         theHitResult->mObject = this;
         theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_COIN;
         return true;
     }
 
-    theHitResult->mObject = nullptr;
+    theHitResult->mObject = NULL;
     theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_NONE;
     return false;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 //0x432F80
 bool Coin::IsLevelAward()
 {
-    return 
+    if (
         mType == CoinType::COIN_FINAL_SEED_PACKET || 
         mType == CoinType::COIN_TROPHY || 
         mType == CoinType::COIN_AWARD_SILVER_SUNFLOWER || 
@@ -1475,45 +1533,70 @@ bool Coin::IsLevelAward()
         mType == CoinType::COIN_AWARD_MONEY_BAG || 
         mType == CoinType::COIN_AWARD_BAG_DIAMOND || 
         mType == CoinType::COIN_AWARD_PRESENT || 
-        mType == CoinType::COIN_AWARD_CHOCOLATE;
+        mType == CoinType::COIN_AWARD_CHOCOLATE)
+    {
+        return true;
+    }
+
+    return false;
 }
 
-//0x432FE0
-bool Coin::CoinGetsBouncyArrow()
+bool Coin::CoinGetsBouncyArrow()  //0x432FE0
 {
     if (IsLevelAward())
         return true;
 
-    if (mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD)
-    {
-        if (mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel == 11 && !mBoard->mDroppedFirstCoin)
-        {
-            return true;
-        }
-    }
+    // [1051] 原为 if (银币或金币) { if (…) return true; } return IsPresentWithAdvice();。原版 432FE9 je / 432FEB mov al,1 / ret：
+    //        测试版第 1551、1553 行是巢状的两个 if，return true 在第 1555 行；后面是第 1559／1561 行的 if 与第 1564 行的 return false
+    if ((mType == CoinType::COIN_SILVER || mType == CoinType::COIN_GOLD) && mApp->IsFirstTimeAdventureMode() && mBoard && mBoard->mLevel == 11 && !mBoard->mDroppedFirstCoin)
+        return true;
 
-    return IsPresentWithAdvice();
+    if (IsPresentWithAdvice())
+        return true;
+    return false;
 }
+
+
+
+
+
+
+
 
 //0x433050
 int Coin::GetDisappearTime()
 {
     int aTime = 750;
-
     if (mType == CoinType::COIN_DIAMOND || mType == CoinType::COIN_PRESENT_PLANT || mType == CoinType::COIN_CHOCOLATE || mHasBouncyArrow)
     {
         aTime = 1500;
     }
 
-    if ((mApp->IsScaryPotterLevel() || mApp->IsSlotMachineLevel()) && mType == CoinType::COIN_USABLE_SEED_PACKET)
+
+    if (mApp->IsScaryPotterLevel() || mApp->IsSlotMachineLevel())
     {
-        aTime = 1500;
+        if (mType == CoinType::COIN_USABLE_SEED_PACKET)
+        {
+            aTime = 1500;
+        }
     }
 
     if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
     {
+
         aTime = 6000;
     }
 
     return aTime;
+}
+
+void Coin::DroppedUsableSeed()
+{
+    mIsBeingCollected = false;
+    if (mTimesDropped == 0)
+    {
+
+        mDisappearCounter = min(mDisappearCounter, 1200);
+    }
+    mTimesDropped++;
 }

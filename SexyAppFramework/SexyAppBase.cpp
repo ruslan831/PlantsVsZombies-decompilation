@@ -1,4 +1,4 @@
-//#define SEXY_TRACING_ENABLED
+﻿//#define SEXY_TRACING_ENABLED
 //#define SEXY_PERF_ENABLED
 //#define SEXY_MEMTRACE
 
@@ -34,6 +34,7 @@
 #include "ResourceManager.h"
 #include "BassMusicInterface.h"
 #include "AutoCrit.h"
+#include "SexyCache.h"
 #include "Debug.h"
 #include "../PakLib/PakInterface.h"
 #include <string>
@@ -283,6 +284,9 @@ SexyAppBase::SexyAppBase()
 	mRecommendedVidMemory3D = 14;
 	mRelaxUpdateBacklogCount = 0;
 	mWidescreenAware = false;
+	// 【会改变行为】照 1051 的构造函数（543B10，3,628 字节，除位址栏位外与 1051 相同）：上游没有的成员 mWidescreenTranslate（+5D9h；名字照测试版 PDB）设成 true；
+	//        上游在这个函数里还有 SetString(DIALOG_BUTTON_OK／CANCEL) 两句，1051 没有。
+	mWidescreenTranslate = true;
 	mEnableWindowAspect = false;
 	mWindowAspect.Set(4, 3);
 	mIsWideWindow = false;
@@ -299,9 +303,6 @@ SexyAppBase::SexyAppBase()
 		mAdd8BitMaxTable[i] = 255;
 	
 	// Set default strings.  Init could read in overrides from partner.xml
-	SetString("DIALOG_BUTTON_OK",		L"OK");
-	SetString("DIALOG_BUTTON_CANCEL",	L"CANCEL");
-
 	SetString("UPDATE_CHECK_TITLE",		L"Update Check");
 	SetString("UPDATE_CHECK_BODY",		L"Checking if there are any updates available for this product ...");
 
@@ -541,6 +542,8 @@ bool SexyAppBase::AppCanRestore()
 {
 	return !mIsDisabled;
 }
+
+// OverrideWindowProc 定义在档尾（CleanSharedImages 之后）
 
 bool SexyAppBase::ReadDemoBuffer(std::string &theError)
 {
@@ -1571,6 +1574,7 @@ bool SexyAppBase::RegistryWriteData(const std::string& theValueName, const uchar
 	return RegistryWrite(theValueName, REG_BINARY, (uchar*) theValue, theLength);
 }
 
+//0x549940
 void SexyAppBase::WriteToRegistry()
 {	
 	RegistryWriteInteger("MusicVolume", (int) (mMusicVolume * 100));
@@ -1740,11 +1744,14 @@ bool SexyAppBase::RegistryGetSubKeys(const std::string& theKeyName, StringVector
 	}
 }
 
+//0x549F50
 bool SexyAppBase::RegistryRead(const std::string& theValueName, ulong* theType, uchar* theValue, ulong* theLength)
 {
 	return RegistryReadKey(theValueName, theType, theValue, theLength, HKEY_CURRENT_USER);
 }
 
+// [1051] SexyApp::ReadFromRegistry（5D1D90）以 HKEY_LOCAL_MACHINE 直接呼叫这里七次，theKey 因此是真的堆栈参数
+//0x549F70
 bool SexyAppBase::RegistryReadKey(const std::string& theValueName, ulong* theType, uchar* theValue, ulong* theLength, HKEY theKey)
 {
 	if (mRegKey.length() == 0)
@@ -1926,6 +1933,7 @@ void SexyAppBase::ReadFromRegistry()
 		RegistryWriteInteger("InProgress", 1);	
 }
 
+//0x54A9D0
 bool SexyAppBase::WriteBytesToFile(const std::string& theFileName, const void *theData, unsigned long theDataLen)
 {
 	if (mPlayingDemoBuffer)
@@ -1973,20 +1981,18 @@ bool SexyAppBase::WriteBytesToFile(const std::string& theFileName, const void *t
 		mDemoBuffer.WriteNumBits(1, 1); // success
 	}
 
+	// [1051] 原版 54AB21～54AC31：写进 SexyCache。第一个字节是 1（档案存在），数据接在后面（memcpy 的目的是 aSetData + 1）
 	if (mSexyCacheBuffers && mWriteToSexyCache)
 	{
-		GetFullPath(theFileName);
-		/*
-		unsigned char* aSetData = (unsigned char*)gSexyCache->AllocSetData(GetFullPath(theFileName), "Buffer", theDataLen + 1);
-		if (aSetData)
+		uchar* aSetData = (uchar*)gSexyCache.AllocSetData(GetFullPath(theFileName), "Buffer", theDataLen + 1);
+		if (aSetData != NULL)
 		{
 			*aSetData = 1;
-			memcpy(aSetData, theData, theDataLen);
-			gSexyCache->SetData(aSetData);
-			gSexyCache->FreeSetData(aSetData);
-			gSexyCache->SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));
+			memcpy(aSetData + 1, theData, theDataLen);
+			gSexyCache.SetData(aSetData);
+			gSexyCache.FreeSetData(aSetData);
+			gSexyCache.SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));  // 参数次序：路径、类型、依赖的档案（见 SexyCache.h）
 		}
-		*/
 	}
 
 	return true;
@@ -1997,7 +2003,7 @@ bool SexyAppBase::WriteBufferToFile(const std::string& theFileName, const Buffer
 	return WriteBytesToFile(theFileName,theBuffer->GetDataPtr(),theBuffer->GetDataLen());
 }
 
-
+//0x54AC80
 bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo)
 {
 	if ((mPlayingDemoBuffer) && (!dontWriteToDemo))
@@ -2025,6 +2031,20 @@ bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* the
 	}
 	else
 	{
+		// [1051] 原版 54AD3A～54AE52：先向 SexyCache 要；第一个字节是 0 表示档案不存在（直接回传 false，不释放），否则数据接在后面
+		uchar* aCacheData;
+		int aCacheDataSize;
+		if (mSexyCacheBuffers && gSexyCache.GetData(GetFullPath(theFileName), "Buffer", (void**)&aCacheData, &aCacheDataSize))
+		{
+			if (*aCacheData == 0)
+				return false;
+
+			theBuffer->Clear();
+			theBuffer->SetData(aCacheData + 1, aCacheDataSize - 1);
+			gSexyCache.FreeGetData(aCacheData);
+			return true;
+		}
+
 		PFILE* aFP = p_fopen(theFileName.c_str(), "rb");
 
 		if (aFP == NULL)
@@ -2034,7 +2054,20 @@ bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* the
 				WriteDemoTimingBlock();
 				mDemoBuffer.WriteNumBits(0, 1);
 				mDemoBuffer.WriteNumBits(DEMO_FILE_READ, 5);
-				mDemoBuffer.WriteNumBits(0, 1); // failure				
+				mDemoBuffer.WriteNumBits(0, 1); // failure
+			}
+
+			// [1051] 原版 54AEAE～54AF9D：把“档案不存在”写进 SexyCache（只有一个字节 0）。条件的次序和 WriteBytesToFile 相反
+			if (mWriteToSexyCache && mSexyCacheBuffers)
+			{
+				uchar* aSetData = (uchar*)gSexyCache.AllocSetData(GetFullPath(theFileName), "Buffer", 1);
+				if (aSetData != NULL)
+				{
+					*aSetData = 0;
+					gSexyCache.SetData(aSetData);
+					gSexyCache.FreeSetData(aSetData);
+					gSexyCache.SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));  // 参数次序：路径、类型、依赖的档案（见 SexyCache.h）
+				}
 			}
 
 			return false;
@@ -2051,6 +2084,20 @@ bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* the
 
 		theBuffer->Clear();
 		theBuffer->SetData(aData, aFileSize);
+
+		// [1051] 原版 54B013～54B13A：读到的档案写进 SexyCache（内容和 WriteBytesToFile 相同，两个条件的次序相反）
+		if (mWriteToSexyCache && mSexyCacheBuffers)
+		{
+			uchar* aSetData = (uchar*)gSexyCache.AllocSetData(GetFullPath(theFileName), "Buffer", aFileSize + 1);
+			if (aSetData != NULL)
+			{
+				*aSetData = 1;
+				memcpy(aSetData + 1, aData, aFileSize);
+				gSexyCache.SetData(aSetData);
+				gSexyCache.FreeSetData(aSetData);
+				gSexyCache.SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));  // 参数次序：路径、类型、依赖的档案（见 SexyCache.h）
+			}
+		}
 
 		if ((mRecordingDemoBuffer) && (!dontWriteToDemo))
 		{
@@ -2287,6 +2334,12 @@ bool SexyAppBase::DoUpdateFrames()
 
 bool gIsFailing = false;
 
+// 【会改变行为】照 1051（54BAE0，406 字节）还原；和上游、公开的 1.30 的差别：
+//        1. 重试时它们有一段“重新检查分辨率”（窗口比桌面大时弹出提示并关闭，或改成全屏），1051 没有；
+//        2. 计时用 timeGetTime()（54BB6A），它们用 GetTickCount()；
+//        3. mWidgetManager->mImage = NULL;（54BBB1）在 aRetryTick = aTick;（54BBB4）之前，它们在之后（结果相同）。
+//        测试版 1029 的 556D70 也是这样。
+ 
 void SexyAppBase::Redraw(Rect* theClipRect)
 {
 	SEXY_AUTO_PERF("SexyAppBase::Redraw");
@@ -2314,29 +2367,12 @@ void SexyAppBase::Redraw(Rect* theClipRect)
 		ZeroMemory(&aWindowPlacement, sizeof(aWindowPlacement));
 		aWindowPlacement.length = sizeof(aWindowPlacement);
 		::GetWindowPlacement(mHWnd, &aWindowPlacement);
-		
-		DWORD aTick = GetTickCount();
+
+		DWORD aTick = timeGetTime();
 		if ((mActive || (aTick-aRetryTick>1000 && mIsPhysWindowed)) && (aWindowPlacement.showCmd != SW_SHOWMINIMIZED) && (!mMinimized))
 		{
-			aRetryTick = aTick;
-
 			mWidgetManager->mImage = NULL;
-
-			// Re-check resolution at this point, because we hit here when you change your resolution.
-			if (((mWidth >= GetSystemMetrics(SM_CXFULLSCREEN)) || (mHeight >= GetSystemMetrics(SM_CYFULLSCREEN))) && (mIsWindowed))
-			{
-				if (mForceWindowed)
-				{
-					Popup(GetString("PLEASE_SET_COLOR_DEPTH", _S("Please set your desktop color depth to 16 bit."))); 
-					Shutdown();
-					return;
-				}
-				mForceFullscreen = true;
-
-				SwitchScreenMode(false);
-				return;
-			}
-
+			aRetryTick = aTick;
 
 			int aResult = InitDDInterface();
 
@@ -2433,6 +2469,19 @@ static void CalculateFPS()
 		//gFPSImage->GenerateDDSurface();
 		gFPSImage->mBitsChangedCount++;
 	}
+
+	// 【会改变行为】照 1051（54BF7A～54C064；测试版 547D62 起）：FPS 图片最下面多画一条 2 像素的色条，偶数帧绿、奇数帧红；
+	//        mYieldMainThread 为真时只有左半边上色、右半边涂黑。CalculateFPS（54BC80，1,041 字节）除位址栏位外与 1051 相同
+	Graphics aDrawG(gFPSImage);
+	aDrawG.SetColor((gFrameCount % 2 == 0) ? 0x00FF00 : 0xFF0000);
+	if (gSexyAppBase->mYieldMainThread)
+	{
+		aDrawG.FillRect(0, gFPSImage->GetHeight() - 2, gFPSImage->GetWidth() / 2, 2);
+		aDrawG.SetColor(0x000000);
+		aDrawG.FillRect(gFPSImage->GetWidth() / 2, gFPSImage->GetHeight() - 2, gFPSImage->GetWidth() / 2, 2);
+	}
+	else
+		aDrawG.FillRect(0, gFPSImage->GetHeight() - 2, gFPSImage->GetWidth(), 2);
 }
 
 ///////////////////////////// FPS Stuff to draw mouse coords
@@ -2567,6 +2616,7 @@ static void UpdateScreenSaverInfo(DWORD theTick)
 		gScreenSaverActive = true;
 }
 
+//0x54C650
 bool SexyAppBase::DrawDirtyStuff()
 {
 	SEXY_AUTO_PERF("SexyAppBase::DrawDirtyStuff");
@@ -2602,7 +2652,8 @@ bool SexyAppBase::DrawDirtyStuff()
 	if (aStartTime-aPeriodicTick > 1000)
 	{
 		aPeriodicTick = aStartTime;
-		UpdateScreenSaverInfo(aStartTime);
+		// [1051] 54C739：原版这里只记下时间，不调用 UpdateScreenSaverInfo
+		//UpdateScreenSaverInfo(aStartTime);
 	}
 
 	if (gScreenSaverActive)
@@ -2704,6 +2755,7 @@ bool SexyAppBase::DrawDirtyStuff()
 	}
 }
 
+//0x54C950
 void SexyAppBase::LogScreenSaverError(const std::string &theError)
 {
 	static bool firstTime = true;
@@ -2712,7 +2764,10 @@ void SexyAppBase::LogScreenSaverError(const std::string &theError)
 	const char *aFlag = firstTime?"w":"a+";
 	firstTime = false;
 
-	FILE *aFile = fopen("ScrError.txt",aFlag);
+	// [1051] 54C9B4～54CA3F：文件名是 GetAppDataFolder() + "ScrError.txt"，打开之前先 MkDir(GetAppDataFolder())
+	std::string aFileName = GetAppDataFolder() + "ScrError.txt";
+	MkDir(GetAppDataFolder());
+	FILE *aFile = fopen(aFileName.c_str(),aFlag);
 	if (aFile != NULL)
 	{
 		fprintf(aFile,"%s %s %u\n",theError.c_str(),_strtime(aBuf),GetTickCount());
@@ -3240,7 +3295,8 @@ static bool ScreenSaverWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 
 		case WM_SYSCOMMAND:
 		{
-			switch (wParam)
+			// 【会改变行为】照 1051（54DCA7 的 and eax, 0FFF0h；测试版 53C5ED）：先遮掉 SC_ 值的低 4 位再比。ScreenSaverWindowProc（54DB00）除位址栏位外与 1051 相同
+			switch (wParam & 0xFFF0)
 			{
 				case SC_CLOSE:
 				case SC_SCREENSAVE:
@@ -3387,7 +3443,14 @@ LRESULT CALLBACK SexyAppBase::WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 			return aResult;
 	}
 
-	SexyAppBase* aSexyApp = (SexyAppBase*) GetWindowLong(hWnd, GWL_USERDATA);	
+	SexyAppBase* aSexyApp = (SexyAppBase*) GetWindowLong(hWnd, GWL_USERDATA);
+	// [1051] 54DFE1～54E00B：switch 之前先给虚表 +188h 的钩子处理
+	if (aSexyApp != NULL)
+	{
+		LRESULT aResult = 0;
+		if (aSexyApp->OverrideWindowProc(hWnd, uMsg, wParam, lParam, &aResult))
+			return aResult;
+	}
 	switch (uMsg)
 	{		
 //  TODO: switch to killfocus/setfocus?
@@ -3429,6 +3492,7 @@ LRESULT CALLBACK SexyAppBase::WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 	case WM_CHAR:	
 	case WM_CLOSE:
 	case WM_MOUSEWHEEL:
+	case WM_SIZING:
 	case WM_DISPLAYCHANGE:
 	case WM_SYSCOLORCHANGE:
 		{
@@ -3600,9 +3664,42 @@ LRESULT CALLBACK SexyAppBase::WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 					aSexyApp->mDeferredMessages.push_back(msg);
 				}
 
-				if (uMsg == WM_SIZE)
+				if (uMsg == WM_SIZING)
+				{
+					// 【会改变行为】照 1051（54E6A9 起；测试版 54DE55）：拖动窗口边框时让客户区保持 mWindowAspect 的比例，宽高不超过屏幕。
+					//        比例要用 Ratio 的运算符写：原版在 max／min 展开后把乘除各重算一次（54E716、54E72E、54E752、54E76A 四次 idiv）
+					if (aSexyApp->mWidescreenAware)
+					{
+						RECT aWindowRect;
+						GetWindowRect(hWnd, &aWindowRect);
+						RECT aClientRect;
+						GetClientRect(hWnd, &aClientRect);
+						RECT* aRect = (RECT*) lParam;
+						aClientRect.right += (aRect->right - aRect->left) - (aWindowRect.right - aWindowRect.left);
+						aClientRect.bottom += (aRect->bottom - aRect->top) - (aWindowRect.bottom - aWindowRect.top);
+						int aWidth = min(max(aClientRect.right, aClientRect.bottom * aSexyApp->mWindowAspect), GetSystemMetrics(SM_CXSCREEN));
+						int aHeight = aWidth / aSexyApp->mWindowAspect;
+						if (aHeight > GetSystemMetrics(SM_CYSCREEN))
+						{
+							aHeight = GetSystemMetrics(SM_CYSCREEN);
+							aWidth = aHeight * aSexyApp->mWindowAspect;
+						}
+						aRect->right += aWidth - aClientRect.right;
+						aRect->bottom += aHeight - aClientRect.bottom;
+					}
+				}
+				else if (uMsg == WM_SIZE)
 				{
 					aSexyApp->mPhysMinimized = wParam == SIZE_MINIMIZED;
+					// 【会改变行为】照 1051（54E7E9～54E856；测试版 54DF91）：窗口还原时重算呈现矩形（WindowResize，5629B0）、更新鼠标来源矩形并重画
+					if ((wParam == SIZE_RESTORED) && (aSexyApp->mWidescreenAware))
+					{
+						RECT aRect;
+						GetClientRect(hWnd, &aRect);
+						aSexyApp->mDDInterface->WindowResize(aRect.right, aRect.bottom);
+						aSexyApp->mWidgetManager->mMouseSourceRect = aSexyApp->mDDInterface->mPresentationRect;
+						InvalidateRect(hWnd, NULL, FALSE);
+					}
 				}
 				else if (uMsg == WM_SYSKEYDOWN)
 				{
@@ -3652,15 +3749,26 @@ LRESULT CALLBACK SexyAppBase::WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 
 
 	case WM_SYSCOMMAND:
-		if (wParam==SC_MONITORPOWER)
+		// 【会改变行为】照 1051（54E2D8；测试版 54DAFE）：先遮掉 SC_ 值的低 4 位再比
+		if ((wParam & 0xFFF0)==SC_MONITORPOWER)
 		{
 			gPowerSaveTick = GetTickCount();
 			if (aSexyApp!=NULL && (!aSexyApp->mAllowMonitorPowersave || !aSexyApp->mLoaded))
 				return FALSE;
 		}
-		if (wParam==SC_SCREENSAVE && aSexyApp!=NULL && (!aSexyApp->mLoaded || !aSexyApp->mIsPhysWindowed))
+		if ((wParam & 0xFFF0)==SC_SCREENSAVE && aSexyApp!=NULL && (!aSexyApp->mLoaded || !aSexyApp->mIsPhysWindowed))
 			return FALSE;
 
+		break;
+
+	case WM_POWERBROADCAST:
+		// 【会改变行为】照 1051（54E3AE～54E3E5，先比 PBT_APMQUERYSTANDBY；测试版 54DBAD）：不允许省电、还没载入完或不是窗口模式时，
+		//        拒绝系统待机／休眠（回传 BROADCAST_QUERY_DENY）。WindowProc（54DF60，2,488 字节）除位址栏位外与 1051 相同
+		if ((wParam == PBT_APMQUERYSTANDBY) || (wParam == PBT_APMQUERYSUSPEND))
+		{
+			if (aSexyApp!=NULL && (!aSexyApp->mAllowMonitorPowersave || !aSexyApp->mLoaded || !aSexyApp->mIsPhysWindowed))
+				return BROADCAST_QUERY_DENY;
+		}
 		break;
 
 /*	case WM_DISPLAYCHANGE:
@@ -3723,18 +3831,30 @@ LRESULT CALLBACK SexyAppBase::WindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LP
 		return DefWindowProcA(hWnd, uMsg, wParam, lParam);
 }
 
+//0x54EAE0
 void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
 {
 	if (theType==0) // bring to front message
 	{
+		// [1051] 54EAF5：窗口被禁用（例如有模态对话框）时什么都不做
+		if (!::IsWindowEnabled(mHWnd))
+			return;
+
 		WINDOWPLACEMENT aWindowPlacement;
 		aWindowPlacement.length = sizeof(WINDOWPLACEMENT);
-		GetWindowPlacement(mHWnd, &aWindowPlacement);		
+		GetWindowPlacement(mHWnd, &aWindowPlacement);
 
 		if (aWindowPlacement.showCmd == SW_SHOWMINIMIZED)
 			ShowWindow(mHWnd, SW_RESTORE);
 
 		::SetForegroundWindow(mHWnd);
+		// [1051] 54EB43
+		::SetActiveWindow(mHWnd);
+	}
+	else if (theType==1)
+	{
+		// [1051] 54EB50～54EB68：PostMessageA(HWND_BROADCAST, theParam, mHWnd, -1)
+		::PostMessageA(HWND_BROADCAST, theParam, (WPARAM)mHWnd, -1);
 	}
 }
 
@@ -4047,11 +4167,14 @@ bool SexyAppBase::IsAltKeyUsed(WPARAM wParam)
 	}
 }
 
+//0x54FAB0
 bool SexyAppBase::DebugKeyDown(int theKey)
 {
 	if ((theKey == 'R') && (mWidgetManager->mKeyDown[KEYCODE_MENU]))
-	{	
-#ifndef RELEASEFINAL
+	{
+		// [1051] 54FAF2～54FAFF：原版这里是空的（按 R 只取一次 mWidgetManager 就返回 false），
+		// 和公开框架 1.30 定义了 RELEASEFINAL 时一样；F10 那一支（54FC51～54FC54）也只剩 return true
+#if 0
 		if (ReparseModValues())
 			PlaySoundA("c:\\windows\\media\\Windows XP Menu Command.wav", NULL, SND_ASYNC);				
 		else
@@ -4100,7 +4223,7 @@ bool SexyAppBase::DebugKeyDown(int theKey)
 	}
 	else if (theKey == VK_F10)
 	{
-#ifndef RELEASEFINAL
+#if 0
 		if (mWidgetManager->mKeyDown[KEYCODE_CONTROL])
 		{
 			if (mUpdateMultiplier==0.25)
@@ -4932,6 +5055,7 @@ void SexyAppBase::StartLoadingThread()
 		_beginthread(LoadingThreadProcStub, 0, this);
 	}
 }
+//0x551400
 void SexyAppBase::CursorThreadProc()
 {
 	::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
@@ -4968,7 +5092,8 @@ void SexyAppBase::CursorThreadProc()
 			(aCursorPos.y != aLastCursorPos.y))
 		{	
 			DWORD aTimeNow = timeGetTime();
-			if (aTimeNow - mNextDrawTick > mDDInterface->mMillisecondsPerFrame + 5)
+			// [1051] 551493：先看 gIsFailing（6A9EF7），失败状态下不直接画光标
+			if (!gIsFailing && aTimeNow - mNextDrawTick > mDDInterface->mMillisecondsPerFrame + 5)
 			{
 				// Do the special drawing if we are rendering at less than full framerate				
 				mDDInterface->SetCursorPos(aCursorPos.x, aCursorPos.y);
@@ -5603,8 +5728,17 @@ int SexyAppBase::InitDDInterface()
 	DemoSyncRefreshRate();
 	if ( DDInterface::RESULT_OK == aResult )
 	{
-		mScreenBounds.mX = ( mWidth - mDDInterface->mWidth ) / 2;
-		mScreenBounds.mY = ( mHeight - mDDInterface->mHeight ) / 2;
+		// 【会改变行为】1051（5521F0）先看 mWidescreenTranslate（+5D9h），为真才把 mScreenBounds 居中，否则设成 0；公开框架 1.30 无条件居中
+		if (mWidescreenTranslate)
+		{
+			mScreenBounds.mX = ( mWidth - mDDInterface->mWidth ) / 2;
+			mScreenBounds.mY = ( mHeight - mDDInterface->mHeight ) / 2;
+		}
+		else
+		{
+			mScreenBounds.mX = 0;
+			mScreenBounds.mY = 0;
+		}
 		mScreenBounds.mWidth = mDDInterface->mWidth;
 		mScreenBounds.mHeight = mDDInterface->mHeight;
 		mWidgetManager->Resize(mScreenBounds, mDDInterface->mPresentationRect);
@@ -6319,6 +6453,14 @@ void SexyAppBase::Init()
 
 	InitHook();
 
+	// [1051] 原版在 InitHook()（5543F5 call edx，虚表 +4Ch）之后、mInitialized = true（554479
+	// mov byte ptr [ebx+348h],1）之前还有一句：5543F7 push "English_United States" / 554408 push "LOCALE"
+	// / 554444 call 552920（GetString）/ 554452 call 5B01B0。上游的框架（1.3 版）没有这一段。
+	// 推测 Common.cpp 的数字格式部分（NumberLocale 的全局变量、CommaSeperate）把 libcpmt 的 locale 成员（非 LTCG 的机器码）拉进连结，
+	// 那些成员按标准呼叫惯例引用 std::string 的 begin／end／append(n, ch) 等 COMDAT，LTCG 因此不能替它们自订传参：整个部分都拿掉时，这些函数和
+	// 游戏本体里呼叫它们的地方都跟着变；只拿掉这一句（连同 SetNumberLocale 的定义）时都不变（对照建置）。
+	SetNumberLocale(GetString("LOCALE", "English_United States"));
+
 	mInitialized = true;
 }
 
@@ -6413,19 +6555,30 @@ void SexyAppBase::EnableCustomCursors(bool enabled)
 	EnforceCursor();
 }
 
+// [1051] 原版 5548E0：比 1.30 多了 SexyCache 的读写（DDImage::ReadFromCache 586050、WriteToCache 586230；名字有测试版的公开符号 ?ReadFromCache@DDImage@Sexy@@…、?WriteToCache@DDImage@Sexy@@… 为证）。
+//        先用 GetFullPath(theFileName) 和类型 "GetImage" 向缓存要，要到就直接回传；
+//        照常载入之后，mWriteToSexyCache（+504h）为真才经虚表 +C8h 把图片写进缓存
+//0x5548E0
 Sexy::DDImage* SexyAppBase::GetImage(const std::string& theFileName, bool commitBits)
-{	
+{
+	DDImage* aCachedImage = DDImage::ReadFromCache(GetFullPath(theFileName), "GetImage");
+	if (aCachedImage != NULL)
+		return aCachedImage;
+
 	ImageLib::Image* aLoadedImage = ImageLib::GetImage(theFileName, true);
-	
+
 	if (aLoadedImage == NULL)
-		return NULL;	
+		return NULL;
 
 	DDImage* anImage = new DDImage(mDDInterface);
 	anImage->mFilePath = theFileName;
 	anImage->SetBits(aLoadedImage->GetBits(), aLoadedImage->GetWidth(), aLoadedImage->GetHeight(), commitBits);	
 	anImage->mFilePath = theFileName;
 	delete aLoadedImage;
-	
+
+	if (mWriteToSexyCache)
+		anImage->WriteToCache(GetFullPath(theFileName), "GetImage");
+
 	return anImage;
 }
 
@@ -7128,4 +7281,13 @@ void SexyAppBase::CleanSharedImages()
 
 		mCleanupSharedImages = false;
 	}
+}
+
+// 定义放在最后：1051 的 555980 是这个档最后一个函数（CleanSharedImages 555850 之后、样板的 basic_ostream 555990 之前；
+//        AppCanRestore 5456D0 后面直接是 ReadDemoBuffer 5456E0），整体最佳化照定义的先后排函数。
+// [1051] 原版虚表 +188h（基类 555980：xor al,al; ret 14h）；名字有测试版的公开符号 ?OverrideWindowProc@SexyAppBase@Sexy@@ 为证
+//0x555980
+bool SexyAppBase::OverrideWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* theResult)
+{
+	return false;
 }

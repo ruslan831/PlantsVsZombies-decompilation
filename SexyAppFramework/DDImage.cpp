@@ -1,4 +1,4 @@
-#include "DDImage.h"
+﻿#include "DDImage.h"
 #include <Math.h>
 #include "DDInterface.h"
 #include "D3DInterface.h"
@@ -7,6 +7,7 @@
 #include "SexyAppBase.h"
 #include "Debug.h"
 #include "PerfTimer.h"
+#include "SexyCache.h"
 
 #pragma warning(disable:4005) // macro redefinition
 #pragma warning(disable:4244) // conversion possible loss of data
@@ -3127,7 +3128,7 @@ void DDImage::BltTrianglesTex(Image *theTexture, const TriVertex theVertices[][3
 
 	if (Check3D(this))
 	{
-		mDDInterface->mD3DInterface->DrawTrianglesTex(theVertices,theNumTriangles,theColor,theDrawMode,theTexture,tx,ty,blend);
+		mDDInterface->mD3DInterface->DrawTrianglesTex(theVertices,theNumTriangles,theColor,theDrawMode,theTexture,tx,ty,blend,&theClipRect);	// [1051] 5859F0 把 theClipRect 当第 9 个参数推出去
 		return;
 	}
 
@@ -3174,29 +3175,29 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 	{ // ugh!#@$
 		int l = theSpans[0].mX, t = theSpans[0].mY;
 		int r = l + theSpans[0].mWidth, b = t;
-		for (int i = 1; i < theSpanCount; ++i)  //��ѭ��������Rect(l, t, r - l + 1, b - t + 1) ��Ϊ�������� Span ����С��������
+		for (int i = 1; i < theSpanCount; ++i)  //此循环结束后，Rect(l, t, r - l + 1, b - t + 1) 即为包含所有 Span 的最小矩形区域
 		{
 			l = min(theSpans[i].mX, l);
 			r = max(theSpans[i].mX + theSpans[i].mWidth - 1, r);
 			t = min(theSpans[i].mY, t);
 			b = max(theSpans[i].mY, b);
 		}
-		for (int i = 0; i < theSpanCount; ++i)  //��ѭ�������� Span �ľ����������Ϊ���������������ڵ��������
+		for (int i = 0; i < theSpanCount; ++i)  //此循环将所有 Span 的绝对坐标更改为在上述矩形区域内的相对坐标
 		{
 			theSpans[i].mX -= l;
 			theSpans[i].mY -= t;
 		}
 
 		MemoryImage aTempImage;
-		aTempImage.Create(r-l+1, b-t+1);  //����һ������С����������ͬ��С�� MemoryImage
-		//theCoverX - l �� theCoverY - t �ֱ𽫾�������ת��Ϊ MemoryImage �ϵ��������
+		aTempImage.Create(r-l+1, b-t+1);  //创建一个与最小矩形区域相同大小的 MemoryImage
+		//theCoverX - l 和 theCoverY - t 分别将绝对坐标转化为 MemoryImage 上的相对坐标
 		aTempImage.FillScanLinesWithCoverage(theSpans, theSpanCount, theColor, theDrawMode, theCoverage, theCoverX - l, theCoverY - t, theCoverWidth, theCoverHeight);
 		Blt(&aTempImage, l, t, Rect(0, 0, r-l+1, b-t+1), Color::White, theDrawMode);
 		return;
 	}
 
 	LPDIRECTDRAWSURFACE aSurface = GetSurface();
-	
+
 	if (!LockSurface())
 		return;
 
@@ -3207,7 +3208,7 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 	ulong aRRoundAdd = aRMask >> 1;
 	ulong aGRoundAdd = aGMask >> 1;
 	ulong aBRoundAdd = aBMask >> 1;
-	
+
 	if (mLockedSurfaceDesc.ddpfPixelFormat.dwRGBBitCount == 16)
 	{
 		//ushort src_red		= (((theColor.mRed * (theColor.mAlpha+1)) >> 8) * aRMask) & aRMask;
@@ -3218,7 +3219,7 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 			(((theColor.mGreen * aGMask) >> 8) & aGMask) |
 			(((theColor.mBlue * aBMask) >> 8) & aBMask);
 		ushort* theBits = (ushort*)mLockedSurfaceDesc.lpSurface;
-		
+
 		for (int i = 0; i < theSpanCount; ++i)
 		{
 			Span* aSpan = &theSpans[i];
@@ -3233,8 +3234,8 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 				int a = ((cover+1) * theColor.mAlpha) >> 8;
 				int oma = 256 - a;
 				ushort dest = *aDestPixels;
-				
-				*(aDestPixels++) = 
+
+				*(aDestPixels++) =
 					((((dest & aRMask) * oma + (src & aRMask) * a) >> 8) & aRMask) |
 					((((dest & aGMask) * oma + (src & aGMask) * a) >> 8) & aGMask) |
 					((((dest & aBMask) * oma + (src & aBMask) * a) >> 8) & aBMask);
@@ -3251,7 +3252,7 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 			(((theColor.mGreen * aGMask) >> 8) & aGMask) |
 			(((theColor.mBlue * aBMask) >> 8) & aBMask);
 		ulong* theBits = (ulong*)mLockedSurfaceDesc.lpSurface;
-		
+
 		for (int i = 0; i < theSpanCount; ++i)
 		{
 			Span* aSpan = &theSpans[i];
@@ -3266,8 +3267,8 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 				int a = ((cover+1) * theColor.mAlpha) >> 8;
 				int oma = 256 - a;
 				ulong dest = *aDestPixels;
-				
-				*(aDestPixels++) = 
+
+				*(aDestPixels++) =
 					((((dest & aRMask) * oma + (src & aRMask) * a) >> 8) & aRMask) |
 					((((dest & aGMask) * oma + (src & aGMask) * a) >> 8) & aGMask) |
 					((((dest & aBMask) * oma + (src & aBMask) * a) >> 8) & aBMask);
@@ -3277,4 +3278,125 @@ void DDImage::FillScanLinesWithCoverage(Span* theSpans, int theSpanCount, const 
 
 	UnlockSurface();
 	DeleteAllNonSurfaceData();
+}
+
+// [1051] 原版 586050（原版有、1.30 没有；静态成员函数，名字有测试版的公开符号 ?ReadFromCache@DDImage@Sexy@@ 为证，参数名是推测的）：向 SexyCache 要 "DDImage:" + theType 的数据，
+//        有的话建一张新的 DDImage（DDImage() 56B910），依序读回：宽、高、旗标（高 16 位是 mD3DFlags，位 0 表示有调色盘）、
+//        像素（调色盘 256 个 ulong 加索引，或 mBits 加结尾的 MEMORYCHECK_ID）、mNumCols、mNumRows 与 7 个 bool，最后 FreeGetData。
+//        字段的次序、个数、长度和 WriteToCache 写的一致；旗标的位 1（mAnimInfo）原版读的时候不用。
+//        要到数据的部分写成 if 区块、两个分支各用一个 aSize 才对得上（试过别的写法：提早 return 会多出 sete、
+//        不用 aSize 会在 operator new[] 之后重读宽高）
+//0x586050
+DDImage* DDImage::ReadFromCache(const std::string& theFileName, const std::string& theType)
+{
+	void* aData;
+	int aDataSize;
+	if (gSexyCache.GetData(theFileName, "DDImage:" + theType, &aData, &aDataSize))
+	{
+		DDImage* anImage = new DDImage();
+		void* aSrc = aData;
+		SMemR(&aSrc, &anImage->mWidth, 4);
+		SMemR(&aSrc, &anImage->mHeight, 4);
+		int aFlags;
+		SMemR(&aSrc, &aFlags, 4);
+		anImage->mD3DFlags = aFlags >> 16;
+		if (aFlags & 1)
+		{
+			int aSize = anImage->mWidth*anImage->mHeight;
+			anImage->mColorTable = new ulong[256];
+			anImage->mColorIndices = new uchar[aSize];
+			SMemR(&aSrc, anImage->mColorTable, 256*4);
+			SMemR(&aSrc, anImage->mColorIndices, aSize);
+		}
+		else
+		{
+			int aSize = anImage->mWidth*anImage->mHeight;
+			anImage->mBits = new ulong[aSize + 1];
+			anImage->mBits[aSize] = MEMORYCHECK_ID;
+			SMemR(&aSrc, anImage->mBits, aSize*4);
+		}
+		SMemR(&aSrc, &anImage->mNumCols, 4);
+		SMemR(&aSrc, &anImage->mNumRows, 4);
+		SMemR(&aSrc, &anImage->mForcedMode, 1);
+		SMemR(&aSrc, &anImage->mHasTrans, 1);
+		SMemR(&aSrc, &anImage->mHasAlpha, 1);
+		SMemR(&aSrc, &anImage->mIsVolatile, 1);
+		SMemR(&aSrc, &anImage->mPurgeBits, 1);
+		SMemR(&aSrc, &anImage->mWantPal, 1);
+		SMemR(&aSrc, &anImage->mBitsChanged, 1);
+		gSexyCache.FreeGetData(aData);
+		return anImage;
+	}
+
+	return NULL;
+}
+
+// [1051] 原版 586230（原版有、1.30 没有；虚函数，虚表 67238C 的最后一格 +C8h；名字有测试版的公开符号 ?WriteToCache@DDImage@Sexy@@ 为证，参数名是推测的）：
+//        没连上 SexyCache 就不做；数据的长度＝12（宽、高、旗标）＋像素＋15（mNumCols、mNumRows、7 个 bool），
+//        旗标先写 mD3DFlags << 16，有调色盘再在缓冲区里补位 0、有 mAnimInfo 补位 1；没有调色盘时先呼叫 GetBits()（虚表 +7Ch）。
+//        依赖的档案：路径有 '.' 就是档案本身；没有就是“路径.*”“路径_.*”“目录_档名.*”三行（找 Alpha 图的两种命名）。
+//        目录与档名是暂存的字串（原版没有 /GS 的检查，具名的 std::string 会带进 /GS 检查）。
+//        原版第二次 SetFileDeps 先建依赖字串（5864A1 起）、后建类型字串（58658E）；
+//        测试版 SetFileDeps（5AEC70）的参数次序是（路径、类型、依赖）：AllocSetData 用第 2 个、长度与 memcpy 用第 3 个；
+//        照那个次序呼叫时 VC8 先建字面字串转成的暂存（如 54ABC4 的 "Buffer"）、其余由右到左，1051 的七处呼叫（5BAC30 的呼叫者）都对得上。
+//        SetFileDeps 的参数次序照测试版（路径、类型、依赖），这里两次呼叫也照这个次序；
+//        本函数 326 条指令和 1051 逐条相同
+//        数据长度那一段：宽乘高直接放进 aDataSize、两支原地改
+//0x586230
+void DDImage::WriteToCache(const std::string& theFileName, const std::string& theType)
+{
+	if (!gSexyCache.Connected())
+		return;
+
+	int aFlags = mD3DFlags << 16;
+	int aDataSize = mWidth*mHeight;  // 1051 58626F 把宽乘高直接放进 ebp，两支原地改（586283 add ebp,40Ch／58628B lea ebp,[4*ebp+0Ch]），测试版 57D864～57D883 同
+	if (mColorTable != NULL)
+		aDataSize += 4 + 4 + 4 + 256*4;
+	else
+		aDataSize = 4 + 4 + 4 + aDataSize*4;
+	aDataSize += 4 + 4 + 7;
+
+	void* aSetData = gSexyCache.AllocSetData(theFileName, "DDImage:" + theType, aDataSize);
+	if (aSetData == NULL)
+		return;
+
+	void* aDest = aSetData;
+	SMemW(&aDest, &mWidth, 4);
+	SMemW(&aDest, &mHeight, 4);
+	int* aFlagsPtr = (int*)aDest;
+	SMemW(&aDest, &aFlags, 4);
+	if (mColorTable != NULL)
+	{
+		*aFlagsPtr |= 1;
+		SMemW(&aDest, mColorTable, 256*4);
+		SMemW(&aDest, mColorIndices, mWidth*mHeight);
+	}
+	else
+	{
+		GetBits();
+		SMemW(&aDest, mBits, mWidth*mHeight*4);
+	}
+	SMemW(&aDest, &mNumCols, 4);
+	SMemW(&aDest, &mNumRows, 4);
+	if (mAnimInfo != NULL)
+		*aFlagsPtr |= 2;
+	SMemW(&aDest, &mForcedMode, 1);
+	SMemW(&aDest, &mHasTrans, 1);
+	SMemW(&aDest, &mHasAlpha, 1);
+	SMemW(&aDest, &mIsVolatile, 1);
+	SMemW(&aDest, &mPurgeBits, 1);
+	SMemW(&aDest, &mWantPal, 1);
+	SMemW(&aDest, &mBitsChanged, 1);
+	gSexyCache.SetData(aSetData);
+	gSexyCache.FreeSetData(aSetData);
+
+	if (theFileName.rfind('.') != std::string::npos)
+		gSexyCache.SetFileDeps(theFileName, "DDImage:" + theType, theFileName);   
+	else
+	{
+		int aLastSlash = max((int) theFileName.rfind('\\'), (int) theFileName.rfind('/'));
+		// [1051] 原版先建两个 substr 与依赖字串、最后才建类型字串（5864A1～586593），所有的暂存字串都在呼叫之后才解构。
+		//        把依赖字串先绑到 const std::string& 时，中间的暂存字串会提早解构
+		gSexyCache.SetFileDeps(theFileName, "DDImage:" + theType, theFileName + ".*\n" + theFileName + "_.*\n" + theFileName.substr(0, aLastSlash + 1) + "_" + theFileName.substr(aLastSlash + 1, theFileName.length() - aLastSlash - 1) + ".*");   
+	}
 }

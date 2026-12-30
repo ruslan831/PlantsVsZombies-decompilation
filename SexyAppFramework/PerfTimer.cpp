@@ -132,6 +132,9 @@ int PerfTimer::GetCPUSpeedMHz()
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
+namespace Sexy
+{
+
 struct PerfInfo
 {
 	const char *mPerfName;
@@ -146,6 +149,8 @@ struct PerfInfo
 
 	bool operator<(const PerfInfo &theInfo) const { return stricmp(mPerfName,theInfo.mPerfName)<0; }
 };
+
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
@@ -311,7 +316,21 @@ std::string SexyPerf::GetResults()
 	for (PerfInfoSet::iterator anItr = gPerfInfoSet.begin(); anItr != gPerfInfoSet.end(); ++anItr)
 	{
 		const PerfInfo &anInfo = *anItr;
-		sprintf(aBuf,"%s (%d calls, %%%.2f time): %.2f (%.2f avg, %.2f longest)\n",anInfo.mPerfName,anInfo.mCallCount,anInfo.mMillisecondDuration/gDuration*100,anInfo.mMillisecondDuration,anInfo.mMillisecondDuration/anInfo.mCallCount,anInfo.mLongestCall);
+		// The upstream: sprintf(aBuf,"%s (%d calls, %%%.2f time): %.2f (%.2f avg, %.2f longest)\n", ...) (always 2 decimals).
+		//        1051 5A9822 pushes 673260 = "%s (%d calls, %.2f%% time): %.*f (%.*f avg, %.*f longest)\n", 5A9794 loads 679530 = (double)0.01f:
+		//        each of the three times gets 6 decimals below 0.01 and 3 otherwise (beta 5A7760: same code).  Written like this,
+		//        GetResults and its only caller, SexyAppBase::DebugKeyDown 54FAB0, have the instructions of 1051.
+		//        CHANGES BEHAVIOUR, but
+		//        only the text of the debug performance report window (F2 in DebugKeyDown, MsgBox "Perf Results"): the
+		//        percent sign stands after the number, 6 or 3 decimals instead of 2.
+		 
+		 
+		 
+		 
+		sprintf(aBuf,"%s (%d calls, %.2f%% time): %.*f (%.*f avg, %.*f longest)\n",anInfo.mPerfName,anInfo.mCallCount,anInfo.mMillisecondDuration/gDuration*100,
+			anInfo.mMillisecondDuration < 0.01f ? 6 : 3,anInfo.mMillisecondDuration,
+			anInfo.mMillisecondDuration/anInfo.mCallCount < 0.01f ? 6 : 3,anInfo.mMillisecondDuration/anInfo.mCallCount,
+			anInfo.mLongestCall < 0.01f ? 6 : 3,anInfo.mLongestCall);
 		aResult += aBuf;
 	}
 

@@ -1,4 +1,4 @@
-#define INITGUID
+﻿#define INITGUID
 
 #include "DDInterface.h"
 #include "DDImage.h"
@@ -28,6 +28,7 @@ DDInterface::DDInterface(SexyAppBase* theApp)
 	mDrawSurface = NULL;
 	mSecondarySurface = NULL;
 	mScreenImage = NULL;
+	mSecondarySurfaceImage = NULL;  // [1051] 原版多的成员，561043 mov [edi+0CECh],ebx，在 mScreenImage（56103D）之后
 	mDD = NULL;
 	mDD7 = NULL;
 	mRedAddTable = NULL;
@@ -58,6 +59,9 @@ DDInterface::DDInterface(SexyAppBase* theApp)
 	mInitCount = 0;
 	mRefreshRate = 60;
 	mMillisecondsPerFrame = 1000/mRefreshRate;
+	// [1051] 原版多的成员，5610CC～5610D7 四个 mov [edi+6Ch…78h],eax（另用一个清零的寄存器），在 mMillisecondsPerFrame（5610C2）之后、new D3DInterface（5610DA）之前
+	for (int i = 0; i < 4; i++)
+		mWindowScaleBuffers[i] = NULL;
 
 	mD3DInterface = new D3DInterface;
 	mIs3D = false;
@@ -307,7 +311,8 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 	{
 		OutputDebug(_S("Hack aspect is                   [%2d:%2d]\n"), mApp->mWindowAspect.mNumerator, mApp->mWindowAspect.mDenominator);
 
-		if ( mApp->mEnableWindowAspect && mAspect < mApp->mWindowAspect )
+		// 【会改变行为】照 1051：561A2D 调用的 560DF0 是 Ratio::operator!=（测试版 58747B 调用 ??9Ratio）；上游写成 <
+		if ( mApp->mEnableWindowAspect && mAspect != mApp->mWindowAspect )
 		{
 			mIsWidescreen = true;
 
@@ -394,16 +399,23 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 
 		// Associate the clipper with the window
 		aResult = aClipper->SetHWnd(0, theWindow);
-		if (SUCCEEDED(aResult)) 
+		if (SUCCEEDED(aResult))
 			aResult = mPrimarySurface->SetClipper(aClipper);
 
 		aClipper->Release();
+
+		// 【会改变行为】照 1051（561DAD～561DEA）：客户区大小和画面不同时，用 WindowResize 建立逐级缩小用的表面
+		RECT aClientRect;
+		GetClientRect(mHWnd, &aClientRect);
+		if ((aClientRect.right != mWidth) || (aClientRect.bottom != mHeight))
+			WindowResize(aClientRect.right, aClientRect.bottom);
 	}
 	else
 	{
 		OutputDebug(_S("Desktop is           %4lu x %4lu [%2d:%2d]\n"), mDesktopWidth, mDesktopHeight, mDesktopAspect.mNumerator, mDesktopAspect.mDenominator);
 
-		if ( mIs3D && mAspect < mDesktopAspect )
+		// 【会改变行为】照 1051（561E18～561E53）：比例不同（上游写成 <），或要求的大小超过桌面时也进来
+		if ( mIs3D && ((mAspect != mDesktopAspect) || (mDisplayWidth > mDesktopWidth) || (mDisplayHeight > mDesktopHeight)) )
 		{
 			mIsWidescreen = true;
 
@@ -416,7 +428,7 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 			{
 				// Setup the draw buffer(s) at the same aspect ratio as the desktop,
 				// but with the height requested by the application.
-				mAspect = mDisplayAspect;
+				mAspect = max(mDisplayAspect, mAspect); // 【会改变行为】照 1051（561E95～561EA8，560E20 是 Ratio::operator>）；上游直接取 mDisplayAspect
 				mWidth = mHeight * mAspect;
 
 				mPresentationRect.mWidth = mDisplayWidth;
@@ -428,7 +440,7 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 			{
 				// Set the dest rect for drawing the back buffer to the center of
 				// the wide display.
-				mPresentationRect.mWidth = mWidth * mDisplayHeight / mHeight;
+				mPresentationRect.mWidth = min(mWidth * mDisplayHeight / mHeight, mDisplayWidth); // 【会改变行为】照 1051（561EE2～561EF5）：宽度不超过 mDisplayWidth
 				mPresentationRect.mHeight = mDisplayHeight;
 				mPresentationRect.mX = ( mDisplayWidth - mPresentationRect.mWidth ) / 2;
 				mPresentationRect.mY = 0;
@@ -470,6 +482,10 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 
 		if (GotDXError(aResult,"GetAttachedSurface"))
 			return RESULT_SURFACE_FAIL;
+
+		// 【会改变行为】照 1051（5620D8）：建立 mSecondarySurfaceImage，Redraw 用它在 3D 宽屏模式下涂左右的黑边
+		mSecondarySurfaceImage = new DDImage(this);
+		mSecondarySurfaceImage->SetSurface(mSecondarySurface);
 
 		if (mIsWidescreen)
 		{
@@ -666,6 +682,54 @@ int DDInterface::Init(HWND theWindow, bool IsWindowed)
 	return RESULT_OK;
 }
 
+// 【新增函数】照 1051 的 5629B0（381 字节，这里编出来逐字节相同；测试版 579B70 ?WindowResize@DDInterface@Sexy@@QAEXHH@Z）：
+//        由 Init（561DE5）与 SexyAppBase::WindowProc（54E815）调用。公开的 1.30 没有这个函数。
+//        最后一次 CreateSurface 的 aSurfaceNum++ 没有作用，但少了它计数器就不放在寄存器里（1051 562ACE 用 ebx，测试版 579C88 用 ebp）
+void DDInterface::WindowResize(int theWidth, int theHeight)
+{
+	for (int i = 0; i < 4; i++)
+	{
+		if (mWindowScaleBuffers[i] != NULL)
+		{
+			mWindowScaleBuffers[i]->Release();
+			mWindowScaleBuffers[i] = NULL;
+		}
+	}
+
+	if ((mIsWindowed) && ((mWidth != theWidth) || (mHeight != theHeight)))
+	{
+		DDSURFACEDESC2 aDesc;
+		ZeroMemory(&aDesc, sizeof(aDesc));
+		aDesc.dwSize = sizeof(aDesc);
+		aDesc.dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH;
+		aDesc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+		if (mIs3D)
+			aDesc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_VIDEOMEMORY | DDSCAPS_3DDEVICE;
+
+		int aWidth = mWidth;
+		int aHeight = mHeight;
+		int aSurfaceNum = 0;
+		while ((aHeight > theHeight * 2) && (aSurfaceNum < 3))
+		{
+			aWidth /= 2;
+			aHeight /= 2;
+			aDesc.dwWidth = aWidth;
+			aDesc.dwHeight = aHeight;
+			HRESULT aResult = CreateSurface(&aDesc, &mWindowScaleBuffers[aSurfaceNum++], NULL);
+			if (GotDXError(aResult, "CreateSurface Windowed DrawSurface"))
+				return;
+		}
+
+		aDesc.dwWidth = theWidth;
+		aDesc.dwHeight = theHeight;
+		HRESULT aResult = CreateSurface(&aDesc, &mWindowScaleBuffers[aSurfaceNum++], NULL);
+		if (GotDXError(aResult, "CreateSurface Windowed DrawSurface"))
+			return;
+	}
+
+	mPresentationRect = Rect(0, 0, theWidth, theHeight);
+}
+
 void DDInterface::SetVideoOnlyDraw(bool videoOnlyDraw)
 {
 	AutoCrit anAutoCrit(mCritSect);
@@ -749,6 +813,7 @@ void DDInterface::Remove3DData(MemoryImage* theImage) // for 3d texture cleanup
 	mD3DInterface->RemoveMemoryImage(theImage);
 }
 
+//0x562DD0
 void DDInterface::Cleanup()
 {
 	AutoCrit anAutoCrit(mCritSect);
@@ -778,13 +843,27 @@ void DDInterface::Cleanup()
 	{
 		mNewCursorArea->Release();
 		mNewCursorArea = NULL;
-	}	
+	}
 
-	if (mScreenImage != NULL)	
+	// [1051] 562E77～562E96：逐个 Release 4 个缩小用的表面（+6Ch～+78h）并清成 NULL
+	for (int i = 0; i < 4; i++)
+	{
+		if (mWindowScaleBuffers[i] != NULL)
+		{
+			mWindowScaleBuffers[i]->Release();
+			mWindowScaleBuffers[i] = NULL;
+		}
+	}
+
+	if (mScreenImage != NULL)
 	{
 		delete mScreenImage;
 		mScreenImage = NULL;
 	}
+
+	// [1051] 562EB0～562EC7：delete +CECh 的 DDImage，之后无条件清成 NULL
+	delete mSecondarySurfaceImage;
+	mSecondarySurfaceImage = NULL;
 
 	if (mDrawSurface != NULL)
 	{
@@ -798,15 +877,15 @@ void DDInterface::Cleanup()
 		mSecondarySurface = NULL;
 	}
 
-	if (mPrimarySurface != NULL)	
+	if (mPrimarySurface != NULL)
 	{
-		mPrimarySurface->Release();	
+		mPrimarySurface->Release();
 		mPrimarySurface = NULL;
 	}
-	
+
 	if (mDD != NULL)
 	{
-		mDD->SetCooperativeLevel(mHWnd, DDSCL_NORMAL);		
+		mDD->SetCooperativeLevel(mHWnd, DDSCL_NORMAL);
 		mDD->Release();
 		mDD = NULL;
 	}
@@ -948,10 +1027,33 @@ bool DDInterface::Redraw(Rect* theClipRect)
 
 		if (!mVideoOnlyDraw)
 		{
+			// 【会改变行为】照 1051（563149～56326B）：有缩小用的表面时，把画面逐级减半缩到呈现矩形；
+			//        最后一级的表面才是贴到主表面的来源（所以下面几处用 aSrcSurface，上游用 mDrawSurface）
+			LPDIRECTDRAWSURFACE aSrcSurface = mDrawSurface;
+			if (mWindowScaleBuffers[0] != NULL)
+			{
+				RECT aScreenDestRect = aDestRect;
+				for (int i = 0; i < 4; i++)
+				{
+					if (mWindowScaleBuffers[i] == NULL)
+						break;
+
+					if ((i != 3) && (mWindowScaleBuffers[i + 1] != NULL))
+						aDestRect = Rect(0, 0, aSrcRect.right / 2, aSrcRect.bottom / 2).ToRECT();
+					else
+						aDestRect = mPresentationRect.ToRECT();
+
+					mWindowScaleBuffers[i]->Blt(&aDestRect, aSrcSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
+					aSrcSurface = mWindowScaleBuffers[i];
+					aSrcRect = aDestRect;
+				}
+				aDestRect = aScreenDestRect;
+			}
+
 			mCursorX = mNextCursorX;
 			mCursorY = mNextCursorY;
 
-			DrawCursorTo(mDrawSurface, false);
+			DrawCursorTo(aSrcSurface, false);
 			
 			if ((mApp->mWaitForVSync) && (!mApp->mSoftVSyncWait))
 			{
@@ -1020,7 +1122,7 @@ bool DDInterface::Redraw(Rect* theClipRect)
 
 						RECT aTopDestRect = {aDestRect.left, aDestRect.top, aDestRect.right, aHalfMarkScreen};
 						RECT aTopSrcRect = {aSrcRect.left, aSrcRect.top, aSrcRect.right, aHalfMarkClient};
-						aResult = mPrimarySurface->Blt(&aTopDestRect, mDrawSurface, &aTopSrcRect, DDBLT_WAIT, &aBltFX);
+						aResult = mPrimarySurface->Blt(&aTopDestRect, aSrcSurface, &aTopSrcRect, DDBLT_WAIT, &aBltFX);
 
 						DWORD aLastScanLine = aScanLine;						
 
@@ -1037,7 +1139,7 @@ bool DDInterface::Redraw(Rect* theClipRect)
 
 						RECT aBotDestRect = {aDestRect.left, aHalfMarkScreen, aDestRect.right, aDestRect.bottom};
 						RECT aBotSrcRect = {aSrcRect.left, aHalfMarkClient, aSrcRect.right, aSrcRect.bottom};
-						aResult = mPrimarySurface->Blt(&aBotDestRect, mDrawSurface, &aBotSrcRect, DDBLT_WAIT, &aBltFX);
+						aResult = mPrimarySurface->Blt(&aBotDestRect, aSrcSurface, &aBotSrcRect, DDBLT_WAIT, &aBltFX);
 					}
 					else
 					{
@@ -1048,19 +1150,19 @@ bool DDInterface::Redraw(Rect* theClipRect)
 				if (scanLineFail)
 				{
 					mDD->WaitForVerticalBlank(DDWAITVB_BLOCKBEGIN, 0);
-					aResult = mPrimarySurface->Blt(&aDestRect, mDrawSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
-				}												
+					aResult = mPrimarySurface->Blt(&aDestRect, aSrcSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
+				}
 			}
 			else
 			{
-				aResult = mPrimarySurface->Blt(&aDestRect, mDrawSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
+				aResult = mPrimarySurface->Blt(&aDestRect, aSrcSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
 			}
 
 			if (mHasOldCursorArea)
 			{
 				// Restore from the drawn surface, incase we don't do a redraw
 				//  of the drawn surface by next Redraw
-				RestoreOldCursorAreaFrom(mDrawSurface, false);
+				RestoreOldCursorAreaFrom(aSrcSurface, false);
 				
 				// Set it back to true so it gets removed from the primary 
 				//  surface when we move the mouse
@@ -1088,7 +1190,26 @@ bool DDInterface::Redraw(Rect* theClipRect)
 		if (!mApp->mNoDefer && mApp->mFullScreenPageFlip)
 		{
 			if (!mVideoOnlyDraw)
+			{
+				// 【会改变行为】照 1051（563579～563595）：贴图失败就结束这次重画（字符串 "Redraw FullScreen Flip (1)" 在 671968）
 				HRESULT aResult = mSecondarySurface->Blt(&aDestRect, mDrawSurface, &aSrcRect, DDBLT_WAIT, &aBltFX);
+				if (FAILED(aResult))
+				{
+					mInRedraw = false;
+					return !GotDXError(aResult, "Redraw FullScreen Flip (1)");
+				}
+			}
+
+			// 【会改变行为】照 1051（56359A～563625）：3D 宽屏模式下，呈现矩形左右两边涂黑
+			if (mIs3D && mIsWidescreen)
+			{
+				Rect aLeftRect(0, 0, aDestRect.left, mDisplayHeight);
+				Rect aRightRect(aDestRect.right, 0, mDisplayWidth - aDestRect.right, mDisplayHeight);
+				if (aLeftRect.mWidth > 0)
+					mSecondarySurfaceImage->NormalFillRect(aLeftRect, Color::Black);
+				if (aRightRect.mWidth > 0)
+					mSecondarySurfaceImage->NormalFillRect(aRightRect, Color::Black);
+			}
 
 			mCursorX = mNextCursorX;
 			mCursorY = mNextCursorY;
@@ -1098,7 +1219,7 @@ bool DDInterface::Redraw(Rect* theClipRect)
 			HRESULT aResult = mPrimarySurface->Flip(NULL, DDFLIP_WAIT);			
 
 			mInRedraw = false;
-			return !GotDXError(aResult,"Redraw FullScreen Flip");
+			return !GotDXError(aResult,"Redraw FullScreen Flip (2)");  // 照 1051：字符串多了“ (2)”
 		}
 		else
 		{
@@ -1149,10 +1270,15 @@ void DDInterface::RestoreOldCursorAreaFrom(LPDIRECTDRAWSURFACE theSurface, bool 
 	}
 }
 
+//0x5637F0
 void DDInterface::DrawCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust)
 {
-	if ((mCursorImage != NULL) && (mPrimarySurface != NULL))
+	// [1051] 563835～563847：还要求 mOldCursorArea、mNewCursorArea 都不为空
+	if ((mCursorImage != NULL) && (mPrimarySurface != NULL) && (mOldCursorArea != NULL) && (mNewCursorArea != NULL))
 	{
+		// [1051] 56384D～56389F：裁剪用的矩形，窗口模式是 mPresentationRect，全屏是 (0, 0, mDisplayWidth, mDisplayHeight)
+		Rect aDisplayRect = mIsWindowed ? mPresentationRect : Rect(0, 0, mDisplayWidth, mDisplayHeight);
+
 		DDSURFACEDESC aDesc;
 		ZeroMemory(&aDesc, sizeof(aDesc));
 		aDesc.dwSize = sizeof(aDesc);
@@ -1166,8 +1292,8 @@ void DDInterface::DrawCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust)
 			mCursorWidth,
 			mCursorHeight);
 
-		Rect aClippedScreenRect = aSexyScreenRect.Intersection(mPresentationRect);
-						
+		Rect aClippedScreenRect = aSexyScreenRect.Intersection(aDisplayRect);
+
 		Rect aSexyLocalRect(
 			aClippedScreenRect.mX - aSexyScreenRect.mX, 
 			aClippedScreenRect.mY - aSexyScreenRect.mY, 
@@ -1238,12 +1364,16 @@ void DDInterface::DrawCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust)
 		mHasOldCursorArea = false;
 }
 
+//0x563C30
 void DDInterface::MoveCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust, int theNewCursorX, int theNewCursorY)
 {
-	DBG_ASSERT(mHasOldCursorArea);	
+	DBG_ASSERT(mHasOldCursorArea);
 
-	if ((mCursorImage != NULL) && (mPrimarySurface != NULL))
+	// [1051] 和 DrawCursorTo 一样（563C30 起）：还要求两块光标区不为空，裁剪矩形窗口／全屏不同
+	if ((mCursorImage != NULL) && (mPrimarySurface != NULL) && (mOldCursorArea != NULL) && (mNewCursorArea != NULL))
 	{
+		Rect aDisplayRect = mIsWindowed ? mPresentationRect : Rect(0, 0, mDisplayWidth, mDisplayHeight);
+
 		DDSURFACEDESC aDesc;
 		ZeroMemory(&aDesc, sizeof(aDesc));
 		aDesc.dwSize = sizeof(aDesc);
@@ -1258,8 +1388,8 @@ void DDInterface::MoveCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust, int 
 			mCursorWidth,
 			mCursorHeight);
 
-		Rect aClippedScreenRect = aSexyScreenRect.Intersection(mPresentationRect);
-		
+		Rect aClippedScreenRect = aSexyScreenRect.Intersection(aDisplayRect);
+
 		Rect aSexyLocalRect(
 			aClippedScreenRect.mX - aSexyScreenRect.mX, 
 			aClippedScreenRect.mY - aSexyScreenRect.mY, 
@@ -1285,8 +1415,8 @@ void DDInterface::MoveCursorTo(LPDIRECTDRAWSURFACE theSurface, bool adjust, int 
 			theNewCursorY - (mCursorHeight / 2),
 			mCursorWidth,
 			mCursorHeight);
-				
-		Rect aNewClippedScreenRect = aNewSexyScreenRect.Intersection(mPresentationRect);
+
+		Rect aNewClippedScreenRect = aNewSexyScreenRect.Intersection(aDisplayRect);
 		Rect aNewSexyLocalRect(
 			aNewClippedScreenRect.mX - aNewSexyScreenRect.mX, 
 			aNewClippedScreenRect.mY - aNewSexyScreenRect.mY, 

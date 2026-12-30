@@ -28,13 +28,13 @@ public:
 	virtual ~AwardScreen();
 
 	/*inline*/ bool		IsPaperNote();
-	virtual void		Resize(int theX, int theY, int theWidth, int theHeight) { Widget::Resize(theX, theY, theWidth, theHeight); }
-	static void			DrawBottom(Graphics* g, const SexyString& theTitle, const SexyString& theAward, const SexyString& theMessage);
+	virtual void		Resize(int theX, int theY, int theWidth, int theHeight);  // inline here in the upstream; defined in AwardScreen.cpp (beta lines 176-177)
+	void				DrawBottom(Graphics* g, const SexyString& theTitle, const SexyString& theAward, const SexyString& theMessage);
 	void				DrawAwardSeed(Graphics* g);
 	virtual void		Draw(Graphics* g);
 	virtual void		Update();
-	virtual void		AddedToManager(WidgetManager* theWidgetManager) { Widget::AddedToManager(theWidgetManager); }
-	virtual void		RemovedFromManager(WidgetManager* theWidgetManager) { Widget::RemovedFromManager(theWidgetManager); }
+	virtual void		AddedToManager(WidgetManager* theWidgetManager);  // inline here in the upstream; defined in AwardScreen.cpp (beta lines 482-483)
+	virtual void		RemovedFromManager(WidgetManager* theWidgetManager);  // inline here in the upstream; defined in AwardScreen.cpp (beta lines 487-488)
 	virtual void		KeyChar(char theChar);
 	void				StartButtonPressed();
 	virtual void		MouseDown(int x, int y, int theClickCount);

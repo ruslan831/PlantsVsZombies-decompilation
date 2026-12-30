@@ -9,7 +9,7 @@ using namespace std;
 using namespace Sexy;
 
 #define MAX_PAGE_SPOTS 8
-#define MAX_PURCHASES 80
+const int MAX_PURCHASES = 80;  // a macro in the upstream; 'const int' of the same name and value in the beta's PDB (globals stream)
 
 class Coin;
 class LawnApp;
@@ -37,7 +37,7 @@ public:
     bool                        mBubbleClickToContinue;         //+0x188
     int                         mAmbientSpeechCountDown;        //+0x18C
     int                         mPreviousAmbientSpeechIndex;    //+0x190
-    StorePages                  mPage;                          //+0x194
+    StorePage                  mPage;                          //+0x194
     StoreItem                   mMouseOverItem;                 //+0x198
     int                         mHatchTimer;                    //+0x19C
     bool                        mHatchOpen;                     //+0x1A0
@@ -59,44 +59,37 @@ public:
 
     /*inline*/ StoreItem        GetStoreItemType(int theSpotIndex);
     bool                        IsFullVersionOnly(StoreItem theStoreItem);
-    static /*inline*/ bool      IsPottedPlant(StoreItem theStoreItem);
+    /*inline*/ bool             IsPottedPlant(StoreItem theStoreItem);  // static in the upstream; beta 485E40 is a non-static member (?IsPottedPlant@StoreScreen@@QAE_NW4StoreItem@@@Z)
     bool                        IsComingSoon(StoreItem theStoreItem);
     bool                        IsItemSoldOut(StoreItem theStoreItem);
     bool                        IsItemUnavailable(StoreItem theStoreItem);
-    static /*inline*/ void      GetStorePosition(int theSpotIndex, int& thePosX, int& thePosY);
+    /*inline*/ void             GetStorePosition(int theSpotIndex, int& thePosX, int& thePosY);  // an ordinary member function after the beta PDB (static in the upstream)
     void                        DrawItemIcon(Graphics* g, int theItemPosition, StoreItem theItemType, bool theIsForHighlight);
     void                        DrawItem(Graphics* g, int theItemPosition, StoreItem theItemType);
     virtual void                Draw(Graphics* g);
     virtual void                DrawOverlay(Graphics* g);
     /*inline*/ void             SetBubbleText(int theCrazyDaveMessage, int theTime, bool theClickToContinue);
     void                        UpdateMouse();
-    void                        StorePreload();
+    void                        StorePreLoad();
     /*inline*/ bool             CanInteractWithButtons();
     virtual void                Update();
     virtual void                AddedToManager(WidgetManager* theWidgetManager);
     virtual void                RemovedFromManager(WidgetManager* theWidgetManager);
     virtual void                ButtonPress(int theId);
-    /*inline*/ bool             IsPageShown(StorePages thePage);
+    /*inline*/ bool             IsPageShown(StorePage thePage);
     virtual void                ButtonDepress(int theId);
     virtual void                KeyChar(char theChar);
     static /*inline*/ int		GetItemCost(StoreItem theStoreItem);
     /*inline*/ bool             CanAffordItem(StoreItem theStoreItem);
-    void                        PurchaseItem(StoreItem theStoreItem);
+    void                        PurchaseItem(StoreItem theItemType);
     void                        AdvanceCrazyDaveDialog();
     virtual void                MouseDown(int x, int y, int theClickCount);
     /*inline*/ void             EnableButtons(bool theEnable);
     void                        SetupForIntro(int theDialogIndex);
 };
 
-class StoreScreenOverlay : public Widget
-{
-public:
-    StoreScreen*                mParent;
-
-public:
-    StoreScreenOverlay(StoreScreen* theParent);
-    virtual void                Draw(Graphics* g);
-};
+// class StoreScreenOverlay is defined in StoreScreen.cpp (in the upstream here), with its functions inside the class
+// (beta PDB: StoreScreenOverlay::Draw is marked inline and has a one-line record at storescreen.cpp line 42).
 
 
 #endif

@@ -20,7 +20,7 @@ public:
 	virtual void		RemovedFromManager(WidgetManager* theWidgetManager);
 	virtual void		Draw(Graphics* g);
 	virtual void		EditWidgetText(int theId, const SexyString& theString);
-	virtual bool		AllowChar(int, SexyChar theChar);
+	virtual bool		AllowChar(int theId, SexyChar theChar);
 	SexyString			GetName();
 	void				SetName(const SexyString& theName);
 };
